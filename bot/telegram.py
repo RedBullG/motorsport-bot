@@ -30,6 +30,8 @@ def send_post(files, caption, post_id, headline, link):
     chat = config.TELEGRAM_CHAT_ID
     if not chat:
         raise TGError("Lipsește TELEGRAM_CHAT_ID (vezi README, pasul Telegram)")
+    _api("sendMessage", data={"chat_id": chat, "text": "📸 CARUSEL – doar pentru Instagram\n"
+                              "Mai jos: pozele, apoi descrierea (gata de copiat)."})
     # 1) Albumul (max 10 imagini)
     media, handles = [], {}
     try:
@@ -66,6 +68,31 @@ def send_video(path, caption, yt_title, yt_desc, info=None):
              files={"video": ("short.mp4", fh, "video/mp4")})
     _api("sendMessage", data={"chat_id": chat, "text": yt_title, "disable_web_page_preview": True})
     _api("sendMessage", data={"chat_id": chat, "text": yt_desc[:4096], "disable_web_page_preview": True})
+
+
+def _buttons(chat, post_id, headline, link, hint):
+    kb = {"inline_keyboard": [[
+        {"text": "✅ Am postat", "callback_data": f"ok:{post_id}"},
+        {"text": "👎 Nu e bun", "callback_data": f"no:{post_id}"},
+    ]] + ([[{"text": "🔗 Articolul original", "url": link}]] if link.startswith("http") else [])}
+    _api("sendMessage", data={"chat_id": chat, "text": f"👆 {headline}\n{hint}", "reply_markup": json.dumps(kb)})
+
+
+def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline, link):
+    """Postare de tip video: pentru YouTube Shorts și Instagram Reels."""
+    chat = config.TELEGRAM_CHAT_ID
+    _api("sendMessage", data={"chat_id": chat, "text":
+         "🎬 VIDEO – YouTube Shorts + Instagram Reels\n"
+         "Mai jos, fiecare în mesajul lui (ține apăsat → Copiază):\n"
+         "1. videoclipul\n2. titlul pentru YouTube\n3. descrierea pentru YouTube\n4. descrierea pentru Reel (Instagram)"})
+    with open(path, "rb") as fh:
+        _api("sendVideo", data={"chat_id": chat, "supports_streaming": "true", "width": 1080, "height": 1920,
+                                "duration": int(info.get("duration", 0))},
+             files={"video": ("short.mp4", fh, "video/mp4")})
+    _api("sendMessage", data={"chat_id": chat, "text": yt_title, "disable_web_page_preview": True})
+    _api("sendMessage", data={"chat_id": chat, "text": yt_desc[:4096], "disable_web_page_preview": True})
+    _api("sendMessage", data={"chat_id": chat, "text": ig_caption[:4096], "disable_web_page_preview": True})
+    _buttons(chat, post_id, headline, link, "Salvează videoclipul și urcă-l pe YouTube (Shorts) și ca Reel pe Instagram.")
 
 
 def notify(text):

@@ -168,9 +168,13 @@ WRITE_SCHEMA = {
                          "description": "Scene for an AI background photo. Generic vehicles only: NO real "
                                         "people, NO faces, NO text, NO logos, NO real team liveries."},
         "alt_text": {"type": "string", "description": "Accessibility description of the cover, max 25 words"},
+        "format_hint": {"type": "string", "enum": ["video", "carousel"],
+                        "description": "'video' for punchy, fast-to-grasp stories (breaking news, results, "
+                                       "transfers, quotes); 'carousel' for detail-heavy stories worth reading "
+                                       "slowly (analysis, technical, regulations)."},
     },
     "required": ["series", "tag", "team", "headline", "highlight", "dek", "slides", "stat",
-                 "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text"],
+                 "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
 WRITE_SYSTEM = """You write Instagram carousel posts for an international motorsport news account.
@@ -213,6 +217,8 @@ def _normalize(data, story):
         qs.append(general)
     data["image_queries"] = qs[:4]
     data.setdefault("summary_ro", "")
+    if data.get("format_hint") not in ("video", "carousel"):
+        data["format_hint"] = "video" if data.get("tag") in ("BREAKING", "RESULT", "OFFICIAL", "QUOTE") else "carousel"
     data.setdefault("image_prompt", "race cars at speed on a racetrack at dusk")
     data.setdefault("alt_text", data.get("headline", ""))
     return data
@@ -246,7 +252,7 @@ def basic_post(story, full_texts):
         "hashtags": [SERIES_TAGS.get(series, "#Racing"), "#Motorsport", "#Racing", "#RacingNews"],
         "image_queries": [q for q in [f"{team} {SERIES_WORDS.get(series, '')}".strip() if team else "",
                                       SERIES_WORDS.get(series, "motor racing")] if q],
-        "summary_ro": "", "image_prompt": "race cars on track",
+        "summary_ro": "", "image_prompt": "race cars on track", "format_hint": "",
         "alt_text": a.title,
     }
 

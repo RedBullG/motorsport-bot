@@ -37,6 +37,22 @@ def make_videos(content, story, bg, accent, folder, seed, variants):
     return out
 
 
+def choose_format(conn, hint):
+    """Video sau carusel, ca să iasă pe zi DAILY_VIDEOS videoclipuri + DAILY_CAROUSELS carusele."""
+    if config.PUBLISHER != "telegram":
+        return "carousel"               # publicarea automată suportă doar caruselul
+    done = storage.format_counts_today(conn)
+    v_left = config.DAILY_VIDEOS - done.get("video", 0)
+    c_left = config.DAILY_CAROUSELS - done.get("carousel", 0)
+    if v_left > 0 and c_left <= 0:
+        return "video"
+    if c_left > 0 and v_left <= 0:
+        return "carousel"
+    if hint in ("video", "carousel"):
+        return hint
+    return "video" if v_left >= c_left else "carousel"
+
+
 def make_post(conn, dry_run, video_sample=False):
     log("Colectez știrile...")
     articles = [a for a in sources.fetch_all() if not storage.is_seen(conn, a.link)]
@@ -67,26 +83,32 @@ def make_post(conn, dry_run, video_sample=False):
     used = storage.recent_bg_ids(conn)
     bg, bg_type, credit, bg_id = backgrounds.pick_background(content["series"], accent, content, seed, used)
     content["photo_credit"] = credit
-    slides = render.render_post(content, bg, accent)
+
+    fmt = "both" if video_sample else choose_format(conn, content.get("format_hint"))
+    log(f"Format: {fmt} (sugestie AI: {content.get('format_hint')})")
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     folder = config.OUTPUT_DIR / f"{stamp}_{content['series'].replace(' ', '')}_{seed % 1000:03d}"
     folder.mkdir(parents=True, exist_ok=True)
-    files = []
-    for i, im in enumerate(slides):
-        p = folder / f"{stamp}_{i + 1:02d}.jpg"
-        im.convert("RGB").save(p, "JPEG", quality=92, subsampling=0)
-        files.append(p)
     caption = writer.build_caption(content, story)
     (folder / "caption.txt").write_text(caption, encoding="utf-8")
     (folder / "content.json").write_text(json.dumps(content, indent=2, ensure_ascii=False), encoding="utf-8")
-    log(f"Generat {len(files)} slide-uri în {folder} (fundal: {bg_type})")
+
+    files = []
+    if fmt in ("carousel", "both"):
+        for i, im in enumerate(render.render_post(content, bg, accent)):
+            p = folder / f"{stamp}_{i + 1:02d}.jpg"
+            im.convert("RGB").save(p, "JPEG", quality=92, subsampling=0)
+            files.append(p)
+        log(f"Generat {len(files)} slide-uri în {folder} (fundal: {bg_type})")
 
     videos = []
-    if config.MAKE_VIDEO or video_sample:
+    if fmt in ("video", "both"):
         variants = ([("A – cu voce", True), ("B – doar muzică", False)] if video_sample
                     else [("", config.VIDEO_VOICE)])
         videos = make_videos(content, story, bg, accent, folder, seed, variants)
+        if fmt == "video" and not videos:
+            raise RuntimeError("Videoclipul nu a putut fi generat")
 
     if video_sample:
         from bot import telegram, video
@@ -94,8 +116,8 @@ def make_post(conn, dry_run, video_sample=False):
         telegram.notify("🎬 Mostre video pentru YouTube Shorts / Reels / TikTok – aceeași știre, două variante:")
         for p, info, label in videos:
             _send_video_only(p, f"Varianta {label} ({info['duration']}s)", info)
-        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID,
-                                           "text": f"▶️ YouTube Shorts – titlu:\n{yt_title}\n\n▶️ Descriere:\n\n{yt_desc}"[:4096],
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_desc[:4096],
                                            "disable_web_page_preview": True})
         log("Mostre video trimise pe Telegram.")
         return folder
@@ -106,7 +128,7 @@ def make_post(conn, dry_run, video_sample=False):
     post_id = storage.add_post(conn, series=content["series"], headline=content["headline"],
                                topic_key=story.main.title, links=[a.link for a in story.articles],
                                bg_type=bg_type, n_slides=len(files), status="generated",
-                               bg_id=bg_id)
+                               bg_id=bg_id, format=fmt)
     # Știrile din grupul ales (și duplicatele lor) nu mai sunt luate în calcul
     storage.mark_seen(conn, story.articles)
 
@@ -117,19 +139,16 @@ def make_post(conn, dry_run, video_sample=False):
     try:
         if config.PUBLISHER == "telegram":
             from bot import telegram
-            telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
-            if videos:
+            if fmt == "video":
                 from bot import video
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
-                try:
-                    telegram.send_video(p, "🎬 Video pentru YouTube Shorts / Reels / TikTok. "
-                                           "Mai jos: titlul, apoi descrierea (câte un mesaj, gata de copiat).",
-                                        yt_title, yt_desc, info)
-                except Exception as e:
-                    log(f"Trimiterea videoclipului a eșuat: {e}")
+                telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
+                                         content["headline"], story.main.link)
+            else:
+                telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
             storage.update_post(conn, post_id, status="sent")
-            log("Trimis pe Telegram.")
+            log(f"Trimis pe Telegram ({fmt}).")
             return folder
         if config.PUBLISHER == "uploadpost":
             from bot import uploadpost

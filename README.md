@@ -75,7 +75,7 @@ Gata. De acum vine singur, de până la 5 ori pe zi. Dacă apare o eroare, prime
 ## Videoclipul (Shorts / Reels / TikTok)
 - Pe YouTube: în aplicație apeși **+ → Încarcă un videoclip**, alegi clipul salvat din Telegram și lipești titlul și descrierea. Fiecare e un mesaj separat: ții apăsat pe mesaj → **Copiază**.
 - **Muzica:** implicit e un beat original, compus de bot la fiecare video. Dacă vrei piese proprii, pune fișiere `.mp3` în folderul `muzica/` din repo, dar **doar piese fără drepturi de autor** (de exemplu din YouTube Audio Library, cu licență care permite folosirea).
-- Ca să oprești videoclipurile, pui `MAKE_VIDEO` pe `0` în `bot/config.py`.
+- Câte videoclipuri și câte carusele pe zi: `DAILY_VIDEOS` (implicit 3) și `DAILY_CAROUSELS` (implicit 2) în `bot/config.py`.
 
 ## Costuri
 **0 lei.**

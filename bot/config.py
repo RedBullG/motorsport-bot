@@ -87,7 +87,10 @@ FEEDS = {
 MAX_ARTICLE_AGE_HOURS = int(env("MAX_ARTICLE_AGE_HOURS", 12))
 # Câte postări maxim într-o rulare / într-o zi
 POSTS_PER_RUN = int(env("POSTS_PER_RUN", 1))
-MAX_POSTS_PER_DAY = int(env("MAX_POSTS_PER_DAY", 5))
+# Pe zi: câte videoclipuri (YouTube Shorts + Instagram Reels) și câte carusele (doar Instagram)
+DAILY_VIDEOS = int(env("DAILY_VIDEOS", 3))
+DAILY_CAROUSELS = int(env("DAILY_CAROUSELS", 2))
+MAX_POSTS_PER_DAY = DAILY_VIDEOS + DAILY_CAROUSELS
 # Botul e pornit în fiecare oră; postează doar dacă a trecut destul timp de la ultima postare
 # și doar în intervalul orar de mai jos (ora României).
 MIN_HOURS_BETWEEN_POSTS = float(env("MIN_HOURS_BETWEEN_POSTS", 2.5))
@@ -145,7 +148,6 @@ GITHUB_TOKEN = env("GITHUB_TOKEN")             # setat automat de GitHub Actions
 MEDIA_BRANCH = env("MEDIA_BRANCH", "media")
 
 # --- Video (Shorts / Reels / TikTok) ---
-MAKE_VIDEO = env("MAKE_VIDEO", "1") == "1"           # video la fiecare postare
 VIDEO_VOICE = env("VIDEO_VOICE", "0") == "1"          # voce (dezactivată: varianta aleasă e doar muzică)
 VOICE_NAME = env("VOICE_NAME", "en_US-ryan-high")      # voce Piper (engleză)
 VOICE_SPEED = float(env("VOICE_SPEED", 0.92))          # <1 = mai rapid

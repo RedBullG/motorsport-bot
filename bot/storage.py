@@ -45,6 +45,8 @@ def connect():
     cols = {r[1] for r in conn.execute("PRAGMA table_info(posts)")}
     if "bg_id" not in cols:
         conn.execute("ALTER TABLE posts ADD COLUMN bg_id TEXT")
+    if "format" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN format TEXT")
     return conn
 
 
@@ -75,11 +77,26 @@ def is_seen(conn, link):
     return conn.execute("SELECT 1 FROM seen WHERE link=?", (link,)).fetchone() is not None
 
 
+def day_start(tz=None):
+    """Începutul zilei de azi (ora României), ca timestamp."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now = datetime.now(ZoneInfo(tz or config.TIMEZONE))
+    return int(now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+
+
+SENT = "('published','sent','posted','rejected')"
+
+
 def posts_today(conn):
-    since = int(time.time()) - 24 * 3600
-    return conn.execute("SELECT COUNT(*) FROM posts WHERE created>=? "
-                        "AND status IN ('published','sent','posted','rejected')",
-                        (since,)).fetchone()[0]
+    return conn.execute(f"SELECT COUNT(*) FROM posts WHERE created>=? AND status IN {SENT}",
+                        (day_start(),)).fetchone()[0]
+
+
+def format_counts_today(conn):
+    rows = conn.execute(f"SELECT COALESCE(format,'carousel') f, COUNT(*) n FROM posts "
+                        f"WHERE created>=? AND status IN {SENT} GROUP BY f", (day_start(),)).fetchall()
+    return {r["f"]: r["n"] for r in rows}
 
 
 def last_post_time(conn):
