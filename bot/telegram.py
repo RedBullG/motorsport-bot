@@ -1,0 +1,96 @@
+"""Livrare gratuită pe Telegram: caruselul gata făcut + descrierea, ca să le postezi
+pe Instagram de pe telefon (merge și cu cont personal de Instagram).
+
+Fiecare postare are două butoane: „✅ Am postat” și „👎 Nu e bun”. La rularea
+următoare botul citește ce ai apăsat și îl folosește ca să aleagă mai bine.
+"""
+import json
+
+import requests
+
+from . import config
+
+
+class TGError(RuntimeError):
+    pass
+
+
+def _api(method, **kw):
+    if not config.TELEGRAM_BOT_TOKEN:
+        raise TGError("Lipsește TELEGRAM_BOT_TOKEN")
+    url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/{method}"
+    r = requests.post(url, timeout=120, **kw)
+    data = r.json()
+    if not data.get("ok"):
+        raise TGError(f"{method}: {data.get('description', data)}")
+    return data["result"]
+
+
+def send_post(files, caption, post_id, headline, link):
+    chat = config.TELEGRAM_CHAT_ID
+    if not chat:
+        raise TGError("Lipsește TELEGRAM_CHAT_ID (vezi README, pasul Telegram)")
+    # 1) Albumul (max 10 imagini)
+    media, handles = [], {}
+    try:
+        for i, f in enumerate(files[:10]):
+            key = f"img{i}"
+            handles[key] = open(f, "rb")
+            media.append({"type": "photo", "media": f"attach://{key}"})
+        _api("sendMediaGroup", data={"chat_id": chat, "media": json.dumps(media)},
+             files={k: (f"{k}.jpg", h, "image/jpeg") for k, h in handles.items()})
+    finally:
+        for h in handles.values():
+            h.close()
+    # 2) Descrierea, separat, ca s-o poți copia ușor (ține apăsat → Copiază)
+    _api("sendMessage", data={"chat_id": chat, "text": caption[:4096], "disable_web_page_preview": True})
+    # 3) Butoanele de feedback
+    kb = {"inline_keyboard": [[
+        {"text": "✅ Am postat", "callback_data": f"ok:{post_id}"},
+        {"text": "👎 Nu e bun", "callback_data": f"no:{post_id}"},
+    ]] + ([[{"text": "🔗 Articolul original", "url": link}]] if link.startswith("http") else [])}
+    _api("sendMessage", data={"chat_id": chat,
+                              "text": f"👆 Postare nouă: {headline}\n"
+                                      "Salvează pozele în galerie (în ordine), apoi postează-le ca un carusel pe Instagram.",
+                              "reply_markup": json.dumps(kb)})
+
+
+def notify(text):
+    if config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_CHAT_ID:
+        try:
+            _api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": text[:4000]})
+        except Exception as e:
+            print(f"  [telegram] {e}")
+
+
+def fetch_feedback(offset):
+    """Citește apăsările de butoane de la ultima rulare.
+    Întoarce (listă de (acțiune, post_id), offset_nou)."""
+    updates = _api("getUpdates", data={"offset": offset, "timeout": 0,
+                                       "allowed_updates": json.dumps(["callback_query", "message"])})
+    out, new_offset = [], offset
+    for u in updates:
+        new_offset = max(new_offset, u["update_id"] + 1)
+        cq = u.get("callback_query")
+        if not cq:
+            continue
+        try:
+            action, pid = cq.get("data", "").split(":")
+            out.append((action, int(pid)))
+            _api("answerCallbackQuery", data={"callback_query_id": cq["id"],
+                                              "text": "Notat! 👍" if action == "ok" else "Notat, evit pe viitor."})
+        except Exception:
+            pass
+    return out, new_offset
+
+
+def find_chat_ids():
+    """Pentru configurare: arată chat_id-urile celor care au scris botului."""
+    updates = _api("getUpdates", data={"timeout": 0})
+    seen = {}
+    for u in updates:
+        msg = u.get("message") or (u.get("callback_query") or {}).get("message") or {}
+        chat = msg.get("chat") or {}
+        if chat.get("id"):
+            seen[chat["id"]] = chat.get("username") or chat.get("first_name") or ""
+    return seen

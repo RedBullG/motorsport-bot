@@ -1,0 +1,196 @@
+"""Fundaluri pentru slide-uri, din patru surse:
+  - "commons":   poză reală cu licență liberă din Wikimedia Commons (gratuit, cu credit)
+  - "ai":        imagine generată cu AI (OpenAI, plătit, opțional)
+  - "local":     o poză din folderul fundal/ (numită după campionat: F1_*.jpg, WRC_*.jpg ...)
+  - "generated": grafică abstractă de curse generată din cod (gratuită, mereu disponibilă)
+"""
+import base64
+import html
+import io
+import math
+import random
+import re
+
+import requests
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+from . import config
+
+W, H = config.W, config.H
+
+# Fișierele vechi din fundal/ au alte nume; le mapăm pe campionat
+LOCAL_ALIASES = {"FIA": "F1", "FIM": "MOTOGP", "GENERIC": "F1"}
+
+
+def fit_cover(img, size=(W, H), focus_y=0.5):
+    """Redimensionează și decupează imaginea ca să umple exact formatul."""
+    img = img.convert("RGB")
+    tw, th = size
+    scale = max(tw / img.width, th / img.height)
+    nw, nh = math.ceil(img.width * scale), math.ceil(img.height * scale)
+    img = img.resize((nw, nh), Image.Resampling.LANCZOS)
+    left = (nw - tw) // 2
+    top = int((nh - th) * focus_y)
+    return img.crop((left, top, left + tw, top + th))
+
+
+# ------------------------------------------------------------------ AI
+def ai_background(prompt):
+    if not config.OPENAI_API_KEY:
+        raise RuntimeError("fără OPENAI_API_KEY")
+    from openai import OpenAI
+    full = (f"Cinematic professional motorsport photograph, vertical composition. {prompt}. "
+            "Generic unbranded vehicles, no real team liveries, no sponsor logos, no text, "
+            "no numbers, no people's faces. Dramatic lighting, motion, shallow depth of field, "
+            "rich contrast. Keep the top quarter and bottom third visually calm (for text overlay).")
+    res = OpenAI(api_key=config.OPENAI_API_KEY).images.generate(
+        model=config.IMAGE_MODEL, prompt=full, size="1024x1536",
+        quality=config.IMAGE_QUALITY, n=1,
+    )
+    img = Image.open(io.BytesIO(base64.b64decode(res.data[0].b64_json)))
+    return fit_cover(img)
+
+
+# ------------------------------------------------------------------ Wikimedia Commons
+COMMONS_API = "https://commons.wikimedia.org/w/api.php"
+COMMONS_UA = {"User-Agent": "MotorsportNewsBot/1.0 (https://github.com; Instagram @motorsport_news_intl)"}
+FREE_LICENSE = re.compile(r"(?i)^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)")
+
+
+def _strip_html(t):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", t or ""))).strip()
+
+
+def commons_background(query, used=()):
+    """Caută o poză cu licență liberă și întoarce (imagine, credit)."""
+    params = {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 30,
+        "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1600,
+    }
+    r = requests.get(COMMONS_API, params=params, headers=COMMONS_UA, timeout=20)
+    r.raise_for_status()
+    pages = list((r.json().get("query") or {}).get("pages", {}).values())
+    random.shuffle(pages)
+    for p in pages:
+        info = (p.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata") or {}
+        lic = _strip_html((meta.get("LicenseShortName") or {}).get("value"))
+        if not FREE_LICENSE.match(lic) or info.get("mime") not in ("image/jpeg", "image/png"):
+            continue
+        if info.get("width", 0) < 1100 or info.get("height", 0) < 700 or p.get("title") in used:
+            continue
+        url = info.get("thumburl") or info.get("url")
+        img_r = requests.get(url, headers=COMMONS_UA, timeout=30)
+        if img_r.status_code != 200:
+            continue
+        artist = _strip_html((meta.get("Artist") or {}).get("value"))[:60] or "Unknown"
+        credit = f"Photo: {artist} / Wikimedia Commons, {lic}"
+        return fit_cover(Image.open(io.BytesIO(img_r.content)), focus_y=0.45), credit, p.get("title")
+    raise RuntimeError(f"nicio poză liberă pentru '{query}'")
+
+
+# ------------------------------------------------------------------ local
+def local_background(series):
+    files = [p for p in config.LOCAL_BG_DIR.glob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]
+    def series_of(p):
+        key = p.stem.upper().replace(" ", "_").split("_")[0]
+        key = LOCAL_ALIASES.get(key, key)
+        if "F1" in p.stem.upper():
+            key = "F1"
+        return key
+    matching = [p for p in files if series_of(p) == series]
+    if not matching:
+        raise RuntimeError(f"nicio poză locală pentru {series}")
+    return fit_cover(Image.open(random.choice(matching)))
+
+
+# ------------------------------------------------------------------ generat din cod
+def generated_background(series, accent=None, seed=None):
+    rnd = random.Random(seed)
+    style = config.SERIES_STYLE.get(series, config.SERIES_STYLE["OTHER"])
+    acc = np.array(accent or style["accent"], dtype=np.float32)
+    dark = np.array(style["dark"], dtype=np.float32)
+
+    # Gradient de bază (diagonal) + vignetă
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    ang = rnd.uniform(-0.6, 0.6)
+    t = ((xx / W) * math.sin(ang) + (yy / H) * math.cos(ang))
+    t = (t - t.min()) / (t.max() - t.min())
+    base = dark[None, None, :] * (0.6 + 0.8 * t[..., None])
+    cx, cy = rnd.uniform(0.2, 0.8) * W, rnd.uniform(0.15, 0.5) * H
+    glow = np.exp(-(((xx - cx) / (W * 0.55)) ** 2 + ((yy - cy) / (H * 0.45)) ** 2))
+    base += acc[None, None, :] * glow[..., None] * 0.35
+    img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8))
+
+    # Linii de viteză
+    streaks = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(streaks)
+    slope = rnd.uniform(-0.45, -0.2)
+    for _ in range(rnd.randint(28, 42)):
+        y0 = rnd.uniform(-0.3 * H, 1.2 * H)
+        x0 = rnd.uniform(-200, W * 0.6)
+        length = rnd.uniform(250, 1100)
+        width = rnd.choice([1, 2, 2, 3, 4, 8, 14])
+        col = tuple(int(c) for c in acc) if rnd.random() < 0.55 else (255, 255, 255)
+        alpha = rnd.randint(25, 120) if width < 6 else rnd.randint(20, 55)
+        d.line([(x0, y0), (x0 + length, y0 + length * slope)], fill=col + (alpha,), width=width)
+    streaks_blur = streaks.filter(ImageFilter.GaussianBlur(6))
+    img = Image.alpha_composite(img.convert("RGBA"), streaks_blur)
+    img = Image.alpha_composite(img, streaks)
+
+    # Fragment de steag în carouri, discret
+    if rnd.random() < 0.7:
+        flag = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        fd = ImageDraw.Draw(flag)
+        sq = 46
+        ox, oy = rnd.choice([(W - 8 * sq, 0), (0, H - 7 * sq)])
+        for i in range(10):
+            for j in range(9):
+                if (i + j) % 2 == 0:
+                    fade = max(0, 1 - math.hypot(i, j) / 9)
+                    fd.rectangle([ox + i * sq, oy + j * sq, ox + (i + 1) * sq, oy + (j + 1) * sq],
+                                 fill=(255, 255, 255, int(28 * fade)))
+        img = Image.alpha_composite(img, flag)
+
+    # Textură fină de carbon + zgomot
+    noise = np.random.default_rng(rnd.randint(0, 10**6)).normal(0, 7, (H, W, 1)).astype(np.float32)
+    arr = np.asarray(img.convert("RGB")).astype(np.float32)
+    carbon = ((((xx // 6) + (yy // 6)) % 2) * 6 - 3)[..., None]
+    arr = np.clip(arr + noise + carbon, 0, 255).astype(np.uint8)
+    return Image.fromarray(arr)
+
+
+# ------------------------------------------------------------------ alegere
+def pick_background(series, accent, content, seed=None, used_commons=()):
+    """Întoarce (imagine, tip, credit, id_sursa). Încearcă tipul ales aleator după ponderi,
+    apoi trece la celelalte dacă eșuează."""
+    weights = {k: v for k, v in config.BG_WEIGHTS.items() if v > 0}
+    rnd = random.Random(seed)
+    order, pool = [], dict(weights)
+    while pool:
+        k = rnd.choices(list(pool), weights=list(pool.values()))[0]
+        order.append(k)
+        pool.pop(k)
+    if "generated" not in order:
+        order.append("generated")
+    for kind in order:
+        try:
+            if kind == "ai":
+                return ai_background(content.get("image_prompt", "")), "ai", "", ""
+            if kind == "commons":
+                q = content.get("image_query") or series
+                try:
+                    img, credit, title = commons_background(q, used_commons)
+                except RuntimeError:
+                    img, credit, title = commons_background(
+                        config.SERIES_STYLE.get(series, {}).get("label", "motorsport") + " race", used_commons)
+                return img, "commons", credit, title
+            if kind == "local":
+                return local_background(series), "local", "", ""
+            return generated_background(series, accent, seed), "generated", "", ""
+        except Exception as e:
+            print(f"  [fundal] {kind} indisponibil: {e}")
+    return generated_background(series, accent, seed), "generated", "", ""

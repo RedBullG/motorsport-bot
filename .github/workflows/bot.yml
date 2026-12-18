@@ -1,0 +1,72 @@
+name: Postare automată
+
+on:
+  schedule:
+    # De 5 ori pe zi: ~08:17, 11:17, 14:17, 17:17, 20:17 ora României iarna (+1h vara).
+    # Orele din cron sunt UTC.
+    - cron: "17 6,9,12,15,18 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Ce să facă"
+        type: choice
+        options: [run, dry-run, check]
+        default: run
+
+permissions:
+  contents: write
+
+concurrency:
+  group: motorsport-bot
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      # Opționale (plătite) – lasă-le nesetate pentru varianta gratuită:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      UPLOADPOST_API_KEY: ${{ secrets.UPLOADPOST_API_KEY }}
+      UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Verificare configurare
+        if: inputs.mode == 'check'
+        run: python main.py check
+
+      - name: Generează și trimite
+        if: inputs.mode != 'check'
+        run: python main.py run ${{ inputs.mode == 'dry-run' && '--dry-run' || '' }}
+
+      - name: Păstrează slide-urile generate (7 zile)
+        if: always() && inputs.mode != 'check'
+        uses: actions/upload-artifact@v4
+        with:
+          name: postare-${{ github.run_id }}
+          path: output/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Salvează istoricul
+        if: always() && inputs.mode != 'check'
+        run: |
+          git config user.name "motorsport-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/bot.db
+          git diff --cached --quiet || (git commit -m "bot: actualizare istoric" && git pull --rebase -X ours && git push)

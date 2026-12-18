@@ -1,0 +1,138 @@
+"""Colectarea știrilor din RSS, gruparea aceleiași știri din surse diferite
+și extragerea textului complet al articolului."""
+import calendar
+import html
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+
+import feedparser
+import requests
+
+from . import config
+
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                    "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"}
+
+STOP = set("""a an the and or of to in on at for with from by is are was were be been as it its
+this that after before over into new says said will can could would how why what who
+f1 motogp wrc wec grand prix gp race racing formula""".split())
+
+
+@dataclass
+class Article:
+    title: str
+    summary: str
+    link: str
+    source: str
+    series: str
+    published: float
+
+    @property
+    def tokens(self):
+        words = re.findall(r"[a-z0-9']+", self.title.lower())
+        return {w for w in words if w not in STOP and len(w) > 2}
+
+
+@dataclass
+class Story:
+    """Aceeași știre, eventual raportată de mai multe surse."""
+    articles: list = field(default_factory=list)
+
+    @property
+    def main(self):
+        return self.articles[0]
+
+    @property
+    def n_sources(self):
+        return len({a.source.split()[0] for a in self.articles})
+
+    @property
+    def newest(self):
+        return max(a.published for a in self.articles)
+
+    def score(self):
+        age_h = (time.time() - self.newest) / 3600
+        return self.n_sources * 3 + max(0, 6 - age_h) + (1 if "Formula1.com" in
+                                                         [a.source for a in self.articles] else 0)
+
+
+def clean_text(text):
+    text = html.unescape(text or "")
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"(?i)(keep reading|read more|click here|continue reading|the post .* appeared first on).*$", "", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _clean_title(title, source):
+    t = clean_text(title)
+    if source.startswith("Google News"):
+        t = re.sub(r"\s+-\s+[^-]+$", "", t)  # Google News pune " - Sursa" la final
+    return t
+
+
+def _fetch_feed(item):
+    name, (url, series) = item
+    try:
+        r = requests.get(url, headers=UA, timeout=15)
+        r.raise_for_status()
+        feed = feedparser.parse(r.content)
+    except Exception as e:
+        print(f"  [!] {name}: {e}")
+        return []
+    out, now = [], time.time()
+    for e in feed.entries[:25]:
+        ts = e.get("published_parsed") or e.get("updated_parsed")
+        published = calendar.timegm(ts) if ts else now
+        if now - published > config.MAX_ARTICLE_AGE_HOURS * 3600:
+            continue
+        link = e.get("link")
+        if not link:
+            continue
+        out.append(Article(
+            title=_clean_title(e.get("title", ""), name),
+            summary=clean_text(e.get("summary", ""))[:1200],
+            link=link, source=name, series=series, published=published,
+        ))
+    print(f"  [ok] {name}: {len(out)} articole recente")
+    return out
+
+
+def fetch_all():
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        results = ex.map(_fetch_feed, config.FEEDS.items())
+    return [a for lst in results for a in lst if a.title]
+
+
+def cluster(articles, threshold=0.34):
+    """Grupează articolele care vorbesc despre același subiect (similaritate de titlu)."""
+    stories = []
+    for a in sorted(articles, key=lambda x: -x.published):
+        best, best_sim = None, 0
+        for s in stories:
+            for b in s.articles:
+                ta, tb = a.tokens, b.tokens
+                if not ta or not tb:
+                    continue
+                sim = len(ta & tb) / len(ta | tb)
+                if sim > best_sim:
+                    best, best_sim = s, sim
+        if best and best_sim >= threshold:
+            best.articles.append(a)
+        else:
+            stories.append(Story([a]))
+    return sorted(stories, key=lambda s: -s.score())
+
+
+def fetch_article_text(url, max_chars=6000):
+    """Textul complet al articolului (pentru un rezumat mai bun). Întoarce '' dacă nu reușește."""
+    try:
+        import trafilatura
+        r = requests.get(url, headers=UA, timeout=15, allow_redirects=True)
+        if r.status_code != 200:
+            return ""
+        text = trafilatura.extract(r.text, include_comments=False, include_tables=False) or ""
+        return text[:max_chars]
+    except Exception:
+        return ""

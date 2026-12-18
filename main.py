@@ -1,0 +1,263 @@
+"""Motorsport News Bot – punctul de pornire.
+
+Comenzi:
+  python main.py run            caută știri, generează și publică (dacă e configurat Instagram)
+  python main.py run --dry-run  generează postarea în output/, fără să publice
+  python main.py check          verifică cheile și contul de Instagram
+  python main.py insights       colectează statisticile postărilor (+ raport săptămânal)
+  python main.py refresh-token  reînnoiește tokenul Instagram (îl afișează pe stdout)
+  python main.py import-legacy motorsport_history.db
+"""
+import argparse
+import json
+import random
+import sys
+import time
+from datetime import datetime, timezone
+
+from bot import backgrounds, config, render, sources, storage, writer
+
+
+def log(msg):
+    print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def make_post(conn, dry_run):
+    log("Colectez știrile...")
+    articles = [a for a in sources.fetch_all() if not storage.is_seen(conn, a.link)]
+    if not articles:
+        log("Nicio știre nouă.")
+        return None
+    stories = sources.cluster(articles)[:30]
+    log(f"{len(articles)} articole noi, {len(stories)} subiecte distincte.")
+
+    feedback = {"instagram_stats": storage.performance_summary(conn),
+                "editor_choices": storage.feedback_summary(conn)}
+    choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback)
+    log(f"Alegere ({config.TEXT_AI}): {choice} – {reason}")
+    if choice < 0 or choice >= len(stories):
+        return None
+    story = stories[choice]
+
+    full = {}
+    for a in story.articles[:3]:
+        txt = sources.fetch_article_text(a.link)
+        if txt:
+            full[a.link] = txt
+    content = writer.write_post(story, full)
+    log(f"Titlu: {content['headline']}")
+
+    accent = render.accent_for(content)
+    seed = random.randint(0, 10**9)
+    used = storage.recent_bg_ids(conn)
+    bg, bg_type, credit, bg_id = backgrounds.pick_background(content["series"], accent, content, seed, used)
+    content["photo_credit"] = credit
+    slides = render.render_post(content, bg, accent)
+
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    folder = config.OUTPUT_DIR / f"{stamp}_{content['series'].replace(' ', '')}_{seed % 1000:03d}"
+    folder.mkdir(parents=True, exist_ok=True)
+    files = []
+    for i, im in enumerate(slides):
+        p = folder / f"{stamp}_{i + 1:02d}.jpg"
+        im.convert("RGB").save(p, "JPEG", quality=92, subsampling=0)
+        files.append(p)
+    caption = writer.build_caption(content, story)
+    (folder / "caption.txt").write_text(caption, encoding="utf-8")
+    (folder / "content.json").write_text(json.dumps(content, indent=2, ensure_ascii=False), encoding="utf-8")
+    log(f"Generat {len(files)} slide-uri în {folder} (fundal: {bg_type})")
+
+    if dry_run:
+        return folder
+
+    post_id = storage.add_post(conn, series=content["series"], headline=content["headline"],
+                               topic_key=story.main.title, links=[a.link for a in story.articles],
+                               bg_type=bg_type, n_slides=len(files), status="generated",
+                               bg_id=bg_id)
+    # Știrile din grupul ales (și duplicatele lor) nu mai sunt luate în calcul
+    storage.mark_seen(conn, story.articles)
+
+    if config.PUBLISHER == "none":
+        log("Nicio metodă de publicare configurată: postarea rămâne doar generată.")
+        return folder
+
+    try:
+        if config.PUBLISHER == "telegram":
+            from bot import telegram
+            telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
+            storage.update_post(conn, post_id, status="sent")
+            log("Trimis pe Telegram.")
+            return folder
+        if config.PUBLISHER == "uploadpost":
+            from bot import uploadpost
+            req_id, pid, link = uploadpost.publish(files, caption, content["headline"],
+                                                   content.get("alt_text", ""), ai_generated=(bg_type == "ai"))
+            media_ref = f"up:{req_id}"
+        else:
+            from bot import instagram
+            urls = instagram.host_images(files)
+            media_ref, link = instagram.publish_carousel(urls, caption, content.get("alt_text", ""),
+                                                         ai_generated=(bg_type == "ai"))
+        storage.update_post(conn, post_id, status="published", ig_media_id=media_ref, permalink=link)
+        log(f"PUBLICAT: {link or media_ref}")
+    except Exception as e:
+        storage.update_post(conn, post_id, status="failed", error=str(e)[:500])
+        raise
+    return folder
+
+
+def process_feedback(conn):
+    if not config.TELEGRAM_BOT_TOKEN:
+        return
+    from bot import telegram
+    try:
+        offset = int(storage.kv_get(conn, "tg_offset", 0))
+        events, new_offset = telegram.fetch_feedback(offset)
+        for action, pid in events:
+            storage.update_post(conn, pid, status="posted" if action == "ok" else "rejected")
+        storage.kv_set(conn, "tg_offset", new_offset)
+        if events:
+            log(f"Feedback Telegram: {len(events)} răspunsuri.")
+    except Exception as e:
+        log(f"Feedback Telegram indisponibil: {e}")
+
+
+def cmd_run(args):
+    conn = storage.connect()
+    if not args.dry_run:
+        process_feedback(conn)
+    done = storage.posts_today(conn)
+    if not args.dry_run and done >= config.MAX_POSTS_PER_DAY:
+        log(f"Limita zilnică atinsă ({done}/{config.MAX_POSTS_PER_DAY}).")
+        return
+    for _ in range(config.POSTS_PER_RUN):
+        try:
+            if make_post(conn, args.dry_run) is None:
+                break
+        except Exception as e:
+            if config.PUBLISHER == "telegram" and not args.dry_run:
+                from bot import telegram
+                telegram.notify(f"⚠️ Botul a dat eroare: {e}")
+            raise
+
+
+def cmd_check(_):
+    ok = True
+    print(f"  Livrare/publicare: {config.PUBLISHER}")
+    print(f"  AI pentru text:    {config.TEXT_AI}")
+    names = {"telegram": ["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"],
+             "uploadpost": ["UPLOADPOST_API_KEY", "UPLOADPOST_USER"],
+             "meta": ["IG_USER_ID", "IG_ACCESS_TOKEN"]}.get(config.PUBLISHER, [])
+    for name in names:
+        present = bool(getattr(config, name))
+        print(f"  {name:20s} {'OK' if present else 'LIPSEȘTE'}")
+        ok &= present
+    if config.PUBLISHER == "telegram":
+        from bot import telegram
+        try:
+            ids = telegram.find_chat_ids()
+            if ids:
+                for cid, name in ids.items():
+                    print(f"  Chat găsit: TELEGRAM_CHAT_ID = {cid}   ({name})")
+            else:
+                print("  Niciun mesaj primit de bot. Trimite-i un mesaj pe Telegram și rulează din nou.")
+            if config.TELEGRAM_CHAT_ID:
+                telegram.notify("✅ Botul Motorsport e conectat. Aici vei primi postările.")
+                print("  Mesaj de test trimis.")
+        except Exception as e:
+            ok = False
+            print(f"  Telegram EROARE: {e}")
+    elif config.PUBLISHER == "uploadpost":
+        from bot import uploadpost
+        try:
+            code, text = uploadpost.check()
+            print(f"  Upload-Post: HTTP {code} {text}")
+            ok &= code < 400
+        except Exception as e:
+            ok = False
+            print(f"  Upload-Post EROARE: {e}")
+    elif config.PUBLISHER == "meta":
+        from bot import instagram
+        try:
+            me = instagram.whoami()
+            print(f"  Cont Instagram: @{me.get('username')} ({me.get('account_type')}), user_id={me.get('user_id')}")
+            print(f"  Cotă publicare: {instagram.publishing_quota()}")
+        except Exception as e:
+            ok = False
+            print(f"  Instagram EROARE: {e}")
+    sys.exit(0 if ok else 1)
+
+
+def cmd_insights(_):
+    conn = storage.connect()
+    now = int(time.time())
+    rows = conn.execute("SELECT id, ig_media_id FROM posts WHERE status='published' "
+                        "AND ig_media_id IS NOT NULL AND created > ?", (now - 14 * 86400,)).fetchall()
+    for r in rows:
+        try:
+            ref = r["ig_media_id"]
+            if ref.startswith("up:"):
+                from bot import uploadpost
+                m = uploadpost.analytics(ref[3:])
+            else:
+                from bot import instagram
+                m = instagram.media_insights(ref)
+            if not m:
+                continue
+        except Exception as e:
+            log(f"insights {r['id']}: {e}")
+            continue
+        conn.execute("INSERT OR REPLACE INTO insights VALUES (?,?,?,?,?,?,?,?)",
+                     (r["id"], now, m.get("reach", 0), m.get("likes", 0), m.get("comments", 0),
+                      m.get("saved", 0), m.get("shares", 0), m.get("views", 0)))
+    conn.commit()
+    log(f"Statistici actualizate pentru {len(rows)} postări.")
+    write_report(conn)
+
+
+def write_report(conn):
+    config.REPORTS_DIR.mkdir(exist_ok=True)
+    perf = storage.performance_summary(conn)
+    top = conn.execute("""
+        SELECT p.headline, p.series, p.bg_type, p.permalink, i.reach,
+               i.likes+i.comments+i.saved+i.shares AS inter
+        FROM posts p JOIN insights i ON i.post_id=p.id
+        WHERE i.fetched=(SELECT MAX(fetched) FROM insights WHERE post_id=p.id)
+          AND p.created > strftime('%s','now') - 7*86400
+        ORDER BY inter DESC LIMIT 10""").fetchall()
+    lines = [f"# Raport – {datetime.now(timezone.utc):%Y-%m-%d}", "",
+             "## Cele mai bune postări (7 zile)", "",
+             "| Titlu | Campionat | Fundal | Reach | Interacțiuni |", "|---|---|---|---|---|"]
+    for t in top:
+        title = f"[{t['headline']}]({t['permalink']})" if t["permalink"] else t["headline"]
+        lines.append(f"| {title} | {t['series']} | {t['bg_type']} | {t['reach']} | {t['inter']} |")
+    for key, label in (("series", "Pe campionat"), ("bg_type", "Pe tip de fundal")):
+        lines += ["", f"## {label} (30 zile, medii)", "", "| | Postări | Reach | Interacțiuni |", "|---|---|---|---|"]
+        for r in perf.get(key, []):
+            lines.append(f"| {r['key']} | {r['n']} | {round(r['reach'] or 0)} | {round(r['inter'] or 0, 1)} |")
+    (config.REPORTS_DIR / "latest.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def cmd_refresh(_):
+    from bot import instagram
+    token, exp = instagram.refresh_token()
+    print(token)
+    print(f"Token valabil încă {int(exp or 0) // 86400} zile", file=sys.stderr)
+
+
+def cmd_import(args):
+    conn = storage.connect()
+    n = storage.import_legacy(conn, args.path)
+    log(f"Importate {n} linkuri vechi.")
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description="Motorsport News Bot")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true"); r.set_defaults(f=cmd_run)
+    sub.add_parser("check").set_defaults(f=cmd_check)
+    sub.add_parser("insights").set_defaults(f=cmd_insights)
+    sub.add_parser("refresh-token").set_defaults(f=cmd_refresh)
+    i = sub.add_parser("import-legacy"); i.add_argument("path"); i.set_defaults(f=cmd_import)
+    a = ap.parse_args()
+    a.f(a)

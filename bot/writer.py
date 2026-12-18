@@ -1,0 +1,256 @@
+"""Textul postării: alege cea mai bună știre și scrie conținutul
+(titlu, slide-uri, descriere, hashtag-uri).
+
+Furnizori (config.TEXT_AI):
+  "gemini"    – Google Gemini, nivel gratuit (implicit dacă există GEMINI_API_KEY)
+  "anthropic" – Claude (plătit, opțional)
+  "none"      – fără AI: text extras direct din știre (gratuit, calitate mai slabă)
+Dacă AI-ul dă eroare (de ex. limita gratuită), se trece automat pe "none".
+"""
+import json
+import re
+import time
+
+import requests
+
+from . import config
+
+
+# ================================================================ apel AI generic
+def _anthropic(model, system, user, schema, name, max_tokens):
+    import anthropic
+    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+    tool = {"name": name, "description": "Return the structured result.", "input_schema": schema}
+    resp = client.messages.create(model=model, max_tokens=max_tokens, system=system,
+                                  messages=[{"role": "user", "content": user}],
+                                  tools=[tool], tool_choice={"type": "tool", "name": name})
+    for block in resp.content:
+        if block.type == "tool_use":
+            return block.input
+    raise RuntimeError("Claude nu a întors JSON")
+
+
+def _gemini(model, system, user, schema, max_tokens):
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    prompt = (user + "\n\nRespond ONLY with a JSON object that follows this JSON Schema exactly "
+              "(all required fields present):\n" + json.dumps(schema))
+    body = {
+        "systemInstruction": {"parts": [{"text": system}]},
+        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "generationConfig": {"responseMimeType": "application/json", "temperature": 0.7,
+                             "maxOutputTokens": max_tokens},
+    }
+    r = requests.post(url, headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=90)
+    if r.status_code != 200:
+        raise RuntimeError(f"Gemini {model} HTTP {r.status_code}: {r.text[:300]}")
+    parts = r.json()["candidates"][0]["content"]["parts"]
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip()).strip()
+    return json.loads(text)
+
+
+def structured(system, user, schema, name, heavy=True, max_tokens=4000):
+    """Întoarce un dict conform schemei, folosind furnizorul configurat."""
+    if config.TEXT_AI == "anthropic":
+        model = config.MODEL_WRITE if heavy else config.MODEL_PICK
+        return _anthropic(model, system, user, schema, name, max_tokens)
+    if config.TEXT_AI == "gemini":
+        last = None
+        for model in config.GEMINI_MODELS:
+            for attempt in range(2):
+                try:
+                    return _gemini(model, system, user, schema, max_tokens)
+                except Exception as e:
+                    last = e
+                    print(f"  [AI] {e}")
+                    if "HTTP 404" in str(e) or "HTTP 400" in str(e):
+                        break          # model inexistent: trece la următorul
+                    time.sleep(15 if "429" in str(e) else 2)
+        raise RuntimeError(f"Gemini indisponibil: {last}")
+    raise RuntimeError("Fără AI configurat")
+
+
+# ================================================================ alegerea știrii
+PICK_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "choice": {"type": "integer", "description": "Index of chosen story, or -1 to skip"},
+        "reason": {"type": "string"},
+    },
+    "required": ["choice", "reason"],
+}
+
+PICK_SYSTEM = """You are the editor of a fast-growing international motorsport news Instagram account.
+Pick the ONE story most likely to get engagement right now (reach, comments, saves).
+Prefer: breaking news, official confirmations, driver/rider moves, penalties and controversies,
+race results, big technical stories, quotes that spark debate.
+Avoid: TV schedules / "how to watch" pieces, betting, live blogs, galleries, quizzes,
+podcasts, minor stories, and anything that covers the same topic as a recently posted headline.
+The editor's feedback (stories they posted vs rejected) shows their taste: follow it.
+Return -1 if nothing is genuinely worth posting."""
+
+JUNK = re.compile(r"(?i)\b(how to watch|what time|live (blog|updates|stream)|as it happened|gallery|"
+                  r"quiz|podcast|betting|odds|tv schedule|start time)\b")
+
+
+def _similar(a, b):
+    ta = {w for w in re.findall(r"[a-z0-9]+", a.lower()) if len(w) > 3}
+    tb = {w for w in re.findall(r"[a-z0-9]+", b.lower()) if len(w) > 3}
+    return bool(ta and tb) and len(ta & tb) / len(ta | tb) > 0.4
+
+
+def pick_story(stories, recent_headlines, feedback):
+    candidates = [i for i, s in enumerate(stories)
+                  if not JUNK.search(s.main.title)
+                  and not any(_similar(s.main.title, h) for h in recent_headlines)]
+    if not candidates:
+        return -1, "nimic nou relevant"
+    if config.TEXT_AI != "none":
+        lines = []
+        for i in candidates[:25]:
+            s = stories[i]
+            srcs = ", ".join(sorted({a.source for a in s.articles}))
+            lines.append(f"[{i}] ({s.main.series}; {s.n_sources} source(s): {srcs})\n"
+                         f"    {s.main.title}\n    {s.main.summary[:220]}")
+        user = ("CANDIDATE STORIES:\n" + "\n".join(lines) +
+                "\n\nRECENTLY POSTED HEADLINES (do not repeat these topics):\n" +
+                ("\n".join(f"- {h}" for h in recent_headlines) or "(none)") +
+                "\n\nEDITOR FEEDBACK:\n" + json.dumps(feedback))
+        try:
+            out = structured(PICK_SYSTEM, user, PICK_SCHEMA, "pick_story", heavy=False, max_tokens=1500)
+            return int(out.get("choice", -1)), out.get("reason", "")
+        except Exception as e:
+            print(f"  [AI] alegere fără AI: {e}")
+    return candidates[0], "cel mai mare scor (surse + noutate)"
+
+
+# ================================================================ scrierea postării
+WRITE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "series": {"type": "string", "enum": ["F1", "MOTOGP", "WRC", "WEC", "FORMULA E", "INDYCAR", "OTHER"]},
+        "tag": {"type": "string",
+                "enum": ["BREAKING", "OFFICIAL", "RESULT", "ANALYSIS", "TECH", "RUMOUR", "QUOTE", "NEWS"]},
+        "team": {"type": "string", "description": "Main team/manufacturer in the story, lowercase, or ''"},
+        "headline": {"type": "string", "description": "Cover headline, max 9 words, punchy, factual"},
+        "highlight": {"type": "array", "items": {"type": "string"},
+                      "description": "1-2 words from the headline to colour as accent (names, numbers)"},
+        "dek": {"type": "string", "description": "One short line under the headline, max 16 words"},
+        "slides": {"type": "array", "minItems": 2, "maxItems": 4,
+                   "items": {"type": "object", "properties": {
+                       "title": {"type": "string", "description": "Max 5 words"},
+                       "body": {"type": "string", "description": "Max 200 characters"}},
+                       "required": ["title", "body"]}},
+        "stat": {"type": "object", "description": "Optional key number; empty strings if none",
+                 "properties": {"value": {"type": "string", "description": "e.g. '0.087s', 'P3', '7'"},
+                                "label": {"type": "string", "description": "Max 8 words"}},
+                 "required": ["value", "label"]},
+        "question": {"type": "string", "description": "Debate question for comments, max 10 words"},
+        "caption": {"type": "string",
+                    "description": "Instagram caption, 400-900 chars, short paragraphs, 1-3 emoji max, "
+                                   "ends with the question. No hashtags."},
+        "hashtags": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 8},
+        "image_query": {"type": "string",
+                        "description": "2-4 English words to search a free photo library for a fitting "
+                                       "picture, e.g. 'Ferrari Formula One car', 'MotoGP Ducati', 'WRC Toyota rally'"},
+        "image_prompt": {"type": "string",
+                         "description": "Scene for an AI background photo. Generic vehicles only: NO real "
+                                        "people, NO faces, NO text, NO logos, NO real team liveries."},
+        "alt_text": {"type": "string", "description": "Accessibility description of the cover, max 25 words"},
+    },
+    "required": ["series", "tag", "team", "headline", "highlight", "dek", "slides", "stat",
+                 "question", "caption", "hashtags", "image_query", "image_prompt", "alt_text"],
+}
+
+WRITE_SYSTEM = """You write Instagram carousel posts for an international motorsport news account.
+Rules:
+- Write ORIGINAL text in your own words. Never copy sentences from the sources.
+- Only state facts that are in the source material. If something is a rumour, say so.
+- Clear, energetic, modern English. Short sentences. No hype words like "shocking" unless true.
+- Slides tell the story in order: what happened -> key details -> why it matters / what's next.
+- Each slide body is self-contained and under 200 characters.
+- Hashtags: specific and relevant (series, team, driver surname), 4-8 total."""
+
+SERIES_TAGS = {"F1": "#F1", "MOTOGP": "#MotoGP", "WRC": "#WRC", "WEC": "#WEC",
+               "FORMULA E": "#FormulaE", "INDYCAR": "#IndyCar", "OTHER": "#Racing"}
+
+
+def _normalize(data, story):
+    data.setdefault("series", story.main.series if story.main.series in config.SERIES_STYLE else "OTHER")
+    if data["series"] not in config.SERIES_STYLE:
+        data["series"] = "OTHER"
+    data.setdefault("tag", "NEWS")
+    data.setdefault("team", "")
+    data.setdefault("highlight", [])
+    data.setdefault("dek", "")
+    data["slides"] = [s for s in data.get("slides", []) if s.get("title") and s.get("body")][:4]
+    data.setdefault("stat", {"value": "", "label": ""})
+    if not isinstance(data["stat"], dict):
+        data["stat"] = {"value": "", "label": ""}
+    data.setdefault("question", "What do you think?")
+    data.setdefault("caption", data.get("dek", ""))
+    data["hashtags"] = ["#" + str(h).lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:8]
+    data.setdefault("image_query", f"{data['series']} racing")
+    data.setdefault("image_prompt", "race cars at speed on a racetrack at dusk")
+    data.setdefault("alt_text", data.get("headline", ""))
+    return data
+
+
+def _sentences(text):
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text or "") if 25 <= len(s.strip()) <= 230]
+
+
+def basic_post(story, full_texts):
+    """Fără AI: construiește postarea din titlu și primele propoziții ale articolului."""
+    a = story.main
+    texts = [(full_texts.get(x.link) or x.summary or "") for x in story.articles]
+    text = max(texts, key=len) if texts else ""
+    sents = _sentences(text) or [a.summary[:200] or a.title]
+    titles = ["What happened", "Key details", "What's next"]
+    slides = [{"title": titles[i], "body": s} for i, s in enumerate(sents[1:4] if len(sents) > 2 else sents[:2])]
+    if len(slides) < 2:
+        slides = [{"title": "What happened", "body": sents[0]}]
+    words = a.title.split()
+    head = " ".join(words[:10])
+    caps = [w for w in words if w[:1].isupper() and len(w) > 3][:1]
+    series = a.series if a.series in config.SERIES_STYLE else "OTHER"
+    team = next((t for t in config.TEAM_COLORS if t in a.title.lower()), "")
+    return {
+        "series": series, "tag": "NEWS", "team": team, "headline": head, "highlight": caps,
+        "dek": sents[0][:110] if len(sents) > 2 else "",
+        "slides": slides, "stat": {"value": "", "label": ""},
+        "question": "What's your take?",
+        "caption": f"{a.title}\n\n" + " ".join(sents[:3]) + "\n\nWhat's your take? 👇",
+        "hashtags": [SERIES_TAGS.get(series, "#Racing"), "#Motorsport", "#Racing", "#RacingNews"],
+        "image_query": f"{team or series} racing".strip(), "image_prompt": "race cars on track",
+        "alt_text": a.title,
+    }
+
+
+def write_post(story, full_texts):
+    if config.TEXT_AI != "none":
+        src_blocks = []
+        for a in story.articles[:3]:
+            body = full_texts.get(a.link) or a.summary
+            src_blocks.append(f"SOURCE: {a.source}\nTITLE: {a.title}\nTEXT:\n{body}")
+        user = "Write the post for this story.\n\n" + "\n\n---\n\n".join(src_blocks)
+        try:
+            data = _normalize(structured(WRITE_SYSTEM, user, WRITE_SCHEMA, "post_content"), story)
+            if data.get("headline") and len(data["slides"]) >= 1:
+                return data
+        except Exception as e:
+            print(f"  [AI] scriere fără AI: {e}")
+    return basic_post(story, full_texts)
+
+
+def build_caption(content, story):
+    sources = sorted({a.source.replace("Google News", "").split(" ")[0] or "News" for a in story.articles})
+    cap = content["caption"].strip()
+    cap += f"\n\n📰 Source: {', '.join(sources)}"
+    tags = ["#" + h.lstrip("#").replace(" ", "") for h in content.get("hashtags", [])]
+    if "#motorsport" not in [t.lower() for t in tags]:
+        tags.append("#motorsport")
+    cap += "\n\n" + " ".join(tags)
+    if content.get("photo_credit"):
+        cap += f"\n\n📷 {content['photo_credit']}"
+    return cap[:2200]
