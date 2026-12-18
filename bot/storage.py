@@ -82,9 +82,14 @@ def posts_today(conn):
                         (since,)).fetchone()[0]
 
 
-def recent_headlines(conn, n=30):
-    return [r["headline"] for r in conn.execute(
-        "SELECT headline FROM posts WHERE status != 'failed' ORDER BY id DESC LIMIT ?", (n,))]
+def recent_headlines(conn, n=30, hours=72):
+    """Titlurile postate recent: atât titlul nostru, cât și titlul original al știrii."""
+    since = int(time.time()) - hours * 3600
+    out = []
+    for r in conn.execute("SELECT headline, topic_key FROM posts WHERE status != 'failed' AND created >= ? "
+                          "ORDER BY id DESC LIMIT ?", (since, n)):
+        out += [t for t in (r["headline"], r["topic_key"]) if t]
+    return out
 
 
 def add_post(conn, **kw):
