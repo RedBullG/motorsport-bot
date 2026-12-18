@@ -68,7 +68,7 @@ FEEDS = {
     "Motorsport.com WEC":     (MS.format("wec"), "WEC"),
     "Autosport WEC":          (AS.format("wec"), "WEC"),
     "Motorsport.com IMSA":    (MS.format("imsa"), "GT"),
-    "Motorsport.com GTWC":    (MS.format("gt-world-challenge-europe"), "GT"),
+    "Google News GT":         (GN.format("GT+World+Challenge+OR+IMSA+OR+GT3"), "GT"),
     "Motorsport.com DTM":     (MS.format("dtm"), "DTM"),
     "Google News DTM":        (GN.format("DTM+racing"), "DTM"),
     # Monoposturi & America
@@ -106,8 +106,8 @@ MODEL_WRITE = env("MODEL_WRITE", "claude-sonnet-5-5")  # scrie conținutul
 OPENAI_API_KEY = env("OPENAI_API_KEY")
 BG_WEIGHTS = {
     "ai": float(env("BG_WEIGHT_AI", 0.5 if OPENAI_API_KEY else 0)),
-    "commons": float(env("BG_WEIGHT_COMMONS", 0.45)),
-    "local": float(env("BG_WEIGHT_LOCAL", 0.2)),
+    "commons": float(env("BG_WEIGHT_COMMONS", 0.55)),
+    "local": float(env("BG_WEIGHT_LOCAL", 0.1)),
     "generated": float(env("BG_WEIGHT_GENERATED", 0.35)),
 }
 IMAGE_MODEL = env("IMAGE_MODEL", "gpt-image-1-mini")

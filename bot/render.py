@@ -1,4 +1,8 @@
-"""Desenarea slide-urilor caruselului (1080x1350)."""
+"""Designul caruselului (1080x1350): sportiv dar curat.
+
+Elemente-cheie: forme oblice (stil grafică TV), tipografie mare condensată,
+un singur accent de culoare (campionat / echipă), mult spațiu liber.
+"""
 import re
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
@@ -6,7 +10,10 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 from . import config
 
 W, H = config.W, config.H
-M = 64  # margine laterală
+M = 72            # margine laterală
+SKEW = 0.32       # înclinarea formelor oblice
+BG_DARK = (11, 11, 13)
+WHITE = (255, 255, 255)
 
 _fonts = {}
 
@@ -25,7 +32,7 @@ def font(name, size):
     return _fonts[key]
 
 
-# ------------------------------------------------------------------ utilitare
+# ================================================================ utilitare text
 def text_w(draw, text, f):
     return draw.textlength(text, font=f)
 
@@ -65,6 +72,23 @@ def vmetrics(f, n, lh):
     return top, bottom - top
 
 
+def norm(word):
+    return re.sub(r"[^\w]", "", word).upper()
+
+
+def draw_rich_lines(draw, lines, f, x, y, lh, highlight, accent, color=WHITE):
+    hl = {norm(w) for h in highlight for w in str(h).split()}
+    space = text_w(draw, " ", f)
+    for line in lines:
+        cx = x
+        for word in line.split():
+            draw.text((cx, y), word, font=f, fill=accent if norm(word) in hl else color)
+            cx += text_w(draw, word, f) + space
+        y += lh
+    return y
+
+
+# ================================================================ utilitare grafice
 def gradient(size, stops, vertical=True):
     """stops = [(poz 0..1, alpha 0..255)] -> mască L."""
     w, h = size
@@ -73,203 +97,206 @@ def gradient(size, stops, vertical=True):
     px = col.load()
     for i in range(n):
         p = i / max(1, n - 1)
+        v = stops[-1][1]
         for (p0, a0), (p1, a1) in zip(stops, stops[1:]):
             if p0 <= p <= p1:
                 t = (p - p0) / max(1e-6, p1 - p0)
                 t = t * t * (3 - 2 * t)
                 v = a0 + (a1 - a0) * t
                 break
-        else:
-            v = stops[-1][1]
         px[(0, i) if vertical else (i, 0)] = int(v)
     return col.resize(size)
 
 
 def shade(img, stops, color=(0, 0, 0)):
-    layer = Image.new("RGB", img.size, color)
-    return Image.composite(layer, img, gradient(img.size, stops))
+    return Image.composite(Image.new("RGB", img.size, color), img, gradient(img.size, stops))
 
 
-def norm(word):
-    return re.sub(r"[^\w]", "", word).upper()
+def aa_polygon(img, pts, fill, ss=4):
+    """Poligon cu margini netede (antialias prin supraeșantionare)."""
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    x0, y0 = int(max(0, min(xs) - 2)), int(max(0, min(ys) - 2))
+    x1, y1 = int(min(img.width, max(xs) + 3)), int(min(img.height, max(ys) + 3))
+    if x1 <= x0 or y1 <= y0:
+        return
+    mask = Image.new("L", ((x1 - x0) * ss, (y1 - y0) * ss), 0)
+    ImageDraw.Draw(mask).polygon([((x - x0) * ss, (y - y0) * ss) for x, y in pts], fill=255)
+    mask = mask.resize((x1 - x0, y1 - y0), Image.Resampling.LANCZOS)
+    if len(fill) == 4 and fill[3] < 255:
+        a = fill[3] / 255
+        mask = mask.point(lambda v: int(v * a))
+    img.paste(Image.new("RGB", mask.size, tuple(fill[:3])), (x0, y0), mask)
 
 
-def draw_rich_lines(draw, lines, f, x, y, lh, highlight, accent, color=(255, 255, 255), shadow=True):
-    hl = {norm(w) for h in highlight for w in h.split()}
-    space = text_w(draw, " ", f)
-    for line in lines:
-        cx = x
-        for word in line.split():
-            col = accent if norm(word) in hl else color
-            if shadow:
-                draw.text((cx + 3, y + 4), word, font=f, fill=(0, 0, 0, 120))
-            draw.text((cx, y), word, font=f, fill=col)
-            cx += text_w(draw, word, f) + space
-        y += lh
-    return y
+def slant(img, x, y, w, h, fill):
+    """Paralelogram înclinat spre dreapta (stil grafică TV)."""
+    o = h * SKEW
+    aa_polygon(img, [(x + o, y), (x + w + o, y), (x + w, y + h), (x, y + h)], fill)
 
 
-def pill(draw, x, y, text, f, bg, fg=(255, 255, 255), pad=(18, 9), radius=6, outline=None):
-    tw = text_w(draw, text, f)
-    asc, desc = f.getmetrics()
-    h = asc + pad[1] * 2 - 4
-    box = [x, y, x + tw + pad[0] * 2, y + h]
-    draw.rounded_rectangle(box, radius=radius, fill=bg, outline=outline, width=3 if outline else 0)
-    draw.text((x + pad[0], y + h / 2), text, font=f, fill=fg, anchor="lm")
-    return box[2]
+def slant_label(img, x, y, text, f, bg, fg=WHITE, pad=20, h=52, outline=False):
+    d = ImageDraw.Draw(img)
+    w = text_w(d, text, f) + pad * 2
+    if outline:
+        slant(img, x, y, w, h, fg)
+        slant(img, x + 3, y + 3, w - 6, h - 6, bg)
+    else:
+        slant(img, x, y, w, h, bg)
+    ImageDraw.Draw(img).text((x + pad + h * SKEW / 2, y + h / 2 + 1), text, font=f, fill=fg, anchor="lm")
+    return x + w + h * SKEW
 
 
-def progress(draw, idx, total, accent):
-    gap, top = 8, 30
-    seg = (W - 2 * M - gap * (total - 1)) / total
-    for i in range(total):
-        x0 = M + i * (seg + gap)
-        fill = accent if i == idx else (255, 255, 255, 70)
-        draw.rounded_rectangle([x0, top, x0 + seg, top + 6], radius=3, fill=fill)
+def stripes(img, x, y, color, n=3, w=16, h=70, gap=14):
+    for i in range(n):
+        slant(img, x + i * (w + gap), y, w, h, tuple(color) + (255 - i * 70,))
 
 
-def footer(draw, accent, swipe=True):
-    f = font("cond", 32)
-    y = H - 62
-    draw.text((M, y), config.HANDLE, font=f, fill=(255, 255, 255, 220), anchor="lm")
-    if swipe:
-        label = "SWIPE"
-        fx = W - M - 46
-        draw.text((fx - 14, y), label, font=f, fill=(255, 255, 255, 220), anchor="rm")
-        # săgeată
-        draw.line([(fx, y), (fx + 40, y)], fill=accent, width=5)
-        draw.polygon([(fx + 46, y), (fx + 30, y - 11), (fx + 30, y + 11)], fill=accent)
+def chevrons(img, x, y, color, n=3, size=18):
+    for i in range(n):
+        cx = x + i * (size * 0.95)
+        a = 255 - (n - 1 - i) * 80
+        aa_polygon(img, [(cx, y - size), (cx + size * 0.55, y - size), (cx + size * 1.15, y),
+                         (cx + size * 0.55, y + size), (cx, y + size), (cx + size * 0.6, y)],
+                   tuple(color) + (a,))
 
 
-def header(draw, idx, total, series_label, tag, accent):
-    progress(draw, idx, total, accent)
-    x = pill(draw, M, 62, series_label, font("cond", 34), accent)
+# ================================================================ elemente comune
+def top_bar(img, idx, total, series_label, tag, accent):
+    f = font("cond", 34)
+    x = slant_label(img, M, 60, series_label, f, accent)
     if tag and idx == 0:
-        tag_bg = (255, 255, 255) if tag != "BREAKING" else (0, 0, 0, 200)
-        tag_fg = (15, 15, 15) if tag != "BREAKING" else (255, 255, 255)
-        label = ("    " if tag == "BREAKING" else "") + tag
-        pill(draw, x + 12, 62, label, font("cond", 34), tag_bg, tag_fg)
         if tag == "BREAKING":
-            cx, cy = x + 12 + 30, 62 + 23
-            draw.ellipse([cx - 9, cy - 9, cx + 9, cy + 9], fill=accent)
+            slant_label(img, x + 10, 60, tag, f, WHITE, (12, 12, 12))
+        else:
+            slant_label(img, x + 10, 60, tag, f, (0, 0, 0), WHITE, outline=True)
+    ImageDraw.Draw(img).text((W - M, 86), f"{idx + 1:02d}/{total:02d}", font=font("cond", 32),
+                             fill=WHITE, anchor="rm")
 
 
-# ------------------------------------------------------------------ slide-uri
+def footer(img, accent, last=False):
+    ImageDraw.Draw(img).text((M, H - 64), config.HANDLE, font=font("cond", 30),
+                             fill=(235, 235, 235), anchor="lm")
+    if not last:
+        chevrons(img, W - M - 58, H - 64, accent)
+
+
+def photo_header(bg, height, cut, accent):
+    """Fond închis cu fotografia sus, tăiată oblic, și o dungă de accent pe tăietură."""
+    img = Image.new("RGB", (W, H), BG_DARK)
+    tex = ImageDraw.Draw(img)
+    for x in range(-H, W, 46):                        # textură diagonală foarte discretă
+        tex.line([(x, H), (x + H * 0.6, 0)], fill=(16, 16, 19), width=2)
+    photo = ImageEnhance.Brightness(bg).enhance(0.62).crop((0, 120, W, 120 + height))
+    photo = shade(photo, [(0, 40), (0.6, 60), (1, 150)])
+    mask = Image.new("L", (W * 2, height * 2), 0)
+    ImageDraw.Draw(mask).polygon([(0, 0), (W * 2, 0), (W * 2, (height - cut) * 2), (0, height * 2)], fill=255)
+    mask = mask.resize((W, height), Image.Resampling.LANCZOS)
+    img.paste(photo, (0, 0), mask)
+    aa_polygon(img, [(0, height - 4), (W, height - cut - 4), (W, height - cut + 6), (0, height + 6)], accent)
+    return img
+
+
+# ================================================================ slide-uri
 def cover(bg, c, accent, total):
-    img = ImageEnhance.Brightness(bg).enhance(0.92)
-    img = shade(img, [(0, 150), (0.16, 0), (0.38, 0), (0.62, 200), (1, 250)])
-    d = ImageDraw.Draw(img, "RGBA")
+    img = ImageEnhance.Contrast(bg).enhance(1.08)
+    img = shade(img, [(0, 140), (0.15, 0), (0.40, 0), (0.66, 220), (1, 250)])
     style = config.SERIES_STYLE.get(c["series"], config.SERIES_STYLE["OTHER"])
-    header(d, 0, total, style["label"], c.get("tag"), accent)
+    top_bar(img, 0, total, style["label"], c.get("tag"), accent)
+    d = ImageDraw.Draw(img)
 
     max_w = W - 2 * M
-    dek_f, dek_lines, dek_lh = fit_text(d, c.get("dek", ""), "body_med", max_w, 2 * 50, 40, 32, 1.25, 2)
-    dek_h = len(dek_lines) * dek_lh
-
-    f, lines, lh = fit_text(d, c["headline"].upper(), "display", max_w, 560, 150, 72, 1.04, 5)
+    has_dek = bool(c.get("dek"))
+    dek_f, dek_lines, dek_lh = fit_text(d, c.get("dek", ""), "body_med", max_w, 2 * 52, 40, 32, 1.28, 2)
+    dek_h = len(dek_lines) * dek_lh if has_dek else 0
+    f, lines, lh = fit_text(d, c["headline"].upper(), "display", max_w, 560, 168, 76, 1.02, 5)
     top, vis_h = vmetrics(f, len(lines), lh)
-    bottom = H - 125
+
+    bottom = H - 140
     y_dek = bottom - dek_h
-    y_vis = y_dek - 40 - vis_h          # marginea de sus vizibilă a titlului
-    d.rectangle([M, y_vis - 44, M + 96, y_vis - 34], fill=accent)
+    y_vis = y_dek - (44 if has_dek else 0) - vis_h
+    slant(img, M, y_vis - 52, 120, 14, accent)
+    d = ImageDraw.Draw(img)
     draw_rich_lines(d, lines, f, M, y_vis - top, lh, c.get("highlight", []), accent)
-    for i, line in enumerate(dek_lines):
-        d.text((M, y_dek + i * dek_lh), line, font=dek_f, fill=(230, 230, 230))
+    if has_dek:
+        for i, line in enumerate(dek_lines):
+            d.text((M, y_dek + i * dek_lh), line, font=dek_f, fill=(225, 225, 228))
     if c.get("photo_credit"):
-        cf = font("body_med", 19)
+        cf = font("body_med", 18)
         credit = c["photo_credit"]
         while text_w(d, credit, cf) > W - 2 * M and len(credit) > 20:
             credit = credit[:-4] + "…"
-        d.text((W - M, H - 96), credit, font=cf, fill=(255, 255, 255, 150), anchor="rm")
-    footer(d, accent)
+        d.text((W - M, H - 108), credit, font=cf, fill=(170, 170, 170), anchor="rm")
+    footer(img, accent)
     return img
 
 
-def soft_bg(bg, accent):
-    img = bg.filter(ImageFilter.GaussianBlur(28))
-    img = ImageEnhance.Brightness(img).enhance(0.28)
-    img = ImageEnhance.Color(img).enhance(0.6)
-    glow = Image.new("RGB", img.size, accent)
-    mask = gradient(img.size, [(0, 70), (0.35, 0), (1, 0)], vertical=False)
-    return Image.composite(glow, img, mask)
-
-
-def info(bg_soft, slide, n, accent, idx, total, series_label):
-    img = bg_soft.copy()
-    d = ImageDraw.Draw(img, "RGBA")
-    header(d, idx, total, series_label, None, accent)
+def info(bg, slide, n, accent, idx, total, series_label):
+    img = photo_header(bg, 440, 90, accent)
+    top_bar(img, idx, total, series_label, None, accent)
+    d = ImageDraw.Draw(img)
     max_w = W - 2 * M
 
-    num_f = font("display", 260)
-    d.text((W - M + 10, 110), f"{n:02d}", font=num_f, fill=accent + (60,), anchor="ra")
-
-    tf, tlines, tlh = fit_text(d, slide["title"].upper(), "display", max_w, 300, 110, 64, 1.05, 3)
-    body_f, blines, blh = fit_text(d, slide["body"], "body", max_w, 560, 58, 38, 1.32)
+    d.text((M - 6, 236), f"{n:02d}", font=font("display", 150), fill=WHITE)
+    tf, tlines, tlh = fit_text(d, slide["title"].upper(), "display", max_w, 240, 104, 64, 1.04, 2)
+    bf, blines, blh = fit_text(d, slide["body"], "body", max_w, 470, 54, 38, 1.36)
 
     ttop, th = vmetrics(tf, len(tlines), tlh)
-    btop, bh = vmetrics(body_f, len(blines), blh)
-    gap = 80
-    total_h = th + gap + bh
-    y = max(360, (H - total_h) // 2 + 40)
+    _, bh = vmetrics(bf, len(blines), blh)
+    block = th + 34 + 50 + bh
+    y = max(510, 500 + (700 - block) // 2)
     for i, line in enumerate(tlines):
-        d.text((M, y - ttop + i * tlh), line, font=tf, fill=(255, 255, 255))
-    y += th
-    d.rectangle([M, y + 30, M + 72, y + 38], fill=accent)
-    y += gap - btop
-    for line in blines:
-        d.text((M, y), line, font=body_f, fill=(236, 236, 236))
-        y += blh
-    footer(d, accent)
+        d.text((M, y - ttop + i * tlh), line, font=tf, fill=WHITE)
+    y += th + 34
+    slant(img, M, y, 90, 10, accent)
+    d = ImageDraw.Draw(img)
+    y += 50
+    btop, _ = vmetrics(bf, len(blines), blh)
+    for i, line in enumerate(blines):
+        d.text((M, y - btop + i * blh), line, font=bf, fill=(232, 232, 236))
+    footer(img, accent)
     return img
 
 
-def stat(bg_soft, value, label, accent, idx, total, series_label):
-    img = bg_soft.copy()
-    d = ImageDraw.Draw(img, "RGBA")
-    header(d, idx, total, series_label, None, accent)
-    f, lines, lh = fit_text(d, value, "display", W - 2 * M, 420, 380, 120, 1.0, 2)
-    lf, llines, llh = fit_text(d, label.upper(), "cond", W - 2 * M, 200, 64, 40, 1.15, 3)
+def stat(bg, value, label, accent, idx, total, series_label):
+    img = photo_header(bg, 380, 80, accent)
+    top_bar(img, idx, total, series_label, None, accent)
+    d = ImageDraw.Draw(img)
+    f, lines, lh = fit_text(d, value, "display", W - 2 * M, 380, 360, 120, 1.0, 2)
     top, vh = vmetrics(f, len(lines), lh)
-    ltop, lvh = vmetrics(lf, len(llines), llh)
-    total_h = vh + 60 + lvh
-    y = (H - total_h) // 2
+    lf = font("cond", 54)
+    llines = wrap(d, label.upper(), lf, W - 2 * M - 80)[:3]
+    y = 470 + (560 - vh - 40 - len(llines) * 70) // 2
     for i, line in enumerate(lines):
-        d.text((W / 2, y - top + i * lh), line, font=f, fill=accent, anchor="ma")
-    y += vh + 60 - ltop
+        d.text((M, y - top + i * lh), line, font=f, fill=accent)
+    y += vh + 40
     for line in llines:
-        d.text((W / 2, y), line, font=lf, fill=(255, 255, 255), anchor="ma")
-        y += llh
-    footer(d, accent)
+        slant_label(img, M, y, line, lf, WHITE, (12, 12, 12), h=62)
+        y += 70
+    footer(img, accent)
     return img
 
 
-def outro(bg_soft, question, accent, idx, total, series_label):
-    img = bg_soft.copy()
-    d = ImageDraw.Draw(img, "RGBA")
-    header(d, idx, total, series_label, None, accent)
-    small = font("cond", 40)
-    d.text((W / 2, 300), "YOUR TAKE", font=small, fill=accent, anchor="mm")
-    f, lines, lh = fit_text(d, question.upper(), "display", W - 2 * M - 40, 480, 150, 70, 1.06, 5)
+def outro(bg, question, accent, idx, total, series_label):
+    img = photo_header(bg, 300, 70, accent)
+    top_bar(img, idx, total, series_label, None, accent)
+    slant_label(img, M, 340, "YOUR TAKE", font("cond", 36), accent)
+    d = ImageDraw.Draw(img)
+    f, lines, lh = fit_text(d, question.upper(), "display", W - 2 * M, 430, 140, 72, 1.04, 4)
     top, vh = vmetrics(f, len(lines), lh)
-    y = 360 + (500 - vh) // 2 - top
+    y = 440
     for i, line in enumerate(lines):
-        d.text((W / 2, y + i * lh), line, font=f, fill=(255, 255, 255), anchor="ma")
-    # buton "comment"
-    bf = font("cond", 44)
-    label = "DROP IT IN THE COMMENTS"
-    bw = text_w(d, label, bf) + 80
-    by = 920
-    d.rounded_rectangle([(W - bw) / 2, by, (W + bw) / 2, by + 92], radius=46, fill=accent)
-    d.text((W / 2, by + 46), label, font=bf, fill=(255, 255, 255), anchor="mm")
-    sf = font("body_med", 36)
-    d.text((W / 2, by + 160), f"Follow {config.HANDLE.lower()} for daily motorsport news",
-           font=sf, fill=(220, 220, 220), anchor="mm")
-    d.text((W / 2, by + 212), "Save  •  Share  •  Turn on notifications", font=sf,
-           fill=(160, 160, 160), anchor="mm")
-    footer(d, accent, swipe=False)
+        d.text((M, y - top + i * lh), line, font=f, fill=WHITE)
+    y += vh + 70
+    slant_label(img, M, y, "DROP IT IN THE COMMENTS", font("cond", 44), accent, h=84, pad=34)
+    d = ImageDraw.Draw(img)
+    sf = font("body_med", 34)
+    d.text((M, y + 150), f"Follow {config.HANDLE.lower()} for daily motorsport news", font=sf, fill=(215, 215, 220))
+    d.text((M, y + 200), "Save  •  Share  •  Turn on notifications", font=sf, fill=(140, 140, 146))
+    footer(img, accent, last=True)
     return img
 
 
+# ================================================================ asamblare
 def accent_for(content):
     team = (content.get("team") or "").lower()
     for name, col in config.TEAM_COLORS.items():
@@ -284,16 +311,16 @@ def render_post(content, bg, accent):
     slides = content["slides"]
     has_stat = bool((content.get("stat") or {}).get("value", "").strip())
     total = 1 + len(slides) + (1 if has_stat else 0) + 1
-    soft = soft_bg(bg, accent)
+    bg_soft = bg.filter(ImageFilter.GaussianBlur(1))
 
     out = [cover(bg, content, accent, total)]
     idx = 1
     for i, s in enumerate(slides):
-        out.append(info(soft, s, i + 1, accent, idx, total, style["label"]))
+        out.append(info(bg_soft, s, i + 1, accent, idx, total, style["label"]))
         idx += 1
         if has_stat and i == 0:
             st = content["stat"]
-            out.append(stat(soft, st["value"], st["label"], accent, idx, total, style["label"]))
+            out.append(stat(bg_soft, st["value"], st["label"], accent, idx, total, style["label"]))
             idx += 1
-    out.append(outro(soft, content["question"], accent, idx, total, style["label"]))
+    out.append(outro(bg_soft, content["question"], accent, idx, total, style["label"]))
     return out

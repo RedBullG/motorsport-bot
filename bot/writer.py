@@ -133,7 +133,8 @@ def pick_story(stories, recent_headlines, feedback):
 WRITE_SCHEMA = {
     "type": "object",
     "properties": {
-        "series": {"type": "string", "enum": ["F1", "MOTOGP", "WRC", "WEC", "FORMULA E", "INDYCAR", "OTHER"]},
+        "series": {"type": "string", "enum": ["F1", "F2", "MOTOGP", "MOTO2", "WSBK", "WRC", "DAKAR", "WEC",
+                                              "GT", "DTM", "FORMULA E", "INDYCAR", "NASCAR", "OTHER"]},
         "tag": {"type": "string",
                 "enum": ["BREAKING", "OFFICIAL", "RESULT", "ANALYSIS", "TECH", "RUMOUR", "QUOTE", "NEWS"]},
         "team": {"type": "string", "description": "Main team/manufacturer in the story, lowercase, or ''"},
@@ -155,16 +156,21 @@ WRITE_SCHEMA = {
                     "description": "Instagram caption, 400-900 chars, short paragraphs, 1-3 emoji max, "
                                    "ends with the question. No hashtags."},
         "hashtags": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 8},
-        "image_query": {"type": "string",
-                        "description": "2-4 English words to search a free photo library for a fitting "
-                                       "picture, e.g. 'Ferrari Formula One car', 'MotoGP Ducati', 'WRC Toyota rally'"},
+        "image_queries": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 3,
+                          "description": "Searches for a free photo library (Wikimedia Commons), from specific to "
+                                         "general, 2-5 English words each. Use real names: driver + team, then team "
+                                         "+ series car, then series. E.g. ['Max Verstappen Red Bull', "
+                                         "'Red Bull Racing Formula One car', 'Formula One race']"},
+        "summary_ro": {"type": "string",
+                       "description": "Short summary of the story in natural Romanian (with diacritics), "
+                                      "2-3 sentences, max 350 characters, same facts as the caption."},
         "image_prompt": {"type": "string",
                          "description": "Scene for an AI background photo. Generic vehicles only: NO real "
                                         "people, NO faces, NO text, NO logos, NO real team liveries."},
         "alt_text": {"type": "string", "description": "Accessibility description of the cover, max 25 words"},
     },
     "required": ["series", "tag", "team", "headline", "highlight", "dek", "slides", "stat",
-                 "question", "caption", "hashtags", "image_query", "image_prompt", "alt_text"],
+                 "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text"],
 }
 
 WRITE_SYSTEM = """You write Instagram carousel posts for an international motorsport news account.
@@ -174,10 +180,16 @@ Rules:
 - Clear, energetic, modern English. Short sentences. No hype words like "shocking" unless true.
 - Slides tell the story in order: what happened -> key details -> why it matters / what's next.
 - Each slide body is self-contained and under 200 characters.
-- Hashtags: specific and relevant (series, team, driver surname), 4-8 total."""
+- Hashtags: specific and relevant (series, team, driver surname), 4-8 total.
+- summary_ro: a natural Romanian summary (correct diacritics: ă, â, î, ș, ț), not a word-by-word translation."""
 
-SERIES_TAGS = {"F1": "#F1", "MOTOGP": "#MotoGP", "WRC": "#WRC", "WEC": "#WEC",
-               "FORMULA E": "#FormulaE", "INDYCAR": "#IndyCar", "OTHER": "#Racing"}
+SERIES_TAGS = {"F1": "#F1", "F2": "#F2", "MOTOGP": "#MotoGP", "MOTO2": "#Moto2", "WSBK": "#WorldSBK",
+               "WRC": "#WRC", "DAKAR": "#Dakar", "WEC": "#WEC", "GT": "#GTRacing", "DTM": "#DTM",
+               "FORMULA E": "#FormulaE", "INDYCAR": "#IndyCar", "NASCAR": "#NASCAR", "OTHER": "#Racing"}
+SERIES_WORDS = {"F1": "Formula One", "F2": "Formula 2", "MOTOGP": "MotoGP", "MOTO2": "Moto2",
+                "WSBK": "Superbike World Championship", "WRC": "World Rally Championship", "DAKAR": "Dakar Rally",
+                "WEC": "World Endurance Championship", "GT": "GT3 race", "DTM": "DTM", "FORMULA E": "Formula E",
+                "INDYCAR": "IndyCar", "NASCAR": "NASCAR Cup Series", "OTHER": "motor racing"}
 
 
 def _normalize(data, story):
@@ -195,7 +207,12 @@ def _normalize(data, story):
     data.setdefault("question", "What do you think?")
     data.setdefault("caption", data.get("dek", ""))
     data["hashtags"] = ["#" + str(h).lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:8]
-    data.setdefault("image_query", f"{data['series']} racing")
+    qs = [str(q) for q in (data.get("image_queries") or []) if str(q).strip()]
+    general = SERIES_WORDS.get(data["series"], "motor racing")
+    if general not in qs:
+        qs.append(general)
+    data["image_queries"] = qs[:4]
+    data.setdefault("summary_ro", "")
     data.setdefault("image_prompt", "race cars at speed on a racetrack at dusk")
     data.setdefault("alt_text", data.get("headline", ""))
     return data
@@ -227,7 +244,9 @@ def basic_post(story, full_texts):
         "question": "What's your take?",
         "caption": f"{a.title}\n\n" + " ".join(sents[:3]) + "\n\nWhat's your take? 👇",
         "hashtags": [SERIES_TAGS.get(series, "#Racing"), "#Motorsport", "#Racing", "#RacingNews"],
-        "image_query": f"{team or series} racing".strip(), "image_prompt": "race cars on track",
+        "image_queries": [q for q in [f"{team} {SERIES_WORDS.get(series, '')}".strip() if team else "",
+                                      SERIES_WORDS.get(series, "motor racing")] if q],
+        "summary_ro": "", "image_prompt": "race cars on track",
         "alt_text": a.title,
     }
 
@@ -251,6 +270,8 @@ def write_post(story, full_texts):
 def build_caption(content, story):
     sources = sorted({a.source.replace("Google News", "").split(" ")[0] or "News" for a in story.articles})
     cap = content["caption"].strip()
+    if content.get("summary_ro"):
+        cap += f"\n\n🇷🇴 {content['summary_ro'].strip()}"
     cap += f"\n\n📰 Source: {', '.join(sources)}"
     tags = ["#" + h.lstrip("#").replace(" ", "") for h in content.get("hashtags", [])]
     if "#motorsport" not in [t.lower() for t in tags]:

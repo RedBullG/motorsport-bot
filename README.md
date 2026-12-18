@@ -2,15 +2,15 @@
 
 Botul rulează singur în cloud (GitHub Actions), de 5 ori pe zi (~08, 11, 14, 17, 20, ora României). De fiecare dată:
 
-1. **Citește 15 surse RSS** (Motorsport.com, Autosport, The Race, RaceFans, Formula1.com, Crash.net, Google News pentru FIA/FIM/WRC) și ia doar știrile din ultimele 12 ore.
+1. **Citește ~33 de surse RSS** pentru F1, F2, MotoGP, Moto2, WorldSBK, WRC, Dakar, WEC, GT/IMSA, DTM, Formula E, IndyCar și NASCAR (Motorsport.com, Autosport, The Race, RaceFans, Formula1.com, Crash.net, Google News) și ia doar știrile din ultimele 12 ore.
 2. **Grupează aceeași știre** venită din mai multe surse. O știre preluată de mai multe surse e de obicei mai importantă.
 3. **Alege cea mai bună știre** cu AI gratuit (Google Gemini). Sare peste ghidurile TV, galerii și subiectele deja postate. Ține cont de ce ai postat și ce ai respins tu.
-4. **Scrie conținutul original:** titlu, 2–4 slide-uri, o cifră-cheie, o întrebare pentru comentarii, descrierea și hashtag-urile.
+4. **Scrie conținutul original** în engleză: titlu, 2–4 slide-uri, o cifră-cheie, o întrebare pentru comentarii, descrierea și hashtag-urile. Descrierea are la final și un **rezumat în română** 🇷🇴.
 5. **Alege un fundal**, dintre:
-   - **poze reale cu licență liberă** din Wikimedia Commons (autorul e creditat automat);
+   - **poze reale cu licență liberă** din Wikimedia Commons, alese după relevanță: pilot, echipă, campionat, an. Autorul e creditat automat;
    - **pozele tale** din `fundal/`;
    - **grafică de curse generată din cod**.
-6. **Desenează caruselul** 4:5 (1080×1350), cu culorile campionatului sau ale echipei.
+6. **Desenează caruselul** 4:5 (1080×1350) în stil sportiv, dar curat: forme oblice ca în grafica TV, tipografie mare și culoarea campionatului sau a echipei.
 7. **Ți-l trimite pe Telegram:** pozele, descrierea gata de copiat și două butoane, **✅ Am postat** și **👎 Nu e bun**.
 
 Tu doar salvezi pozele și le postezi pe Instagram, în ~30 de secunde. Merge cu **cont personal**: nu ai nevoie de cont Creator sau Business și nici de Facebook.
@@ -81,7 +81,7 @@ Gata. De acum vine singur de 5 ori pe zi. Dacă apare o eroare, primești mesaj 
 Totul se modifică în `bot/config.py`:
 - **Programul**: linia `cron` din `.github/workflows/bot.yml`. Orele sunt în UTC, iar România e la UTC+2 iarna și UTC+3 vara.
 - **Câte postări pe zi**: `MAX_POSTS_PER_DAY` (implicit 5).
-- **Sursele RSS**: lista `FEEDS`.
+- **Sursele RSS**: lista `FEEDS`. Ca să verifici că toate merg, rulează workflow-ul cu modul **sources**.
 - **Mixul de fundaluri**: `BG_WEIGHT_COMMONS`, `BG_WEIGHT_LOCAL`, `BG_WEIGHT_GENERATED`.
 - **Culorile** pe campionat și pe echipă: `SERIES_STYLE` și `TEAM_COLORS`.
 - **Pozele tale**: pune-le în `fundal/` cu numele care începe cu campionatul, de exemplu `F1_monaco.jpg`, `MOTOGP_1.jpg`, `WRC_5.jpg`. Folosește doar poze făcute de tine sau cu licență de folosire.

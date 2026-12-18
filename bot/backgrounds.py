@@ -63,33 +63,62 @@ def _strip_html(t):
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", t or ""))).strip()
 
 
-def commons_background(query, used=()):
-    """Caută o poză cu licență liberă și întoarce (imagine, credit)."""
+BAD_WORDS = re.compile(r"(?i)\b(logo|map|diagram|museum|building|headquarters|factory|poster|stamp|"
+                       r"trophy|plaque|sign|ticket|model kit|toy|lego|scale model|drawing|chart|flag of)\b")
+STOP_Q = {"the", "and", "car", "race", "racing", "with", "for", "of", "in"}
+
+
+def _tokens(text):
+    return {w for w in re.findall(r"[a-z0-9]+", (text or "").lower()) if len(w) > 2 and w not in STOP_Q}
+
+
+def _score(query, title, meta):
+    q = _tokens(query)
+    if not q:
+        return 0.0
+    hay = " ".join([title or "",
+                    _strip_html((meta.get("Categories") or {}).get("value")),
+                    _strip_html((meta.get("ImageDescription") or {}).get("value"))[:400]])
+    if BAD_WORDS.search(hay):
+        return -1.0
+    score = len(q & _tokens(hay)) / len(q)
+    years = [int(y) for y in re.findall(r"\b(20[0-3][0-9])\b", hay)]
+    if years and max(years) >= 2023:
+        score += 0.25                 # poze recente = mașini/livrări actuale
+    return score
+
+
+def commons_background(query, used=(), min_score=0.6):
+    """Caută o poză relevantă cu licență liberă. Întoarce (imagine, credit, titlu_fisier)."""
     params = {
         "action": "query", "format": "json", "generator": "search",
-        "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 30,
+        "gsrsearch": f"{query} filetype:bitmap", "gsrnamespace": 6, "gsrlimit": 40,
         "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1600,
     }
     r = requests.get(COMMONS_API, params=params, headers=COMMONS_UA, timeout=20)
     r.raise_for_status()
-    pages = list((r.json().get("query") or {}).get("pages", {}).values())
-    random.shuffle(pages)
-    for p in pages:
+    candidates = []
+    for p in (r.json().get("query") or {}).get("pages", {}).values():
         info = (p.get("imageinfo") or [{}])[0]
         meta = info.get("extmetadata") or {}
         lic = _strip_html((meta.get("LicenseShortName") or {}).get("value"))
         if not FREE_LICENSE.match(lic) or info.get("mime") not in ("image/jpeg", "image/png"):
             continue
-        if info.get("width", 0) < 1100 or info.get("height", 0) < 700 or p.get("title") in used:
+        if info.get("width", 0) < 1200 or info.get("height", 0) < 750 or p.get("title") in used:
             continue
-        url = info.get("thumburl") or info.get("url")
-        img_r = requests.get(url, headers=COMMONS_UA, timeout=30)
+        sc = _score(query, p.get("title"), meta)
+        if sc >= min_score:
+            candidates.append((sc, p.get("index", 99), p, info, meta, lic))
+    candidates.sort(key=lambda c: (-c[0], c[1]))
+    for sc, _, p, info, meta, lic in candidates[:3]:
+        img_r = requests.get(info.get("thumburl") or info.get("url"), headers=COMMONS_UA, timeout=30)
         if img_r.status_code != 200:
             continue
         artist = _strip_html((meta.get("Artist") or {}).get("value"))[:60] or "Unknown"
         credit = f"Photo: {artist} / Wikimedia Commons, {lic}"
+        print(f"  [fundal] Wikimedia '{query}': {p.get('title')} (scor {sc:.2f})")
         return fit_cover(Image.open(io.BytesIO(img_r.content)), focus_y=0.45), credit, p.get("title")
-    raise RuntimeError(f"nicio poză liberă pentru '{query}'")
+    raise RuntimeError(f"nicio poză relevantă pentru '{query}'")
 
 
 # ------------------------------------------------------------------ local
@@ -181,13 +210,17 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
             if kind == "ai":
                 return ai_background(content.get("image_prompt", "")), "ai", "", ""
             if kind == "commons":
-                q = content.get("image_query") or series
-                try:
-                    img, credit, title = commons_background(q, used_commons)
-                except RuntimeError:
-                    img, credit, title = commons_background(
-                        config.SERIES_STYLE.get(series, {}).get("label", "motorsport") + " race", used_commons)
-                return img, "commons", credit, title
+                queries = list(content.get("image_queries") or [])
+                if content.get("image_query"):
+                    queries.append(content["image_query"])
+                last = None
+                for q in queries[:4]:
+                    try:
+                        img, credit, title = commons_background(q, used_commons)
+                        return img, "commons", credit, title
+                    except Exception as e:
+                        last = e
+                raise RuntimeError(last or "fără căutări de imagine")
             if kind == "local":
                 return local_background(series), "local", "", ""
             return generated_background(series, accent, seed), "generated", "", ""
