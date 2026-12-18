@@ -12,6 +12,7 @@ Botul rulează singur în cloud (GitHub Actions). Pornește în fiecare oră și
    - **grafică de curse generată din cod**.
 6. **Desenează caruselul** 4:5 (1080×1350) în stil sportiv, dar curat: forme oblice ca în grafica TV, tipografie mare și culoarea campionatului sau a echipei.
 7. **Ți-l trimite pe Telegram:** pozele, descrierea gata de copiat și două butoane, **✅ Am postat** și **👎 Nu e bun**.
+8. **Face și un video vertical** (9:16, ~30–45 s) pentru **YouTube Shorts, Instagram Reels și TikTok**: fundal în mișcare, text animat, bară de progres și muzică. Pe Telegram vin videoclipul, apoi titlul YouTube, apoi descrierea YouTube, fiecare în mesajul lui, gata de copiat. Descrierea trimite spre contul de Instagram.
 
 Tu doar salvezi pozele și le postezi pe Instagram, în ~30 de secunde. Merge cu **cont personal**: nu ai nevoie de cont Creator sau Business și nici de Facebook.
 
@@ -71,9 +72,14 @@ Gata. De acum vine singur, de până la 5 ori pe zi. Dacă apare o eroare, prime
 3. În Instagram: **+ → Postare → selectează mai multe** și alege pozele **în ordine**. Lipește descrierea, apoi **Distribuie**.
 4. Înapoi în Telegram, apasă **✅ Am postat**. Dacă nu ți-a plăcut, apasă **👎 Nu e bun**. Botul învață din asta ce subiecte să aleagă.
 
+## Videoclipul (Shorts / Reels / TikTok)
+- Pe YouTube: în aplicație apeși **+ → Încarcă un videoclip**, alegi clipul salvat din Telegram și lipești titlul și descrierea. Fiecare e un mesaj separat: ții apăsat pe mesaj → **Copiază**.
+- **Muzica:** implicit e un beat original, compus de bot la fiecare video. Dacă vrei piese proprii, pune fișiere `.mp3` în folderul `muzica/` din repo, dar **doar piese fără drepturi de autor** (de exemplu din YouTube Audio Library, cu licență care permite folosirea).
+- Ca să oprești videoclipurile, pui `MAKE_VIDEO` pe `0` în `bot/config.py`.
+
 ## Costuri
 **0 lei.**
-- **GitHub Actions**: un repo privat are 2.000 de minute pe lună gratuite, iar botul folosește ~800.
+- **GitHub Actions**: un repo privat are 2.000 de minute pe lună gratuite, iar botul folosește ~1.000 (inclusiv videoclipurile).
 - **Gemini**: nivelul gratuit e mai mult decât suficient pentru 10 apeluri pe zi.
 - **Telegram și Wikimedia Commons**: gratuite.
 
@@ -111,6 +117,8 @@ bot/sources.py          citire RSS, grupare știri, extragere articol complet
 bot/writer.py           alegerea știrii + scrierea textului (Gemini / Claude / fără AI)
 bot/backgrounds.py      fundaluri: Wikimedia Commons / poze locale / generate din cod / AI
 bot/render.py           designul slide-urilor
+bot/video.py            videoclipul vertical (Shorts / Reels / TikTok)
+bot/audio.py            muzica (și voce opțională, dezactivată)
 bot/telegram.py         trimiterea pe Telegram + butoanele de feedback
 bot/storage.py          istoricul (data/bot.db)
 bot/uploadpost.py       (opțional) publicare automată prin Upload-Post

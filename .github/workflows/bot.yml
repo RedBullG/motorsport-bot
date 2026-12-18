@@ -51,11 +51,6 @@ jobs:
       - name: ffmpeg (pentru video)
         run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
 
-      - name: Cache voce (Piper)
-        uses: actions/cache@v4
-        with:
-          path: .voices
-          key: piper-voices-v1
 
       - name: Verificare configurare
         if: inputs.mode == 'check'

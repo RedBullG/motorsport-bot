@@ -273,9 +273,12 @@ def build_caption(content, story):
     if content.get("summary_ro"):
         cap += f"\n\n🇷🇴 {content['summary_ro'].strip()}"
     cap += f"\n\n📰 Source: {', '.join(sources)}"
-    tags = ["#" + h.lstrip("#").replace(" ", "") for h in content.get("hashtags", [])]
-    if "#motorsport" not in [t.lower() for t in tags]:
-        tags.append("#motorsport")
+    tags, seen = [], set()
+    for h in list(content.get("hashtags", [])) + ["#motorsport"]:
+        t = "#" + str(h).lstrip("#").replace(" ", "")
+        if t.lower() not in seen:
+            seen.add(t.lower())
+            tags.append(t)
     cap += "\n\n" + " ".join(tags)
     if content.get("photo_credit"):
         cap += f"\n\n📷 {content['photo_credit']}"

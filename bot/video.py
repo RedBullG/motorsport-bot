@@ -154,7 +154,8 @@ def scene_layer(s, content, accent):
             text((MX, y - top + i * lh), line, f, WHITE)
         y += vh + 70
         label(MX, y, "COMMENT BELOW", font("cond", 50), accent, h=90, pad=36)
-        text((MX, y + 140), f"Follow {config.HANDLE.lower()}", font("body_med", 40), (220, 220, 224))
+        text((MX, y + 140), "Follow us on Instagram", font("body_med", 40), (220, 220, 224))
+        text((MX, y + 196), f"@{config.INSTAGRAM_USER}", font("cond", 52), WHITE)
 
     return np.dstack([np.asarray(rgb), np.asarray(mask)])
 
@@ -313,20 +314,33 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0):
     return {"duration": round(total, 1), "voice": used_voice, "scenes": len(scenes)}
 
 
+def _dedupe(tags):
+    seen, out = set(), []
+    for t in tags:
+        t = "#" + str(t).lstrip("#").replace(" ", "")
+        if t.lower() not in seen and len(t) > 1:
+            seen.add(t.lower())
+            out.append(t)
+    return out
+
+
 def youtube_texts(content, story):
-    """Titlu + descriere pentru YouTube Shorts."""
+    """Titlu + descriere pentru YouTube Shorts (fiecare se trimite separat, ca să se copieze ușor)."""
     title = content["headline"]
-    if len(title) > 90:
-        title = title[:87] + "…"
+    if len(title) > 88:
+        title = title[:85] + "…"
     title += " #Shorts"
     from .writer import SERIES_TAGS
-    tags = " ".join(content.get("hashtags", [])[:5] + [SERIES_TAGS.get(content["series"], "#Racing"), "#Shorts"])
+    tags = _dedupe(content.get("hashtags", [])[:6] + [SERIES_TAGS.get(content["series"], "#Racing"),
+                                                      "#Motorsport", "#Shorts"])
     desc = content.get("caption", "").strip()
     if content.get("summary_ro"):
-        desc += f"\n\n🇷🇴 {content['summary_ro']}"
+        desc += f"\n\n🇷🇴 {content['summary_ro'].strip()}"
+    desc += (f"\n\n📲 Follow us on Instagram for daily motorsport news: @{config.INSTAGRAM_USER}"
+             f"\n👉 {config.INSTAGRAM_URL}")
     sources = sorted({a.source.replace("Google News", "").split(" ")[0] or "News" for a in story.articles})
     desc += f"\n\n📰 Source: {', '.join(sources)}"
     if content.get("photo_credit"):
         desc += f"\n📷 {content['photo_credit']}"
-    desc += "\n\n" + tags
+    desc += "\n\n" + " ".join(tags)
     return title, desc[:4900]

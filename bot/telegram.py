@@ -56,17 +56,16 @@ def send_post(files, caption, post_id, headline, link):
 
 
 def send_video(path, caption, yt_title, yt_desc, info=None):
-    """Trimite videoclipul (Shorts/Reels/TikTok) + titlul și descrierea pentru YouTube."""
+    """Videoclipul (Shorts/Reels/TikTok), apoi titlul și descrierea YouTube, fiecare
+    în mesajul lui, fără etichete: pe telefon ții apăsat pe mesaj -> Copiază."""
     chat = config.TELEGRAM_CHAT_ID
     info = info or {}
     with open(path, "rb") as fh:
         _api("sendVideo", data={"chat_id": chat, "caption": caption[:1024], "supports_streaming": "true",
                                 "width": 1080, "height": 1920, "duration": int(info.get("duration", 0))},
              files={"video": ("short.mp4", fh, "video/mp4")})
-    _api("sendMessage", data={"chat_id": chat, "text": f"▶️ YouTube Shorts – titlu:\n{yt_title}",
-                              "disable_web_page_preview": True})
-    _api("sendMessage", data={"chat_id": chat, "text": f"▶️ YouTube Shorts – descriere:\n\n{yt_desc}"[:4096],
-                              "disable_web_page_preview": True})
+    _api("sendMessage", data={"chat_id": chat, "text": yt_title, "disable_web_page_preview": True})
+    _api("sendMessage", data={"chat_id": chat, "text": yt_desc[:4096], "disable_web_page_preview": True})
 
 
 def notify(text):

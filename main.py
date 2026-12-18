@@ -123,7 +123,8 @@ def make_post(conn, dry_run, video_sample=False):
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
                 try:
-                    telegram.send_video(p, "🎬 Același subiect ca video: YouTube Shorts / Instagram Reels / TikTok",
+                    telegram.send_video(p, "🎬 Video pentru YouTube Shorts / Reels / TikTok. "
+                                           "Mai jos: titlul, apoi descrierea (câte un mesaj, gata de copiat).",
                                         yt_title, yt_desc, info)
                 except Exception as e:
                     log(f"Trimiterea videoclipului a eșuat: {e}")

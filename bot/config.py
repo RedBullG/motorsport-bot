@@ -33,6 +33,8 @@ REPORTS_DIR = ROOT / "reports"
 
 # --- Brand ---
 HANDLE = env("BRAND_HANDLE", "@MOTORSPORT_NEWS_INTL")
+INSTAGRAM_USER = env("INSTAGRAM_USER", "motorsport_news_intl")
+INSTAGRAM_URL = f"https://www.instagram.com/{INSTAGRAM_USER}/"
 BRAND_RED = (225, 6, 0)
 
 # --- Surse RSS: nume -> (url, campionat implicit) ---
@@ -143,8 +145,8 @@ GITHUB_TOKEN = env("GITHUB_TOKEN")             # setat automat de GitHub Actions
 MEDIA_BRANCH = env("MEDIA_BRANCH", "media")
 
 # --- Video (Shorts / Reels / TikTok) ---
-MAKE_VIDEO = env("MAKE_VIDEO", "0") == "1"           # pornit după ce alegi varianta
-VIDEO_VOICE = env("VIDEO_VOICE", "1") == "1"          # voce care citește știrea
+MAKE_VIDEO = env("MAKE_VIDEO", "1") == "1"           # video la fiecare postare
+VIDEO_VOICE = env("VIDEO_VOICE", "0") == "1"          # voce (dezactivată: varianta aleasă e doar muzică)
 VOICE_NAME = env("VOICE_NAME", "en_US-ryan-high")      # voce Piper (engleză)
 VOICE_SPEED = float(env("VOICE_SPEED", 0.92))          # <1 = mai rapid
 
