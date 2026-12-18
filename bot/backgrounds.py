@@ -49,8 +49,10 @@ def ai_background(prompt):
         model=config.IMAGE_MODEL, prompt=full, size="1024x1536",
         quality=config.IMAGE_QUALITY, n=1,
     )
-    img = Image.open(io.BytesIO(base64.b64decode(res.data[0].b64_json)))
-    return fit_cover(img)
+    img = Image.open(io.BytesIO(base64.b64decode(res.data[0].b64_json))).convert("RGB")
+    out = fit_cover(img)
+    out.info["raw"] = img
+    return out
 
 
 # ------------------------------------------------------------------ Wikimedia Commons
@@ -117,7 +119,10 @@ def commons_background(query, used=(), min_score=0.6):
         artist = _strip_html((meta.get("Artist") or {}).get("value"))[:60] or "Unknown"
         credit = f"Photo: {artist} / Wikimedia Commons, {lic}"
         print(f"  [fundal] Wikimedia '{query}': {p.get('title')} (scor {sc:.2f})")
-        return fit_cover(Image.open(io.BytesIO(img_r.content)), focus_y=0.45), credit, p.get("title")
+        raw = Image.open(io.BytesIO(img_r.content)).convert("RGB")
+        out = fit_cover(raw, focus_y=0.45)
+        out.info["raw"] = raw
+        return out, credit, p.get("title")
     raise RuntimeError(f"nicio poză relevantă pentru '{query}'")
 
 
@@ -133,11 +138,15 @@ def local_background(series):
     matching = [p for p in files if series_of(p) == series]
     if not matching:
         raise RuntimeError(f"nicio poză locală pentru {series}")
-    return fit_cover(Image.open(random.choice(matching)))
+    raw = Image.open(random.choice(matching)).convert("RGB")
+    out = fit_cover(raw)
+    out.info["raw"] = raw
+    return out
 
 
 # ------------------------------------------------------------------ generat din cod
-def generated_background(series, accent=None, seed=None):
+def generated_background(series, accent=None, seed=None, size=None):
+    W, H = size or (config.W, config.H)
     rnd = random.Random(seed)
     style = config.SERIES_STYLE.get(series, config.SERIES_STYLE["OTHER"])
     acc = np.array(accent or style["accent"], dtype=np.float32)
@@ -223,7 +232,9 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                 raise RuntimeError(last or "fără căutări de imagine")
             if kind == "local":
                 return local_background(series), "local", "", ""
-            return generated_background(series, accent, seed), "generated", "", ""
+            g = generated_background(series, accent, seed)
+            g.info["raw"] = generated_background(series, accent, seed, size=(1350, 2400))
+            return g, "generated", "", ""
         except Exception as e:
             print(f"  [fundal] {kind} indisponibil: {e}")
     return generated_background(series, accent, seed), "generated", "", ""

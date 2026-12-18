@@ -142,6 +142,12 @@ GITHUB_REPOSITORY = env("GITHUB_REPOSITORY")   # setat automat de GitHub Actions
 GITHUB_TOKEN = env("GITHUB_TOKEN")             # setat automat de GitHub Actions
 MEDIA_BRANCH = env("MEDIA_BRANCH", "media")
 
+# --- Video (Shorts / Reels / TikTok) ---
+MAKE_VIDEO = env("MAKE_VIDEO", "0") == "1"           # pornit după ce alegi varianta
+VIDEO_VOICE = env("VIDEO_VOICE", "1") == "1"          # voce care citește știrea
+VOICE_NAME = env("VOICE_NAME", "en_US-ryan-high")      # voce Piper (engleză)
+VOICE_SPEED = float(env("VOICE_SPEED", 0.92))          # <1 = mai rapid
+
 # --- Format ---
 W, H = 1080, 1350   # 4:5, formatul care ocupă cel mai mult spațiu în feed
 

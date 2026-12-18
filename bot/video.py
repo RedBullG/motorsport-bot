@@ -1,0 +1,332 @@
+"""Videoclip vertical 9:16 (YouTube Shorts / Instagram Reels / TikTok) din aceeași
+știre ca și caruselul: fundal în mișcare lentă (Ken Burns), text animat în stilul
+oblic al contului, bară de progres sus, muzică și (opțional) voce.
+
+Zonele sigure Shorts/Reels sunt respectate: textul stă în centru-stânga, departe de
+butoanele din dreapta și de descrierea de jos.
+"""
+import subprocess
+import tempfile
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image, ImageDraw
+
+from . import audio, config, render
+from .render import (WHITE, fit_text, font, on_color, slant_label,
+                     text_w, vmetrics, wrap)
+
+VW, VH = 1080, 1920
+FPS = 30
+MX = 80                  # margine stânga
+TEXT_W = VW - MX - 150   # lățime text (lăsăm loc butoanelor din dreapta)
+
+
+# ================================================================ scenariu
+def build_scenes(content):
+    sc = [{"kind": "cover", "say": content.get("voice_intro") or
+           f"{content['headline']}. {content.get('dek', '')}".strip()}]
+    for i, s in enumerate(content["slides"]):
+        sc.append({"kind": "slide", "n": i + 1, "title": s["title"], "body": s["body"], "say": s["body"]})
+        st = content.get("stat") or {}
+        if i == 0 and st.get("value", "").strip():
+            sc.append({"kind": "stat", "value": st["value"], "label": st["label"], "say": ""})
+    sc.append({"kind": "outro", "q": content["question"],
+               "say": f"{content['question']} Tell us in the comments, and follow for more motorsport news."})
+    return sc
+
+
+def silent_duration(s):
+    if s["kind"] == "cover":
+        return 3.6
+    if s["kind"] == "slide":
+        return float(np.clip(len(s["body"]) / 17 + 1.6, 3.2, 7.5))
+    if s["kind"] == "stat":
+        return 2.8
+    return 4.2
+
+
+# ================================================================ straturi de text (RGBA)
+def _layer():
+    return Image.new("RGBA", (VW, VH), (0, 0, 0, 0))
+
+
+def chrome_layer(content, accent, series_label):
+    """Elementele fixe: eticheta campionatului, tag-ul și numele contului."""
+    img = Image.new("RGB", (VW, VH), (0, 0, 0))
+    mask = Image.new("L", (VW, VH), 0)
+    f = font("cond", 38)
+    # desenăm pe RGB și derivăm masca din pixelii nenegri
+    tmp = Image.new("RGB", (VW, 260), (0, 0, 0))
+    x = slant_label(tmp, MX, 150, series_label, f, accent, h=58)
+    tag = content.get("tag")
+    if tag:
+        if tag == "BREAKING":
+            slant_label(tmp, x + 12, 150, tag, f, WHITE, (12, 12, 12), h=58)
+        else:
+            slant_label(tmp, x + 12, 150, tag, f, (14, 14, 16), WHITE, h=58, outline=True)
+    img.paste(tmp, (0, 0))
+    tm = np.asarray(tmp).max(axis=2)
+    m = Image.fromarray(np.where(tm > 8, 255, 0).astype(np.uint8))
+    mask.paste(m, (0, 0))
+    d = ImageDraw.Draw(img)
+    d.text((MX, 250), config.HANDLE, font=font("cond", 34), fill=(235, 235, 235))
+    ImageDraw.Draw(mask).text((MX, 250), config.HANDLE, font=font("cond", 34), fill=220)
+    return np.dstack([np.asarray(img), np.asarray(mask)])
+
+
+def scene_layer(s, content, accent):
+    """Textul unei scene, pe fundal transparent (RGBA numpy)."""
+    rgb = Image.new("RGB", (VW, VH), (0, 0, 0))
+    mask = Image.new("L", (VW, VH), 0)
+    dr, dm = ImageDraw.Draw(rgb), ImageDraw.Draw(mask)
+
+    def text(xy, t, f, fill, **kw):
+        dr.text(xy, t, font=f, fill=fill, **kw)
+        dm.text(xy, t, font=f, fill=255, **kw)
+
+    def block(x, y, w, h, color):
+        o = h * render.SKEW
+        pts = [(x + o, y), (x + w + o, y), (x + w, y + h), (x, y + h)]
+        dr.polygon(pts, fill=color)
+        dm.polygon(pts, fill=255)
+
+    def label(x, y, t, f, bg, fg=None, h=60, pad=22):
+        fg = fg or on_color(bg)
+        w = text_w(dr, t, f) + pad * 2
+        block(x, y, w, h, bg)
+        dr.text((x + pad + h * render.SKEW / 2, y + h / 2 + 1), t, font=f, fill=fg, anchor="lm")
+
+    if s["kind"] == "cover":
+        f, lines, lh = fit_text(dr, content["headline"].upper(), "display", TEXT_W, 760, 150, 84, 1.02, 6)
+        top, vh = vmetrics(f, len(lines), lh)
+        dek = content.get("dek", "")
+        dek_f, dek_lines, dek_lh = fit_text(dr, dek, "body_med", TEXT_W, 160, 44, 36, 1.28, 3)
+        dek_h = len(dek_lines) * dek_lh if dek else 0
+        y = 1430 - dek_h - (40 if dek else 0) - vh
+        block(MX, y - 56, 130, 16, accent)
+        hl = {render.norm(w) for h in content.get("highlight", []) for w in str(h).split()}
+        space = text_w(dr, " ", f)
+        yy = y - top
+        for line in lines:
+            cx = MX
+            for word in line.split():
+                text((cx, yy), word, f, accent if render.norm(word) in hl else WHITE)
+                cx += text_w(dr, word, f) + space
+            yy += lh
+        for i, line in enumerate(dek_lines if dek else []):
+            text((MX, 1430 - dek_h + i * dek_lh), line, dek_f, (230, 230, 232))
+
+    elif s["kind"] == "slide":
+        text((MX - 6, 470), f"{s['n']:02d}", font("display", 170), accent)
+        tf, tl, tlh = fit_text(dr, s["title"].upper(), "display", TEXT_W, 260, 110, 70, 1.04, 2)
+        bf, bl, blh = fit_text(dr, s["body"], "body", TEXT_W, 560, 58, 40, 1.34)
+        ttop, th = vmetrics(tf, len(tl), tlh)
+        y = 720
+        for i, line in enumerate(tl):
+            text((MX, y - ttop + i * tlh), line, tf, WHITE)
+        y += th + 36
+        block(MX, y, 100, 12, accent)
+        y += 56
+        btop, _ = vmetrics(bf, len(bl), blh)
+        for i, line in enumerate(bl):
+            text((MX, y - btop + i * blh), line, bf, (236, 236, 240))
+
+    elif s["kind"] == "stat":
+        f, lines, lh = fit_text(dr, s["value"], "display", TEXT_W, 520, 420, 140, 1.0, 2)
+        top, vh = vmetrics(f, len(lines), lh)
+        y = 760
+        for i, line in enumerate(lines):
+            text((MX, y - top + i * lh), line, f, accent)
+        y += vh + 50
+        lf = font("cond", 62)
+        for line in wrap(dr, s["label"].upper(), lf, TEXT_W - 60)[:3]:
+            label(MX, y, line, lf, WHITE, (12, 12, 12), h=74)
+            y += 84
+
+    else:  # outro
+        label(MX, 600, "YOUR TAKE", font("cond", 42), accent, h=64)
+        f, lines, lh = fit_text(dr, s["q"].upper(), "display", TEXT_W, 560, 140, 80, 1.04, 5)
+        top, vh = vmetrics(f, len(lines), lh)
+        y = 720
+        for i, line in enumerate(lines):
+            text((MX, y - top + i * lh), line, f, WHITE)
+        y += vh + 70
+        label(MX, y, "COMMENT BELOW", font("cond", 50), accent, h=90, pad=36)
+        text((MX, y + 140), f"Follow {config.HANDLE.lower()}", font("body_med", 40), (220, 220, 224))
+
+    return np.dstack([np.asarray(rgb), np.asarray(mask)])
+
+
+# ================================================================ fundal în mișcare
+def render_fit(img, w, h):
+    from .backgrounds import fit_cover
+    return fit_cover(img, (w, h))
+
+
+class KenBurns:
+    def __init__(self, bg, total, seed=0):
+        rng = np.random.default_rng(seed)
+        src = bg.info.get("raw", bg) if hasattr(bg, "info") else bg     # poza la rezoluția originală
+        self.big = cv2.cvtColor(np.asarray(render_fit(src, int(VW * 1.25), int(VH * 1.25))), cv2.COLOR_RGB2BGR)
+        dark = cv2.GaussianBlur(self.big, (0, 0), 18)
+        self.dark = cv2.convertScaleAbs(dark, alpha=0.38, beta=0)
+        self.total = total
+        bh, bw = self.big.shape[:2]
+        self.c0 = np.array([bw / 2 + rng.uniform(-60, 60), bh / 2 + rng.uniform(-80, 80)])
+        self.c1 = np.array([bw / 2 + rng.uniform(-60, 60), bh / 2 + rng.uniform(-80, 80)])
+        self.z0, self.z1 = 1.0, 1.16
+
+    def frame(self, t, src):
+        p = t / max(self.total, 1e-6)
+        z = self.z0 + (self.z1 - self.z0) * p
+        bh, bw = src.shape[:2]
+        h = bh / 1.25 / z
+        w = h * VW / VH
+        cx, cy = self.c0 + (self.c1 - self.c0) * p
+        cx = np.clip(cx, w / 2, bw - w / 2)
+        cy = np.clip(cy, h / 2, bh - h / 2)
+        s = VW / w
+        M = np.float32([[s, 0, -(cx - w / 2) * s], [0, s, -(cy - h / 2) * s]])
+        return cv2.warpAffine(src, M, (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+
+
+def vgrad(stops):
+    ys = np.linspace(0, 1, VH)
+    v = np.interp(ys, [s[0] for s in stops], [s[1] for s in stops]).astype(np.float32)
+    return v[:, None, None]
+
+
+# ================================================================ asamblare
+def _blend(frame, layer, a, dy=0):
+    """Suprapune un strat RGBA (numpy) cu opacitatea a și deplasarea verticală dy."""
+    if a <= 0:
+        return
+    alpha = layer[:, :, 3]
+    ys = np.where(alpha.max(axis=1) > 0)[0]
+    if len(ys) == 0:
+        return
+    y0, y1 = ys[0], ys[-1] + 1
+    t0, t1 = max(0, y0 + dy), min(VH, y1 + dy)
+    if t1 <= t0:
+        return
+    src = layer[t0 - dy:t1 - dy]
+    A = (src[:, :, 3:4].astype(np.float32) / 255.0) * a
+    rgb = src[:, :, 2::-1].astype(np.float32)   # RGB -> BGR
+    reg = frame[t0:t1].astype(np.float32)
+    frame[t0:t1] = (reg * (1 - A) + rgb * A).astype(np.uint8)
+
+
+def ease(x):
+    x = min(1.0, max(0.0, x))
+    return 1 - (1 - x) ** 3
+
+
+def make_video(content, bg, accent, out_path, with_voice=True, seed=0):
+    style = config.SERIES_STYLE.get(content["series"], config.SERIES_STYLE["OTHER"])
+    scenes = build_scenes(content)
+    tmp = Path(tempfile.mkdtemp())
+
+    # 1) Durate (din voce, dacă există)
+    clips, t = [], 0.4
+    used_voice = False
+    for i, s in enumerate(scenes):
+        dur = None
+        if with_voice and s["say"]:
+            dur = audio.speak(s["say"], tmp / f"v{i}.wav")
+        if dur:
+            used_voice = True
+            clips.append((t + 0.15, tmp / f"v{i}.wav"))
+            s["dur"] = max(dur + 0.55, 2.4)
+        else:
+            s["dur"] = silent_duration(s) if not (with_voice and used_voice) else 2.4
+        s["start"] = t
+        t += s["dur"]
+        if i == 0:
+            s["start"] = 0.0
+            s["dur"] += 0.4
+    total = t + 0.3
+    if with_voice and not used_voice:
+        print("  [video] vocea nu e disponibilă: fac varianta doar cu muzică")
+
+    # 2) Audio
+    wav = tmp / "mix.wav"
+    audio.mix_track(total, clips, wav, seed=seed)
+
+    # 3) Straturi
+    kb = KenBurns(bg, total, seed)
+    chrome = chrome_layer(content, accent, style["label"])
+    layers = [scene_layer(s, content, accent) for s in scenes]
+    g_cover = vgrad([(0, 0.55), (0.2, 1.0), (0.45, 0.95), (0.7, 0.35), (1, 0.12)])
+    g_other = vgrad([(0, 0.75), (0.25, 1.0), (1, 0.85)])
+
+    # 4) Cadre -> ffmpeg
+    cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{VW}x{VH}",
+           "-r", str(FPS), "-i", "-", "-i", str(wav), "-c:v", "libx264", "-preset", "veryfast",
+           "-crf", "21", "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+           "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-shortest",
+           "-movflags", "+faststart", str(out_path)]
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
+    n_frames = int(total * FPS)
+    acc_bgr = tuple(int(c) for c in accent[::-1])
+    seg_w = (VW - 2 * MX - 10 * (len(scenes) - 1)) / len(scenes)
+    for fi in range(n_frames):
+        tt = fi / FPS
+        idx = max(i for i, s in enumerate(scenes) if s["start"] <= tt + 1e-6)
+        s = scenes[idx]
+        local = tt - s["start"]
+        # fundal: clar pe copertă, întunecat+blur pe restul, cu tranziție
+        sharp_w = 1.0 if s["kind"] == "cover" else 0.0
+        if idx == 1 and local < 0.35:
+            sharp_w = 1 - ease(local / 0.35)
+        if sharp_w >= 1:
+            frame = kb.frame(tt, kb.big)
+            frame = (frame * g_cover).astype(np.uint8)
+        elif sharp_w <= 0:
+            frame = kb.frame(tt, kb.dark)
+            frame = (frame * g_other).astype(np.uint8)
+        else:
+            a = (kb.frame(tt, kb.big) * g_cover)
+            b = (kb.frame(tt, kb.dark) * g_other)
+            frame = (a * sharp_w + b * (1 - sharp_w)).astype(np.uint8)
+        # text: intră de jos cu fade, iese cu fade
+        a_in = ease(local / 0.4)
+        a_out = min(1.0, (s["dur"] - local) / 0.25) if idx < len(scenes) - 1 else 1.0
+        _blend(frame, layers[idx], max(0.0, min(a_in, a_out)), dy=int(60 * (1 - a_in)))
+        _blend(frame, chrome, 1.0)
+        # bara de progres (segmentată, ca la stories)
+        for k in range(len(scenes)):
+            x0 = int(MX + k * (seg_w + 10))
+            x1 = int(x0 + seg_w)
+            cv2.rectangle(frame, (x0, 100), (x1, 108), (90, 90, 90), -1)
+            if k < idx:
+                cv2.rectangle(frame, (x0, 100), (x1, 108), acc_bgr, -1)
+            elif k == idx:
+                fx = int(x0 + (x1 - x0) * min(1, local / s["dur"]))
+                cv2.rectangle(frame, (x0, 100), (fx, 108), acc_bgr, -1)
+        proc.stdin.write(frame.tobytes())
+    proc.stdin.close()
+    proc.wait()
+    if proc.returncode != 0:
+        raise RuntimeError("ffmpeg a eșuat")
+    return {"duration": round(total, 1), "voice": used_voice, "scenes": len(scenes)}
+
+
+def youtube_texts(content, story):
+    """Titlu + descriere pentru YouTube Shorts."""
+    title = content["headline"]
+    if len(title) > 90:
+        title = title[:87] + "…"
+    title += " #Shorts"
+    from .writer import SERIES_TAGS
+    tags = " ".join(content.get("hashtags", [])[:5] + [SERIES_TAGS.get(content["series"], "#Racing"), "#Shorts"])
+    desc = content.get("caption", "").strip()
+    if content.get("summary_ro"):
+        desc += f"\n\n🇷🇴 {content['summary_ro']}"
+    sources = sorted({a.source.replace("Google News", "").split(" ")[0] or "News" for a in story.articles})
+    desc += f"\n\n📰 Source: {', '.join(sources)}"
+    if content.get("photo_credit"):
+        desc += f"\n📷 {content['photo_credit']}"
+    desc += "\n\n" + tags
+    return title, desc[:4900]

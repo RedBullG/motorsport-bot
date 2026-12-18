@@ -22,7 +22,22 @@ def log(msg):
     print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def make_post(conn, dry_run):
+def make_videos(content, story, bg, accent, folder, seed, variants):
+    """Generează videoclipul (sau variantele) și întoarce [(cale, info, etichetă)]."""
+    from bot import video
+    out = []
+    for label, voice in variants:
+        p = folder / f"short_{'voce' if voice else 'muzica'}.mp4"
+        try:
+            info = video.make_video(content, bg, accent, p, with_voice=voice, seed=seed)
+            log(f"Video {label}: {info}")
+            out.append((p, info, label))
+        except Exception as e:
+            log(f"Video {label} eșuat: {e}")
+    return out
+
+
+def make_post(conn, dry_run, video_sample=False):
     log("Colectez știrile...")
     articles = [a for a in sources.fetch_all() if not storage.is_seen(conn, a.link)]
     if not articles:
@@ -67,6 +82,24 @@ def make_post(conn, dry_run):
     (folder / "content.json").write_text(json.dumps(content, indent=2, ensure_ascii=False), encoding="utf-8")
     log(f"Generat {len(files)} slide-uri în {folder} (fundal: {bg_type})")
 
+    videos = []
+    if config.MAKE_VIDEO or video_sample:
+        variants = ([("A – cu voce", True), ("B – doar muzică", False)] if video_sample
+                    else [("", config.VIDEO_VOICE)])
+        videos = make_videos(content, story, bg, accent, folder, seed, variants)
+
+    if video_sample:
+        from bot import telegram, video
+        yt_title, yt_desc = video.youtube_texts(content, story)
+        telegram.notify("🎬 Mostre video pentru YouTube Shorts / Reels / TikTok – aceeași știre, două variante:")
+        for p, info, label in videos:
+            _send_video_only(p, f"Varianta {label} ({info['duration']}s)", info)
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID,
+                                           "text": f"▶️ YouTube Shorts – titlu:\n{yt_title}\n\n▶️ Descriere:\n\n{yt_desc}"[:4096],
+                                           "disable_web_page_preview": True})
+        log("Mostre video trimise pe Telegram.")
+        return folder
+
     if dry_run:
         return folder
 
@@ -85,6 +118,15 @@ def make_post(conn, dry_run):
         if config.PUBLISHER == "telegram":
             from bot import telegram
             telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
+            if videos:
+                from bot import video
+                yt_title, yt_desc = video.youtube_texts(content, story)
+                p, info, _ = videos[0]
+                try:
+                    telegram.send_video(p, "🎬 Același subiect ca video: YouTube Shorts / Instagram Reels / TikTok",
+                                        yt_title, yt_desc, info)
+                except Exception as e:
+                    log(f"Trimiterea videoclipului a eșuat: {e}")
             storage.update_post(conn, post_id, status="sent")
             log("Trimis pe Telegram.")
             return folder
@@ -104,6 +146,15 @@ def make_post(conn, dry_run):
         storage.update_post(conn, post_id, status="failed", error=str(e)[:500])
         raise
     return folder
+
+
+def _send_video_only(path, caption, info):
+    from bot import telegram
+    with open(path, "rb") as fh:
+        telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": caption,
+                                         "supports_streaming": "true", "width": 1080, "height": 1920,
+                                         "duration": int(info.get("duration", 0))},
+                      files={"video": ("short.mp4", fh, "video/mp4")})
 
 
 def process_feedback(conn):
@@ -141,14 +192,14 @@ def cmd_run(args):
     conn = storage.connect()
     if not args.dry_run:
         process_feedback(conn)
-    if not args.dry_run and not args.force:
+    if not args.dry_run and not args.force and not args.video_sample:
         ok, why = should_post_now(conn)
         if not ok:
             log(f"Nu postez acum: {why}.")
             return
     for _ in range(config.POSTS_PER_RUN):
         try:
-            if make_post(conn, args.dry_run) is None:
+            if make_post(conn, args.dry_run, video_sample=args.video_sample) is None:
                 break
         except Exception as e:
             if config.PUBLISHER == "telegram" and not args.dry_run:
@@ -278,6 +329,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true")
     r.add_argument("--force", action="store_true", help="postează acum, ignorând programul")
+    r.add_argument("--video-sample", action="store_true", help="trimite pe Telegram 2 variante video de probă")
     r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("insights").set_defaults(f=cmd_insights)
