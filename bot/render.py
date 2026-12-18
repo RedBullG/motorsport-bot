@@ -88,6 +88,11 @@ def draw_rich_lines(draw, lines, f, x, y, lh, highlight, accent, color=WHITE):
     return y
 
 
+def on_color(c):
+    """Culoarea textului care se citește bine pe fundalul c (alb sau aproape negru)."""
+    return (14, 14, 16) if 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] > 150 else WHITE
+
+
 # ================================================================ utilitare grafice
 def gradient(size, stops, vertical=True):
     """stops = [(poz 0..1, alpha 0..255)] -> mască L."""
@@ -134,7 +139,8 @@ def slant(img, x, y, w, h, fill):
     aa_polygon(img, [(x + o, y), (x + w + o, y), (x + w, y + h), (x, y + h)], fill)
 
 
-def slant_label(img, x, y, text, f, bg, fg=WHITE, pad=20, h=52, outline=False):
+def slant_label(img, x, y, text, f, bg, fg=None, pad=20, h=52, outline=False):
+    fg = fg or on_color(bg)
     d = ImageDraw.Draw(img)
     w = text_w(d, text, f) + pad * 2
     if outline:
