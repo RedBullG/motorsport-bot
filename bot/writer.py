@@ -68,8 +68,8 @@ def structured(system, user, schema, name, heavy=True, max_tokens=4000):
                 except Exception as e:
                     last = e
                     print(f"  [AI] {model}: {e}", flush=True)
-                    if any(k in str(e) for k in ("HTTP 404", "HTTP 400", "timed out")):
-                        break          # model inexistent sau lent: trece la următorul
+                    if any(k in str(e) for k in ("HTTP 404", "HTTP 400", "HTTP 503", "timed out")):
+                        break          # model inexistent, supraîncărcat sau lent: trece la următorul
                     time.sleep(15 if "429" in str(e) else 2)
         raise RuntimeError(f"Gemini indisponibil: {last}")
     raise RuntimeError("Fără AI configurat")
