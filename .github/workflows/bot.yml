@@ -2,9 +2,10 @@ name: Postare automată
 
 on:
   schedule:
-    # De 5 ori pe zi: ~08:17, 11:17, 14:17, 17:17, 20:17 ora României iarna (+1h vara).
-    # Orele din cron sunt UTC.
-    - cron: "17 6,9,12,15,18 * * *"
+    # Pornește în fiecare oră (GitHub mai întârzie/sare rulări programate).
+    # Botul decide singur dacă postează: 08:00–22:00 ora României, minim 2,5h între
+    # postări, maxim 5 pe zi (vezi bot/config.py).
+    - cron: "17 5-20 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -57,7 +58,7 @@ jobs:
 
       - name: Generează și trimite
         if: inputs.mode != 'check' && inputs.mode != 'sources'
-        run: python main.py run ${{ inputs.mode == 'dry-run' && '--dry-run' || '' }}
+        run: python main.py run ${{ inputs.mode == 'dry-run' && '--dry-run' || '' }} ${{ github.event_name == 'workflow_dispatch' && '--force' || '' }}
 
       - name: Păstrează slide-urile generate (7 zile)
         if: always() && inputs.mode != 'check' && inputs.mode != 'sources'

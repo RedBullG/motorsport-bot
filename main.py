@@ -122,14 +122,30 @@ def process_feedback(conn):
         log(f"Feedback Telegram indisponibil: {e}")
 
 
+def should_post_now(conn):
+    """Decide dacă rularea programată de acum trebuie să posteze."""
+    from zoneinfo import ZoneInfo
+    hour = datetime.now(ZoneInfo(config.TIMEZONE)).hour
+    if not (config.ACTIVE_HOURS[0] <= hour < config.ACTIVE_HOURS[1]):
+        return False, f"în afara intervalului {config.ACTIVE_HOURS[0]}:00–{config.ACTIVE_HOURS[1]}:00"
+    done = storage.posts_today(conn)
+    if done >= config.MAX_POSTS_PER_DAY:
+        return False, f"limita zilnică atinsă ({done}/{config.MAX_POSTS_PER_DAY})"
+    since = (time.time() - storage.last_post_time(conn)) / 3600
+    if since < config.MIN_HOURS_BETWEEN_POSTS:
+        return False, f"ultima postare acum {since:.1f}h (minim {config.MIN_HOURS_BETWEEN_POSTS}h)"
+    return True, "ok"
+
+
 def cmd_run(args):
     conn = storage.connect()
     if not args.dry_run:
         process_feedback(conn)
-    done = storage.posts_today(conn)
-    if not args.dry_run and done >= config.MAX_POSTS_PER_DAY:
-        log(f"Limita zilnică atinsă ({done}/{config.MAX_POSTS_PER_DAY}).")
-        return
+    if not args.dry_run and not args.force:
+        ok, why = should_post_now(conn)
+        if not ok:
+            log(f"Nu postez acum: {why}.")
+            return
     for _ in range(config.POSTS_PER_RUN):
         try:
             if make_post(conn, args.dry_run) is None:
@@ -260,7 +276,9 @@ def cmd_import(args):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Motorsport News Bot")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true"); r.set_defaults(f=cmd_run)
+    r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true")
+    r.add_argument("--force", action="store_true", help="postează acum, ignorând programul")
+    r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("insights").set_defaults(f=cmd_insights)
     sub.add_parser("sources").set_defaults(f=cmd_sources)

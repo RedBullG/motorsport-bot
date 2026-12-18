@@ -82,6 +82,11 @@ def posts_today(conn):
                         (since,)).fetchone()[0]
 
 
+def last_post_time(conn):
+    r = conn.execute("SELECT MAX(created) FROM posts WHERE status IN ('published','sent','posted','rejected')").fetchone()
+    return r[0] or 0
+
+
 def recent_headlines(conn, n=30, hours=72):
     """Titlurile postate recent: atât titlul nostru, cât și titlul original al știrii."""
     since = int(time.time()) - hours * 3600

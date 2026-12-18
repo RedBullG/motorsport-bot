@@ -86,6 +86,11 @@ MAX_ARTICLE_AGE_HOURS = int(env("MAX_ARTICLE_AGE_HOURS", 12))
 # Câte postări maxim într-o rulare / într-o zi
 POSTS_PER_RUN = int(env("POSTS_PER_RUN", 1))
 MAX_POSTS_PER_DAY = int(env("MAX_POSTS_PER_DAY", 5))
+# Botul e pornit în fiecare oră; postează doar dacă a trecut destul timp de la ultima postare
+# și doar în intervalul orar de mai jos (ora României).
+MIN_HOURS_BETWEEN_POSTS = float(env("MIN_HOURS_BETWEEN_POSTS", 2.5))
+ACTIVE_HOURS = (int(env("ACTIVE_FROM", 8)), int(env("ACTIVE_TO", 22)))   # 08:00 – 22:00
+TIMEZONE = env("BOT_TIMEZONE", "Europe/Bucharest")
 
 # --- AI pentru text ---
 # Gemini are nivel gratuit (cheie din aistudio.google.com). Claude e opțional, plătit.

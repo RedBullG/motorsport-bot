@@ -1,6 +1,6 @@
 # Motorsport News Bot – varianta gratuită (0 lei)
 
-Botul rulează singur în cloud (GitHub Actions), de 5 ori pe zi (~08, 11, 14, 17, 20, ora României). De fiecare dată:
+Botul rulează singur în cloud (GitHub Actions). Pornește în fiecare oră și postează cel mult 5 pe zi, între 08:00 și 22:00 (ora României), cu minimum 2,5 ore între postări. Așa, dacă GitHub întârzie sau sare o rulare, o prinde pe următoarea. Când postează:
 
 1. **Citește ~33 de surse RSS** pentru F1, F2, MotoGP, Moto2, WorldSBK, WRC, Dakar, WEC, GT/IMSA, DTM, Formula E, IndyCar și NASCAR (Motorsport.com, Autosport, The Race, RaceFans, Formula1.com, Crash.net, Google News) și ia doar știrile din ultimele 12 ore.
 2. **Grupează aceeași știre** venită din mai multe surse. O știre preluată de mai multe surse e de obicei mai importantă.
@@ -61,7 +61,7 @@ Dacă la punctul 2 scrie „Niciun mesaj primit”, mai trimite-i un mesaj botul
 ### Pasul 6 – Test
 **Actions → Postare automată → Run workflow → run**. În 1–2 minute primești prima postare pe Telegram.
 
-Gata. De acum vine singur de 5 ori pe zi. Dacă apare o eroare, primești mesaj pe Telegram și email de la GitHub.
+Gata. De acum vine singur, de până la 5 ori pe zi. Dacă apare o eroare, primești mesaj pe Telegram și email de la GitHub.
 
 ---
 
@@ -73,14 +73,14 @@ Gata. De acum vine singur de 5 ori pe zi. Dacă apare o eroare, primești mesaj 
 
 ## Costuri
 **0 lei.**
-- **GitHub Actions**: un repo privat are 2.000 de minute pe lună gratuite, iar botul folosește ~300.
+- **GitHub Actions**: un repo privat are 2.000 de minute pe lună gratuite, iar botul folosește ~800.
 - **Gemini**: nivelul gratuit e mai mult decât suficient pentru 10 apeluri pe zi.
 - **Telegram și Wikimedia Commons**: gratuite.
 
 ## Personalizare
 Totul se modifică în `bot/config.py`:
-- **Programul**: linia `cron` din `.github/workflows/bot.yml`. Orele sunt în UTC, iar România e la UTC+2 iarna și UTC+3 vara.
-- **Câte postări pe zi**: `MAX_POSTS_PER_DAY` (implicit 5).
+- **Programul**: `ACTIVE_FROM` / `ACTIVE_TO` (implicit 8 și 22, ora României), `MIN_HOURS_BETWEEN_POSTS` (implicit 2,5) și `MAX_POSTS_PER_DAY` (implicit 5).
+- **Postare imediată**: din **Actions → Run workflow → run** se postează imediat, fără să se țină cont de program.
 - **Sursele RSS**: lista `FEEDS`. Ca să verifici că toate merg, rulează workflow-ul cu modul **sources**.
 - **Mixul de fundaluri**: `BG_WEIGHT_COMMONS`, `BG_WEIGHT_LOCAL`, `BG_WEIGHT_GENERATED`.
 - **Culorile** pe campionat și pe echipă: `SERIES_STYLE` și `TEAM_COLORS`.
