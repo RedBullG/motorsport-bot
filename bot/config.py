@@ -36,22 +36,49 @@ HANDLE = env("BRAND_HANDLE", "@MOTORSPORT_NEWS_INTL")
 BRAND_RED = (225, 6, 0)
 
 # --- Surse RSS: nume -> (url, campionat implicit) ---
+# Campionatul e doar o sugestie: AI-ul îl corectează după conținutul știrii.
+MS = "https://www.motorsport.com/rss/{}/news/"
+AS = "https://www.autosport.com/rss/{}/news/"
+GN = "https://news.google.com/rss/search?q={}+when:1d&hl=en-US&gl=US&ceid=US:en"
 FEEDS = {
-    "Motorsport.com F1":     ("https://www.motorsport.com/rss/f1/news/", "F1"),
-    "Motorsport.com MotoGP": ("https://www.motorsport.com/rss/motogp/news/", "MOTOGP"),
-    "Motorsport.com WEC":    ("https://www.motorsport.com/rss/wec/news/", "WEC"),
-    "Motorsport.com WRC":    ("https://www.motorsport.com/rss/wrc/news/", "WRC"),
-    "Motorsport.com FE":     ("https://www.motorsport.com/rss/formula-e/news/", "FORMULA E"),
-    "Motorsport.com IndyCar": ("https://www.motorsport.com/rss/indycar/news/", "INDYCAR"),
-    "Autosport F1":          ("https://www.autosport.com/rss/f1/news/", "F1"),
-    "RaceFans":              ("https://www.racefans.net/feed/", "F1"),
-    "The Race":              ("https://www.the-race.com/feed/", "F1"),
-    "Formula1.com":          ("https://www.formula1.com/content/fom-website/en/latest/all.xml", "F1"),
-    "Crash.net F1":          ("https://www.crash.net/rss/f1", "F1"),
-    "Crash.net MotoGP":      ("https://www.crash.net/rss/motogp", "MOTOGP"),
-    "Google News FIA":       ("https://news.google.com/rss/search?q=FIA+Formula+1+when:1d&hl=en-US&gl=US&ceid=US:en", "F1"),
-    "Google News FIM":       ("https://news.google.com/rss/search?q=FIM+MotoGP+when:1d&hl=en-US&gl=US&ceid=US:en", "MOTOGP"),
-    "Google News WRC":       ("https://news.google.com/rss/search?q=WRC+rally+when:1d&hl=en-US&gl=US&ceid=US:en", "WRC"),
+    # Formula 1
+    "Motorsport.com F1":      (MS.format("f1"), "F1"),
+    "Autosport F1":           (AS.format("f1"), "F1"),
+    "Formula1.com":           ("https://www.formula1.com/content/fom-website/en/latest/all.xml", "F1"),
+    "RaceFans":               ("https://www.racefans.net/feed/", "F1"),
+    "The Race":               ("https://www.the-race.com/feed/", "F1"),
+    "Crash.net F1":           ("https://www.crash.net/rss/f1", "F1"),
+    "Google News FIA":        (GN.format("FIA+Formula+1"), "F1"),
+    # Moto
+    "Motorsport.com MotoGP":  (MS.format("motogp"), "MOTOGP"),
+    "Autosport MotoGP":       (AS.format("motogp"), "MOTOGP"),
+    "Crash.net MotoGP":       ("https://www.crash.net/rss/motogp", "MOTOGP"),
+    "Google News FIM":        (GN.format("FIM+MotoGP"), "MOTOGP"),
+    "Motorsport.com Moto2":   (MS.format("moto2"), "MOTO2"),
+    "Motorsport.com WSBK":    (MS.format("wsbk"), "WSBK"),
+    "Crash.net WSBK":         ("https://www.crash.net/rss/wsbk", "WSBK"),
+    "Google News WSBK":       (GN.format("WorldSBK+superbike"), "WSBK"),
+    # Raliu / raid
+    "Motorsport.com WRC":     (MS.format("wrc"), "WRC"),
+    "Autosport WRC":          (AS.format("wrc"), "WRC"),
+    "Google News WRC":        (GN.format("WRC+rally"), "WRC"),
+    "Motorsport.com Dakar":   (MS.format("dakar"), "DAKAR"),
+    "Google News Dakar":      (GN.format("Dakar+Rally"), "DAKAR"),
+    # Anduranță / GT
+    "Motorsport.com WEC":     (MS.format("wec"), "WEC"),
+    "Autosport WEC":          (AS.format("wec"), "WEC"),
+    "Motorsport.com IMSA":    (MS.format("imsa"), "GT"),
+    "Motorsport.com GTWC":    (MS.format("gt-world-challenge-europe"), "GT"),
+    "Motorsport.com DTM":     (MS.format("dtm"), "DTM"),
+    "Google News DTM":        (GN.format("DTM+racing"), "DTM"),
+    # Monoposturi & America
+    "Motorsport.com FE":      (MS.format("formula-e"), "FORMULA E"),
+    "Motorsport.com IndyCar": (MS.format("indycar"), "INDYCAR"),
+    "Autosport IndyCar":      (AS.format("indycar"), "INDYCAR"),
+    "Motorsport.com F2":      (MS.format("fia-f2"), "F2"),
+    "Motorsport.com NASCAR":  (MS.format("nascar-cup"), "NASCAR"),
+    "Autosport NASCAR":       (AS.format("nascar"), "NASCAR"),
+    "Google News NASCAR":     (GN.format("NASCAR+Cup+Series"), "NASCAR"),
 }
 
 # Doar articole mai noi de atât sunt luate în calcul
@@ -121,6 +148,13 @@ SERIES_STYLE = {
     "WEC":       {"accent": (0, 200, 140),  "dark": (4, 18, 14),   "label": "WEC"},
     "FORMULA E": {"accent": (20, 120, 255), "dark": (4, 8, 24),    "label": "FORMULA E"},
     "INDYCAR":   {"accent": (255, 196, 0),  "dark": (20, 16, 4),   "label": "INDYCAR"},
+    "F2":        {"accent": (0, 170, 255),  "dark": (4, 12, 22),   "label": "FORMULA 2"},
+    "MOTO2":     {"accent": (255, 120, 40), "dark": (20, 10, 4),   "label": "MOTO2"},
+    "WSBK":      {"accent": (200, 0, 60),   "dark": (20, 4, 10),   "label": "WORLDSBK"},
+    "DAKAR":     {"accent": (230, 150, 40), "dark": (22, 14, 6),   "label": "DAKAR"},
+    "GT":        {"accent": (160, 90, 255), "dark": (12, 6, 22),   "label": "GT RACING"},
+    "DTM":       {"accent": (240, 200, 0),  "dark": (18, 16, 4),   "label": "DTM"},
+    "NASCAR":    {"accent": (255, 210, 0),  "dark": (18, 16, 6),   "label": "NASCAR"},
     "OTHER":     {"accent": (225, 6, 0),    "dark": (14, 14, 18),  "label": "MOTORSPORT"},
 }
 

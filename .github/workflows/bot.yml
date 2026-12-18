@@ -10,7 +10,7 @@ on:
       mode:
         description: "Ce să facă"
         type: choice
-        options: [run, dry-run, check]
+        options: [run, dry-run, check, sources]
         default: run
 
 permissions:
@@ -51,12 +51,16 @@ jobs:
         if: inputs.mode == 'check'
         run: python main.py check
 
+      - name: Verificare surse RSS
+        if: inputs.mode == 'sources'
+        run: python main.py sources
+
       - name: Generează și trimite
-        if: inputs.mode != 'check'
+        if: inputs.mode != 'check' && inputs.mode != 'sources'
         run: python main.py run ${{ inputs.mode == 'dry-run' && '--dry-run' || '' }}
 
       - name: Păstrează slide-urile generate (7 zile)
-        if: always() && inputs.mode != 'check'
+        if: always() && inputs.mode != 'check' && inputs.mode != 'sources'
         uses: actions/upload-artifact@v4
         with:
           name: postare-${{ github.run_id }}
@@ -65,7 +69,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Salvează istoricul
-        if: always() && inputs.mode != 'check'
+        if: always() && inputs.mode != 'check' && inputs.mode != 'sources'
         run: |
           git config user.name "motorsport-bot"
           git config user.email "bot@users.noreply.github.com"

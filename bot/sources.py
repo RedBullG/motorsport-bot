@@ -105,6 +105,28 @@ def fetch_all():
     return [a for lst in results for a in lst if a.title]
 
 
+def check_feeds():
+    """Diagnostic: pentru fiecare sursă -> (nume, status, total articole, articole recente, cel mai nou titlu)."""
+    def one(item):
+        name, (url, _series) = item
+        try:
+            r = requests.get(url, headers=UA, timeout=15)
+            if r.status_code != 200:
+                return name, f"HTTP {r.status_code}", 0, 0, ""
+            feed = feedparser.parse(r.content)
+            now, recent = time.time(), 0
+            for e in feed.entries:
+                ts = e.get("published_parsed") or e.get("updated_parsed")
+                if ts and now - calendar.timegm(ts) < 24 * 3600:
+                    recent += 1
+            title = clean_text(feed.entries[0].get("title", ""))[:60] if feed.entries else ""
+            return name, "OK" if feed.entries else "GOL", len(feed.entries), recent, title
+        except Exception as e:
+            return name, f"EROARE {type(e).__name__}", 0, 0, ""
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        return list(ex.map(one, config.FEEDS.items()))
+
+
 def cluster(articles, threshold=0.34):
     """Grupează articolele care vorbesc despre același subiect (similaritate de titlu)."""
     stories = []

@@ -238,6 +238,12 @@ def write_report(conn):
     (config.REPORTS_DIR / "latest.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def cmd_sources(_):
+    print(f"{'SURSĂ':26s} {'STATUS':12s} {'TOTAL':>5s} {'24H':>4s}  ULTIMUL TITLU")
+    for name, status, total, recent, title in sources.check_feeds():
+        print(f"{name:26s} {status:12s} {total:5d} {recent:4d}  {title}")
+
+
 def cmd_refresh(_):
     from bot import instagram
     token, exp = instagram.refresh_token()
@@ -257,6 +263,7 @@ if __name__ == "__main__":
     r = sub.add_parser("run"); r.add_argument("--dry-run", action="store_true"); r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("insights").set_defaults(f=cmd_insights)
+    sub.add_parser("sources").set_defaults(f=cmd_sources)
     sub.add_parser("refresh-token").set_defaults(f=cmd_refresh)
     i = sub.add_parser("import-legacy"); i.add_argument("path"); i.set_defaults(f=cmd_import)
     a = ap.parse_args()
