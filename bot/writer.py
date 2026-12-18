@@ -30,7 +30,7 @@ def _anthropic(model, system, user, schema, name, max_tokens):
     raise RuntimeError("Claude nu a întors JSON")
 
 
-def _gemini(model, system, user, schema, max_tokens):
+def _gemini(model, system, user, schema, max_tokens, think=True):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     prompt = (user + "\n\nRespond ONLY with a JSON object that follows this JSON Schema exactly "
               "(all required fields present):\n" + json.dumps(schema))
@@ -40,7 +40,12 @@ def _gemini(model, system, user, schema, max_tokens):
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0.7,
                              "maxOutputTokens": max_tokens},
     }
-    r = requests.post(url, headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=90)
+    if think:
+        # Gândire redusă = răspuns mult mai rapid; dacă modelul nu acceptă opțiunea, reîncearcă fără
+        body["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "low"}
+    r = requests.post(url, headers={"x-goog-api-key": config.GEMINI_API_KEY}, json=body, timeout=120)
+    if r.status_code == 400 and think and "think" in r.text.lower():
+        return _gemini(model, system, user, schema, max_tokens, think=False)
     if r.status_code != 200:
         raise RuntimeError(f"Gemini {model} HTTP {r.status_code}: {r.text[:300]}")
     parts = r.json()["candidates"][0]["content"]["parts"]
@@ -62,9 +67,9 @@ def structured(system, user, schema, name, heavy=True, max_tokens=4000):
                     return _gemini(model, system, user, schema, max_tokens)
                 except Exception as e:
                     last = e
-                    print(f"  [AI] {e}")
-                    if "HTTP 404" in str(e) or "HTTP 400" in str(e):
-                        break          # model inexistent: trece la următorul
+                    print(f"  [AI] {model}: {e}", flush=True)
+                    if any(k in str(e) for k in ("HTTP 404", "HTTP 400", "timed out")):
+                        break          # model inexistent sau lent: trece la următorul
                     time.sleep(15 if "429" in str(e) else 2)
         raise RuntimeError(f"Gemini indisponibil: {last}")
     raise RuntimeError("Fără AI configurat")
