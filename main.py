@@ -22,14 +22,18 @@ def log(msg):
     print(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def make_videos(content, story, bg, accent, folder, seed, variants):
+def make_videos(content, story, bg, accent, folder, seed, variants, conn=None):
     """Generează videoclipul (sau variantele) și întoarce [(cale, info, etichetă)]."""
-    from bot import video
+    from bot import music, video
+    last = storage.kv_get(conn, "last_music_style") if conn else None
+    style = music.style_for(content, last, seed)
+    if conn:
+        storage.kv_set(conn, "last_music_style", style)
     out = []
     for label, voice in variants:
         p = folder / f"short_{'voce' if voice else 'muzica'}.mp4"
         try:
-            info = video.make_video(content, bg, accent, p, with_voice=voice, seed=seed)
+            info = video.make_video(content, bg, accent, p, with_voice=voice, seed=seed, music_style=style)
             log(f"Video {label}: {info}")
             out.append((p, info, label))
         except Exception as e:
@@ -106,7 +110,7 @@ def make_post(conn, dry_run, video_sample=False):
     if fmt in ("video", "both"):
         variants = ([("A – cu voce", True), ("B – doar muzică", False)] if video_sample
                     else [("", config.VIDEO_VOICE)])
-        videos = make_videos(content, story, bg, accent, folder, seed, variants)
+        videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
         if fmt == "video" and not videos:
             raise RuntimeError("Videoclipul nu a putut fi generat")
 

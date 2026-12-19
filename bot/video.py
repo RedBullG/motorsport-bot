@@ -224,7 +224,7 @@ def ease(x):
     return 1 - (1 - x) ** 3
 
 
-def make_video(content, bg, accent, out_path, with_voice=True, seed=0):
+def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_style=None):
     style = config.SERIES_STYLE.get(content["series"], config.SERIES_STYLE["OTHER"])
     scenes = build_scenes(content)
     tmp = Path(tempfile.mkdtemp())
@@ -253,7 +253,7 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0):
 
     # 2) Audio
     wav = tmp / "mix.wav"
-    audio.mix_track(total, clips, wav, seed=seed)
+    audio.mix_track(total, clips, wav, seed=seed, style=music_style)
 
     # 3) Straturi
     kb = KenBurns(bg, total, seed)
@@ -265,7 +265,7 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0):
     # 4) Cadre -> ffmpeg
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{VW}x{VH}",
            "-r", str(FPS), "-i", "-", "-i", str(wav), "-c:v", "libx264", "-preset", "veryfast",
-           "-crf", "21", "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
+           "-crf", "21", "-pix_fmt", "yuv420p", "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
            "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-shortest",
            "-movflags", "+faststart", str(out_path)]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
@@ -311,7 +311,7 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0):
     proc.wait()
     if proc.returncode != 0:
         raise RuntimeError("ffmpeg a eșuat")
-    return {"duration": round(total, 1), "voice": used_voice, "scenes": len(scenes)}
+    return {"duration": round(total, 1), "voice": used_voice, "scenes": len(scenes), "music": music_style}
 
 
 def _dedupe(tags):

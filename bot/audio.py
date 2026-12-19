@@ -151,7 +151,7 @@ def generated_music(duration, seed=None):
     return mix * 0.8
 
 
-def music_track(duration, seed=None):
+def music_track(duration, seed=None, style=None):
     files = [p for p in (config.ROOT / "muzica").glob("*") if p.suffix.lower() in (".mp3", ".wav", ".ogg", ".m4a")]
     if files:
         try:
@@ -161,13 +161,14 @@ def music_track(duration, seed=None):
             return m[: int(duration * SR)] / max(1e-6, np.abs(m).max())
         except Exception as e:
             print(f"  [muzică] {e}")
-    return generated_music(duration, seed)
+    from . import music
+    return music.generate(style or "drive", duration, seed)
 
 
-def mix_track(duration, voice_clips, out_wav, seed=None):
+def mix_track(duration, voice_clips, out_wav, seed=None, style=None):
     """voice_clips = [(start_secunde, cale_wav)]. Muzica scade automat sub voce."""
     n = int(duration * SR)
-    music = music_track(duration, seed)
+    music = music_track(duration, seed, style)
     music = np.pad(music, (0, max(0, n - len(music))))[:n]
     voice = np.zeros(n, np.float32)
     for start, path in voice_clips:
