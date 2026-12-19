@@ -97,6 +97,13 @@ MIN_HOURS_BETWEEN_POSTS = float(env("MIN_HOURS_BETWEEN_POSTS", 2.5))
 ACTIVE_HOURS = (int(env("ACTIVE_FROM", 8)), int(env("ACTIVE_TO", 22)))   # 08:00 – 22:00
 TIMEZONE = env("BOT_TIMEZONE", "Europe/Bucharest")
 
+# --- Breaking news (peste postările normale) ---
+BREAKING_ENABLED = env("BREAKING_ENABLED", "1") == "1"
+BREAKING_MAX_PER_DAY = int(env("BREAKING_MAX_PER_DAY", 5))
+BREAKING_HOURS = (int(env("BREAKING_FROM", 7)), int(env("BREAKING_TO", 24)))   # 07:00 – 24:00
+BREAKING_MAX_AGE_MIN = int(env("BREAKING_MAX_AGE_MIN", 75))     # cât de proaspătă trebuie să fie știrea
+BREAKING_GAP_MIN = int(env("BREAKING_GAP_MIN", 45))            # pauză minimă după un breaking
+
 # --- AI pentru text ---
 # Gemini are nivel gratuit (cheie din aistudio.google.com). Claude e opțional, plătit.
 GEMINI_API_KEY = env("GEMINI_API_KEY")

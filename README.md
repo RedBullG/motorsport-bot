@@ -72,6 +72,11 @@ Gata. De acum vine singur, de până la 5 ori pe zi. Dacă apare o eroare, prime
 3. În Instagram: **+ → Postare → selectează mai multe** și alege pozele **în ordine**. Lipește descrierea, apoi **Distribuie**.
 4. Înapoi în Telegram, apasă **✅ Am postat**. Dacă nu ți-a plăcut, apasă **👎 Nu e bun**. Botul învață din asta ce subiecte să aleagă.
 
+## Breaking news 🚨
+Botul verifică știrile **la fiecare 10 minute**. Dacă o știre importantă apare brusc în mai multe surse (sau are un semnal clar în titlu: confirmed, signs, leaves, sacked, retires, penalty, crash...) și AI-ul confirmă că e breaking, face **imediat un videoclip** și ți-l trimite pe Telegram cu „🚨 BREAKING – POSTEAZĂ ACUM!”.
+- Breaking-urile vin **peste** cele 5 postări normale, maximum 5 pe zi (`BREAKING_MAX_PER_DAY`), între 07:00 și 24:00.
+- După un breaking, postarea normală așteaptă cel puțin 45 de minute.
+
 ## Videoclipul (Shorts / Reels / TikTok)
 - Pe YouTube: în aplicație apeși **+ → Încarcă un videoclip**, alegi clipul salvat din Telegram și lipești titlul și descrierea. Fiecare e un mesaj separat: ții apăsat pe mesaj → **Copiază**.
 - **Muzica:** implicit e un beat original, compus de bot la fiecare video. Dacă vrei piese proprii, pune fișiere `.mp3` în folderul `muzica/` din repo, dar **doar piese fără drepturi de autor** (de exemplu din YouTube Audio Library, cu licență care permite folosirea).

@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS insights (
     PRIMARY KEY (post_id, fetched)
 );
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS checked (link TEXT PRIMARY KEY, ts INTEGER);
 """
 
 
@@ -47,6 +48,8 @@ def connect():
         conn.execute("ALTER TABLE posts ADD COLUMN bg_id TEXT")
     if "format" not in cols:
         conn.execute("ALTER TABLE posts ADD COLUMN format TEXT")
+    if "kind" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN kind TEXT DEFAULT 'regular'")
     return conn
 
 
@@ -88,19 +91,36 @@ def day_start(tz=None):
 SENT = "('published','sent','posted','rejected')"
 
 
-def posts_today(conn):
-    return conn.execute(f"SELECT COUNT(*) FROM posts WHERE created>=? AND status IN {SENT}",
+REGULAR = "COALESCE(kind,'regular')='regular'"
+
+
+def posts_today(conn, kind="regular"):
+    cond = REGULAR if kind == "regular" else "kind='breaking'"
+    return conn.execute(f"SELECT COUNT(*) FROM posts WHERE created>=? AND status IN {SENT} AND {cond}",
                         (day_start(),)).fetchone()[0]
 
 
 def format_counts_today(conn):
     rows = conn.execute(f"SELECT COALESCE(format,'carousel') f, COUNT(*) n FROM posts "
-                        f"WHERE created>=? AND status IN {SENT} GROUP BY f", (day_start(),)).fetchall()
+                        f"WHERE created>=? AND status IN {SENT} AND {REGULAR} GROUP BY f",
+                        (day_start(),)).fetchall()
     return {r["f"]: r["n"] for r in rows}
 
 
-def last_post_time(conn):
-    r = conn.execute("SELECT MAX(created) FROM posts WHERE status IN ('published','sent','posted','rejected')").fetchone()
+def was_checked(conn, link, hours=24):
+    r = conn.execute("SELECT ts FROM checked WHERE link=?", (link,)).fetchone()
+    return bool(r) and r[0] > time.time() - hours * 3600
+
+
+def mark_checked(conn, link):
+    conn.execute("INSERT OR REPLACE INTO checked(link, ts) VALUES (?,?)", (link, int(time.time())))
+    conn.execute("DELETE FROM checked WHERE ts < ?", (int(time.time()) - 3 * 86400,))
+    conn.commit()
+
+
+def last_post_time(conn, kind=None):
+    cond = "" if kind is None else (f" AND {REGULAR}" if kind == "regular" else " AND kind='breaking'")
+    r = conn.execute(f"SELECT MAX(created) FROM posts WHERE status IN {SENT}{cond}").fetchone()
     return r[0] or 0
 
 

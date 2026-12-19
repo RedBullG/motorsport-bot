@@ -57,14 +57,21 @@ def choose_format(conn, hint):
     return "video" if v_left >= c_left else "carousel"
 
 
-def make_post(conn, dry_run, video_sample=False):
+def load_stories(conn):
     log("Colectez știrile...")
     articles = [a for a in sources.fetch_all() if not storage.is_seen(conn, a.link)]
-    if not articles:
+    stories = sources.cluster(articles)[:40] if articles else []
+    log(f"{len(articles)} articole noi, {len(stories)} subiecte distincte.")
+    return stories
+
+
+def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=None):
+    if breaking_story is not None:
+        return produce_post(conn, breaking_story, dry_run, breaking=True)
+    stories = stories if stories is not None else load_stories(conn)
+    if not stories:
         log("Nicio știre nouă.")
         return None
-    stories = sources.cluster(articles)[:30]
-    log(f"{len(articles)} articole noi, {len(stories)} subiecte distincte.")
 
     feedback = {"instagram_stats": storage.performance_summary(conn),
                 "editor_choices": storage.feedback_summary(conn)}
@@ -73,13 +80,18 @@ def make_post(conn, dry_run, video_sample=False):
     if choice < 0 or choice >= len(stories):
         return None
     story = stories[choice]
+    return produce_post(conn, story, dry_run, video_sample=video_sample)
 
+
+def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     full = {}
     for a in story.articles[:3]:
         txt = sources.fetch_article_text(a.link)
         if txt:
             full[a.link] = txt
     content = writer.write_post(story, full)
+    if breaking:
+        content["tag"] = "BREAKING"
     log(f"Titlu: {content['headline']}")
 
     accent = render.accent_for(content)
@@ -88,7 +100,12 @@ def make_post(conn, dry_run, video_sample=False):
     bg, bg_type, credit, bg_id = backgrounds.pick_background(content["series"], accent, content, seed, used)
     content["photo_credit"] = credit
 
-    fmt = "both" if video_sample else choose_format(conn, content.get("format_hint"))
+    if video_sample:
+        fmt = "both"
+    elif breaking:
+        fmt = "video" if config.PUBLISHER == "telegram" else "carousel"
+    else:
+        fmt = choose_format(conn, content.get("format_hint"))
     log(f"Format: {fmt} (sugestie AI: {content.get('format_hint')})")
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -132,7 +149,7 @@ def make_post(conn, dry_run, video_sample=False):
     post_id = storage.add_post(conn, series=content["series"], headline=content["headline"],
                                topic_key=story.main.title, links=[a.link for a in story.articles],
                                bg_type=bg_type, n_slides=len(files), status="generated",
-                               bg_id=bg_id, format=fmt)
+                               bg_id=bg_id, format=fmt, kind="breaking" if breaking else "regular")
     # Știrile din grupul ales (și duplicatele lor) nu mai sunt luate în calcul
     storage.mark_seen(conn, story.articles)
 
@@ -148,7 +165,7 @@ def make_post(conn, dry_run, video_sample=False):
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
                 telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
-                                         content["headline"], story.main.link)
+                                         content["headline"], story.main.link, breaking=breaking)
             else:
                 telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
             storage.update_post(conn, post_id, status="sent")
@@ -197,39 +214,70 @@ def process_feedback(conn):
         log(f"Feedback Telegram indisponibil: {e}")
 
 
-def should_post_now(conn):
-    """Decide dacă rularea programată de acum trebuie să posteze."""
+def _hour():
     from zoneinfo import ZoneInfo
-    hour = datetime.now(ZoneInfo(config.TIMEZONE)).hour
+    return datetime.now(ZoneInfo(config.TIMEZONE)).hour
+
+
+def should_post_now(conn):
+    """Decide dacă rularea programată de acum trebuie să facă o postare normală."""
+    hour = _hour()
     if not (config.ACTIVE_HOURS[0] <= hour < config.ACTIVE_HOURS[1]):
         return False, f"în afara intervalului {config.ACTIVE_HOURS[0]}:00–{config.ACTIVE_HOURS[1]}:00"
     done = storage.posts_today(conn)
     if done >= config.MAX_POSTS_PER_DAY:
         return False, f"limita zilnică atinsă ({done}/{config.MAX_POSTS_PER_DAY})"
-    since = (time.time() - storage.last_post_time(conn)) / 3600
+    since = (time.time() - storage.last_post_time(conn, "regular")) / 3600
     if since < config.MIN_HOURS_BETWEEN_POSTS:
         return False, f"ultima postare acum {since:.1f}h (minim {config.MIN_HOURS_BETWEEN_POSTS}h)"
+    since_b = (time.time() - storage.last_post_time(conn, "breaking")) / 60
+    if since_b < config.BREAKING_GAP_MIN:
+        return False, f"breaking postat acum {since_b:.0f} min"
     return True, "ok"
+
+
+def breaking_allowed(conn):
+    if not config.BREAKING_ENABLED or config.PUBLISHER != "telegram":
+        return False
+    h = _hour()
+    if not (config.BREAKING_HOURS[0] <= h < config.BREAKING_HOURS[1]):
+        return False
+    return storage.posts_today(conn, "breaking") < config.BREAKING_MAX_PER_DAY
+
+
+def run_post(conn, args, **kw):
+    try:
+        return make_post(conn, args.dry_run, video_sample=args.video_sample, **kw)
+    except Exception as e:
+        if config.PUBLISHER == "telegram" and not args.dry_run:
+            from bot import telegram
+            telegram.notify(f"⚠️ Botul a dat eroare: {e}")
+        raise
 
 
 def cmd_run(args):
     conn = storage.connect()
     if not args.dry_run:
         process_feedback(conn)
-    if not args.dry_run and not args.force and not args.video_sample:
-        ok, why = should_post_now(conn)
-        if not ok:
-            log(f"Nu postez acum: {why}.")
+    if args.dry_run or args.force or args.video_sample:
+        run_post(conn, args)
+        return
+    stories = None
+    # 1) Radar breaking news (la fiecare rulare)
+    if breaking_allowed(conn):
+        from bot import breaking
+        stories = load_stories(conn)
+        story, why = breaking.detect(conn, stories)
+        log(f"Breaking: {why if story is None else 'DA – ' + story.main.title + ' (' + why[:100] + ')'}")
+        if story is not None:
+            run_post(conn, args, breaking_story=story)
             return
-    for _ in range(config.POSTS_PER_RUN):
-        try:
-            if make_post(conn, args.dry_run, video_sample=args.video_sample) is None:
-                break
-        except Exception as e:
-            if config.PUBLISHER == "telegram" and not args.dry_run:
-                from bot import telegram
-                telegram.notify(f"⚠️ Botul a dat eroare: {e}")
-            raise
+    # 2) Postarea normală, dacă e momentul
+    ok, why = should_post_now(conn)
+    if not ok:
+        log(f"Nu postez acum: {why}.")
+        return
+    run_post(conn, args, stories=stories)
 
 
 def cmd_check(_):
