@@ -297,7 +297,10 @@ def cmd_check(_):
             ids = telegram.find_chat_ids()
             if ids:
                 for cid, name in ids.items():
-                    print(f"  Chat găsit: TELEGRAM_CHAT_ID = {cid}   ({name})")
+                    if config.TELEGRAM_CHAT_ID and str(cid) == str(config.TELEGRAM_CHAT_ID):
+                        print(f"  Chat găsit: {'*' * (len(str(cid)) - 3)}{str(cid)[-3:]} (deja configurat)")
+                    else:   # repo public: logurile sunt vizibile, deci arătăm ID-ul doar la prima configurare
+                        print(f"  Chat găsit: TELEGRAM_CHAT_ID = {cid}")
             else:
                 print("  Niciun mesaj primit de bot. Trimite-i un mesaj pe Telegram și rulează din nou.")
             if config.TELEGRAM_CHAT_ID:
