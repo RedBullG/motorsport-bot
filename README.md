@@ -78,13 +78,15 @@ Botul verifică știrile **la fiecare 10 minute**. Dacă o știre importantă ap
 - După un breaking, postarea normală așteaptă cel puțin 45 de minute.
 
 ## Videoclipul (Shorts / Reels / TikTok)
+- **Formatul** (`VIDEO_STYLE = "v2"`, ~25–30 s): primul ecran are o etichetă scurtă, titlul complet și o linie de context, apoi urmează 3 idei explicate complet (ce s-a întâmplat, detaliul cheie, de ce contează), iar la final revine primul ecran cu „Follow @motorsport_news_intl”, ca videoclipul să se lege în buclă. Toată știrea trebuie să se înțeleagă din video, fără descriere. Formatul vechi se poate repune cu `VIDEO_STYLE = "v1"`.
+- Titlul YouTube e scris separat, în stil de hook, iar descrierea are doar 3 hashtag-uri.
 - Pe YouTube: în aplicație apeși **+ → Încarcă un videoclip**, alegi clipul salvat din Telegram și lipești titlul și descrierea. Fiecare e un mesaj separat: ții apăsat pe mesaj → **Copiază**.
 - **Muzica:** implicit e un beat original, compus de bot la fiecare video. Dacă vrei piese proprii, pune fișiere `.mp3` în folderul `muzica/` din repo, dar **doar piese fără drepturi de autor** (de exemplu din YouTube Audio Library, cu licență care permite folosirea).
 - Câte videoclipuri și câte carusele pe zi: `DAILY_VIDEOS` (implicit 3) și `DAILY_CAROUSELS` (implicit 2) în `bot/config.py`.
 
 ## Costuri
 **0 lei.**
-- **GitHub Actions**: un repo privat are 2.000 de minute pe lună gratuite, iar botul folosește ~1.000 (inclusiv videoclipurile).
+- **GitHub Actions**: repo-ul e public, deci minutele sunt gratuite și nelimitate (verificarea la 10 minute pentru breaking news ar depăși limita de 2.000 de minute a unui repo privat).
 - **Gemini**: nivelul gratuit e mai mult decât suficient pentru 10 apeluri pe zi.
 - **Telegram și Wikimedia Commons**: gratuite.
 
