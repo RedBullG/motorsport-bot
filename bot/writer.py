@@ -156,6 +156,15 @@ WRITE_SCHEMA = {
                                         "characters each, each understandable on its own with names, numbers "
                                         "and context: 1) what happened and who, 2) the key detail or quote, "
                                         "3) why it matters / what happens next."},
+        "facts": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"},
+                  "description": "3 ultra-short key facts for a strip like '3 ROUNDS · 6 WEEKS · POINTS CARRY OVER', "
+                                 "each max 22 characters, concrete (numbers, names, dates)."},
+        "place": {"type": "string",
+                  "description": "Where the story happens, 1-3 words (city, circuit or country), e.g. 'MARANELLO', "
+                                 "'ABU DHABI', 'SILVERSTONE'. Empty string if unknown."},
+        "circuit": {"type": "string",
+                    "description": "If the story is about a specific race track or race weekend, the track's city/"
+                                   "location name (e.g. 'Monza', 'Spa', 'Silverstone', 'Suzuka'), else empty."},
         "yt_title": {"type": "string",
                      "description": "YouTube Shorts title, max 60 characters, curiosity-driven but factual, "
                                     "names the driver/team, no hashtags, no ALL CAPS."},
@@ -190,7 +199,7 @@ WRITE_SCHEMA = {
                                        "transfers, quotes); 'carousel' for detail-heavy stories worth reading "
                                        "slowly (analysis, technical, regulations)."},
     },
-    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "video_points", "yt_title", "slides", "stat",
+    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "video_points", "facts", "place", "circuit", "yt_title", "slides", "stat",
                  "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
@@ -237,6 +246,9 @@ def _normalize(data, story):
     pts = [str(x).strip() for x in (data.get("video_points") or []) if str(x).strip()]
     data["video_points"] = [x if len(x) <= 150 else x[:147].rsplit(" ", 1)[0] + "…" for x in pts][:3]
     data["yt_title"] = str(data.get("yt_title") or "").strip()
+    data["facts"] = [str(x).strip() for x in (data.get("facts") or []) if str(x).strip()][:3]
+    data["place"] = str(data.get("place") or "").strip()
+    data["circuit"] = str(data.get("circuit") or "").strip()
     if not isinstance(data["stat"], dict):
         data["stat"] = {"value": "", "label": ""}
     data.setdefault("question", "What do you think?")

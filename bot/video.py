@@ -108,7 +108,7 @@ def chrome_layer(content, accent, series_label):
     return np.dstack([np.asarray(img), np.asarray(mask)])
 
 
-def scene_layer(s, content, accent):
+def scene_layer(s, content, accent, fx=(), stat_value=None):
     """Textul unei scene, pe fundal transparent (RGBA numpy)."""
     rgb = Image.new("RGB", (VW, VH), (0, 0, 0))
     mask = Image.new("L", (VW, VH), 0)
@@ -155,11 +155,23 @@ def scene_layer(s, content, accent):
         f, lines, lh = fit_text(dr, content["headline"].upper(), "display", TEXT_W, 620, 150, 88, 1.02, 5)
         top, vh = vmetrics(f, len(lines), lh)
         dek = content.get("dek", "")
-        sf, sl, slh = fit_text(dr, dek, "body_med", TEXT_W, 190, 46, 36, 1.28, 3)
+        use_facts = "facts" in fx and len(content.get("facts") or []) >= 2
+        if use_facts:
+            dek = "  ·  ".join(x.upper() for x in content["facts"][:3])
+            sf, sl, slh = fit_text(dr, dek, "cond", TEXT_W, 150, 54, 34, 1.2, 2)
+        else:
+            sf, sl, slh = fit_text(dr, dek, "body_med", TEXT_W, 190, 46, 36, 1.28, 3)
         sub_h = len(sl) * slh if dek else 0
         kick_h = 104 if s.get("hook") else 0
         y = 1120 - (kick_h + vh + (sub_h + 50 if dek else 0)) // 2
-        if s.get("hook"):
+        if "dateplace" in fx:
+            import datetime as _dt
+            from zoneinfo import ZoneInfo
+            d = _dt.datetime.now(ZoneInfo(config.TIMEZONE))
+            dp = d.strftime("%d %b %Y").upper()
+            if content.get("place"):
+                dp += "  ·  " + content["place"].upper()
+            text((MX, y - 70), dp, font("cond", 44), accent)
             label(MX, y, s["hook"].upper(), font("cond", 50), accent, h=72, pad=26)
         else:
             block(MX, y + 30, 130, 16, accent)
@@ -176,7 +188,7 @@ def scene_layer(s, content, accent):
         if dek:
             stop, _ = vmetrics(sf, len(sl), slh)
             for i, line in enumerate(sl):
-                text((MX, y + vh + 50 - stop + i * slh), line, sf, (232, 232, 236))
+                text((MX, y + vh + 50 - stop + i * slh), line, sf, accent if use_facts else (232, 232, 236))
 
     elif s["kind"] == "point":
         text((MX - 6, 500), f"{s['n']:02d}", font("display", 150), accent)
@@ -207,6 +219,8 @@ def scene_layer(s, content, accent):
     elif s["kind"] == "stat":
         f, lines, lh = fit_text(dr, s["value"], "display", TEXT_W, 520, 420, 140, 1.0, 2)
         top, vh = vmetrics(f, len(lines), lh)
+        if stat_value is not None:          # cifra care numără: același font, alt text
+            lines = [stat_value]
         y = 760
         for i, line in enumerate(lines):
             text((MX, y - top + i * lh), line, f, accent)
@@ -231,6 +245,62 @@ def scene_layer(s, content, accent):
     return np.dstack([np.asarray(rgb), np.asarray(mask)])
 
 
+def count_values(value, steps=16):
+    """„P6” -> [P0..P6], „442 pts” -> [0 pts .. 442 pts]; None dacă nu e o cifră simplă."""
+    import re
+    m = re.match(r"^(\D{0,3}?)(\d+(?:[.,]\d+)?)(.*)$", value.strip())
+    if not m:
+        return None
+    pre, num, post = m.groups()
+    dec = len(num.split(".")[-1].split(",")[-1]) if ("." in num or "," in num) else 0
+    sep = "," if "," in num else "."
+    v = float(num.replace(",", "."))
+    out = []
+    for k in range(steps + 1):
+        x = v * ease(k / steps)
+        s = f"{x:.{dec}f}".replace(".", sep) if dec else str(int(round(x)))
+        out.append(pre + s + post)
+    return out
+
+
+_CIRCUITS = None
+
+
+def find_circuit(content):
+    """Traseul (listă de puncte lon/lat) pentru circuitul din știre, din data/circuits.geojson (MIT)."""
+    import json
+    global _CIRCUITS
+    if _CIRCUITS is None:
+        try:
+            _CIRCUITS = json.load(open(config.ROOT / "data" / "circuits.geojson"))["features"]
+        except Exception:
+            _CIRCUITS = []
+    keys = [k for k in (content.get("circuit"), content.get("place")) if k]
+    blob = " ".join([content.get("headline", "")] + list(content.get("video_points") or [])).lower()
+    for f in _CIRCUITS:
+        pr = f["properties"]
+        names = [str(pr.get("Name", "")), str(pr.get("Location", ""))]
+        if any(k.lower() in n.lower() or n.lower() in k.lower() for k in keys for n in names if n) or \
+                any(len(n) > 4 and n.lower() in blob for n in names):
+            return pr.get("Name"), f["geometry"]["coordinates"]
+    return None, None
+
+
+def trace_path(coords, box):
+    """Proiectează și încadrează traseul în box=(x0,y0,x1,y1); 720 de puncte egal distanțate."""
+    pts = np.array(coords, dtype=np.float64)
+    lat0 = np.radians(pts[:, 1].mean())
+    xy = np.c_[pts[:, 0] * np.cos(lat0), -pts[:, 1]]
+    xy -= xy.min(0)
+    x0, y0, x1, y1 = box
+    sc = min((x1 - x0) / max(xy[:, 0].max(), 1e-9), (y1 - y0) / max(xy[:, 1].max(), 1e-9))
+    xy = xy * sc
+    xy += [x0 + ((x1 - x0) - xy[:, 0].max()) / 2, y0 + ((y1 - y0) - xy[:, 1].max()) / 2]
+    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+    t = np.linspace(0, seg[-1], 720, endpoint=False)
+    return np.c_[np.interp(t, seg, xy[:, 0]), np.interp(t, seg, xy[:, 1])]
+
+
 def follow_layer(accent):
     rgb = Image.new("RGB", (VW, VH), (0, 0, 0))
     mask = Image.new("L", (VW, VH), 0)
@@ -238,7 +308,7 @@ def follow_layer(accent):
     f = font("cond", 50)
     t = f"FOLLOW  @{config.INSTAGRAM_USER.upper()}"
     w, h = text_w(dr, t, f) + 60, 86
-    x, y = MX, 520
+    x, y = MX, 400
     o = h * render.SKEW
     pts = [(x + o, y), (x + w + o, y), (x + w, y + h), (x, y + h)]
     dr.polygon(pts, fill=accent)
@@ -291,8 +361,9 @@ def vgrad(stops):
 
 
 # ================================================================ asamblare
-def _blend(frame, layer, a, dy=0):
-    """Suprapune un strat RGBA (numpy) cu opacitatea a și deplasarea verticală dy."""
+def _blend(frame, layer, a, dy=0, reveal=None):
+    """Suprapune un strat RGBA (numpy) cu opacitatea a și deplasarea verticală dy.
+    reveal=(y_start, y_line): rândurile apar de sus în jos până la y_line (margine moale de 140 px)."""
     if a <= 0:
         return
     alpha = layer[:, :, 3]
@@ -305,6 +376,9 @@ def _blend(frame, layer, a, dy=0):
         return
     src = layer[t0 - dy:t1 - dy]
     A = (src[:, :, 3:4].astype(np.float32) / 255.0) * a
+    if reveal is not None:
+        rows = np.arange(t0, t1, dtype=np.float32)
+        A *= np.clip((reveal[1] - rows) / 140.0, 0, 1)[:, None, None]
     rgb = src[:, :, 2::-1].astype(np.float32)   # RGB -> BGR
     reg = frame[t0:t1].astype(np.float32)
     frame[t0:t1] = (reg * (1 - A) + rgb * A).astype(np.uint8)
@@ -315,7 +389,7 @@ def ease(x):
     return 1 - (1 - x) ** 3
 
 
-def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_style=None, fmt=None):
+def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_style=None, fmt=None, fx=None):
     style = config.SERIES_STYLE.get(content["series"], config.SERIES_STYLE["OTHER"])
     v2 = (fmt or config.VIDEO_STYLE) == "v2"
     if v2:
@@ -356,7 +430,28 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
     # 3) Straturi
     kb = KenBurns(bg, total, seed, loop=v2)
     chrome = chrome_layer(content, accent, style["label"])
-    layers = [scene_layer(s, content, accent) for s in scenes]
+    fx = tuple(config.VIDEO_FX if fx is None else fx) if v2 else ()
+    layers = [scene_layer(s, content, accent, fx) for s in scenes]
+    count_layers = {}
+    if "count" in fx:
+        for i, s in enumerate(scenes):
+            vals = count_values(s["value"]) if s["kind"] == "stat" else None
+            if vals:
+                count_layers[i] = [scene_layer(s, content, accent, fx, stat_value=v) for v in vals]
+    bounds = []
+    for L in layers:
+        ys = np.where(L[:, :, 3].max(axis=1) > 0)[0]
+        bounds.append((ys[0], ys[-1]) if len(ys) else (0, VH))
+    trace = None
+    if "trace" in fx:
+        cname, coords = find_circuit(content)
+        if coords:
+            trace = trace_path(coords, (380, 300, VW - MX, 690))
+            trace_base = np.zeros((VH, VW, 4), np.uint8)
+            tp = trace.astype(np.int32).reshape(-1, 1, 2)
+            cv2.polylines(trace_base, [tp], True, (255, 255, 255, 150), 6, cv2.LINE_AA)
+            laps = max(1, round(total / 9.0))     # număr întreg de ture: bucla rămâne curată
+            trace_name = cname
     follow = follow_layer(accent) if v2 else None
     SHARP = ("cover", "hook", "end")
     g_cover = vgrad([(0, 0.55), (0.2, 1.0), (0.45, 0.95), (0.7, 0.35), (1, 0.12)])
@@ -398,7 +493,25 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
         if v2 and idx == 0:
             a_in = 1.0                       # textul e deja pe ecran în primul cadru
         a_out = min(1.0, (s["dur"] - local) / 0.2) if idx < len(scenes) - 1 else 1.0
-        _blend(frame, layers[idx], max(0.0, min(a_in, a_out)), dy=int((40 if v2 else 60) * (1 - a_in)))
+        if trace is not None and s["kind"] in ("point", "stat"):
+            ta = min(1.0, local / 0.3, (s["dur"] - local) / 0.2)
+            _blend(frame, trace_base, max(0.0, ta))
+            k = int((tt / total) * laps * len(trace)) % len(trace)
+            tail = np.array([trace[(k - j) % len(trace)] for j in range(0, 90, 2)], np.int32)
+            for j in range(len(tail) - 1):
+                w = max(1, int(10 * (1 - j / len(tail))))
+                cv2.line(frame, tuple(tail[j]), tuple(tail[j + 1]), acc_bgr, w, cv2.LINE_AA)
+            cv2.circle(frame, tuple(tail[0]), 11, (255, 255, 255), -1, cv2.LINE_AA)
+        lay = layers[idx]
+        if idx in count_layers:
+            cl = count_layers[idx]
+            lay = cl[min(len(cl) - 1, int(local / 0.9 * (len(cl) - 1)))]
+        reveal = None
+        if "build" in fx and s["kind"] in ("point", "stat"):
+            y0, y1 = bounds[idx]
+            reveal = (y0, y0 + (y1 - y0 + 160) * ease(local / 0.9))
+            a_in = 1.0
+        _blend(frame, lay, max(0.0, min(a_in, a_out)), dy=int((40 if v2 else 60) * (1 - a_in)), reveal=reveal)
         _blend(frame, chrome, 1.0)
         if follow is not None and s["kind"] == "end":
             fa = min(ease(local / 0.25), (s["dur"] - local - 0.15) / 0.3)
@@ -413,15 +526,16 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
             if k < idx:
                 cv2.rectangle(frame, (x0, 100), (x1, 108), acc_bgr, -1)
             elif k == idx:
-                fx = int(x0 + (x1 - x0) * min(1, local / s["dur"]))
-                cv2.rectangle(frame, (x0, 100), (fx, 108), acc_bgr, -1)
+                px = int(x0 + (x1 - x0) * min(1, local / s["dur"]))
+                cv2.rectangle(frame, (x0, 100), (px, 108), acc_bgr, -1)
         proc.stdin.write(frame.tobytes())
     proc.stdin.close()
     proc.wait()
     if proc.returncode != 0:
         raise RuntimeError("ffmpeg a eșuat")
     return {"duration": round(total, 1), "voice": used_voice, "scenes": len(scenes), "music": music_style,
-            "style": "v2" if v2 else "v1"}
+            "style": "v2" if v2 else "v1", "fx": list(fx),
+            "circuit": trace_name if trace is not None else None}
 
 
 def _dedupe(tags):

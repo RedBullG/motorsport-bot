@@ -30,10 +30,15 @@ def make_videos(content, story, bg, accent, folder, seed, variants, conn=None):
     if conn:
         storage.kv_set(conn, "last_music_style", style)
     out = []
-    for label, voice, fmt in variants:
-        p = folder / f"short_{fmt or config.VIDEO_STYLE}{'_voce' if voice else ''}.mp4"
+    for k, (label, voice, fmt, fx) in enumerate(variants):
+        p = folder / f"short_{fmt or config.VIDEO_STYLE}{'_voce' if voice else ''}{'_' + str(k) if k else ''}.mp4"
+        c = content
+        if fx and "trace" in fx and not video.find_circuit(content)[1]:
+            c = {**content, "circuit": "Melbourne"}       # doar în probă: circuitul primei curse, ca demonstrație
+            label += " (demo: Melbourne, știrea nu e despre un circuit)"
         try:
-            info = video.make_video(content, bg, accent, p, with_voice=voice, seed=seed, music_style=style, fmt=fmt)
+            info = video.make_video(c, bg, accent, p, with_voice=voice, seed=seed, music_style=style, fmt=fmt,
+                                    fx=fx)
             log(f"Video {label}: {info}")
             out.append((p, info, label))
         except Exception as e:
@@ -126,8 +131,12 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
 
     videos = []
     if fmt in ("video", "both"):
-        variants = ([("VECHE", False, "v1"), ("NOUĂ", False, "v2")] if video_sample
-                    else [("", config.VIDEO_VOICE, None)])
+        variants = ([("ACTUALĂ", False, "v2", []),
+                     ("A – textul apare rând cu rând", False, "v2", ["build"]),
+                     ("B – rând de fapte sub titlu", False, "v2", ["facts"]),
+                     ("C – cifra numără + data și locul", False, "v2", ["count", "dateplace"]),
+                     ("E – traseul circuitului", False, "v2", ["trace"])] if video_sample
+                    else [("", config.VIDEO_VOICE, None, None)])
         videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
         if fmt == "video" and not videos:
             raise RuntimeError("Videoclipul nu a putut fi generat")
@@ -135,13 +144,21 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     if video_sample:
         from bot import telegram, video
         yt_title, yt_desc = video.youtube_texts(content, story)
-        telegram.notify("🎬 Probă Shorts – aceeași știre, varianta VECHE și varianta NOUĂ (hook, mai scurtă, buclă):")
+        telegram.notify("🧪 TESTE – aceeași știre în 5 variante. Spune-mi care îți plac (A, B, C, E):")
         for p, info, label in videos:
-            _send_video_only(p, f"Varianta {label} ({info['duration']}s)", info)
+            _send_video_only(p, f"{label} ({info['duration']}s)", info)
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_desc[:4096],
                                            "disable_web_page_preview": True})
         log("Mostre video trimise pe Telegram.")
+        try:
+            from bot import stats
+            files, cap = stats.standings_post(folder / "standings")
+            telegram.notify("🧪 TEST D – postare „utilă” cu date oficiale (carusel cu clasamentul F1):")
+            telegram.send_album(files, cap)
+            log("Test D (clasament) trimis.")
+        except Exception as e:
+            log(f"Test D eșuat: {e}")
         return folder
 
     if dry_run:

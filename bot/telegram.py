@@ -57,6 +57,22 @@ def send_post(files, caption, post_id, headline, link):
                               "reply_markup": json.dumps(kb)})
 
 
+def send_album(files, caption):
+    """Album + descriere, fără butoane (pentru teste)."""
+    chat = config.TELEGRAM_CHAT_ID
+    media, handles = [], {}
+    try:
+        for i, f in enumerate(files[:10]):
+            handles[f"img{i}"] = open(f, "rb")
+            media.append({"type": "photo", "media": f"attach://img{i}"})
+        _api("sendMediaGroup", data={"chat_id": chat, "media": json.dumps(media)},
+             files={k: (f"{k}.jpg", h, "image/jpeg") for k, h in handles.items()})
+    finally:
+        for h in handles.values():
+            h.close()
+    _api("sendMessage", data={"chat_id": chat, "text": caption[:4096], "disable_web_page_preview": True})
+
+
 def send_video(path, caption, yt_title, yt_desc, info=None):
     """Videoclipul (Shorts/Reels/TikTok), apoi titlul și descrierea YouTube, fiecare
     în mesajul lui, fără etichete: pe telefon ții apăsat pe mesaj -> Copiază."""
