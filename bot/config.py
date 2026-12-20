@@ -85,6 +85,7 @@ FEEDS = {
 
 # Doar articole mai noi de atât sunt luate în calcul
 MAX_ARTICLE_AGE_HOURS = int(env("MAX_ARTICLE_AGE_HOURS", 12))
+MAX_STORY_AGE_DAYS = int(env("MAX_STORY_AGE_DAYS", 3))   # data reală a articolului (verificată pe pagină)
 # Câte postări maxim într-o rulare / într-o zi
 POSTS_PER_RUN = int(env("POSTS_PER_RUN", 1))
 # Pe zi: câte videoclipuri (YouTube Shorts + Instagram Reels) și câte carusele (doar Instagram)

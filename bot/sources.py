@@ -147,14 +147,39 @@ def cluster(articles, threshold=0.34):
     return sorted(stories, key=lambda s: -s.score())
 
 
-def fetch_article_text(url, max_chars=6000):
-    """Textul complet al articolului (pentru un rezumat mai bun). Întoarce '' dacă nu reușește."""
+def resolve_url(url):
+    """Linkurile Google News nu duc direct la articol: aflăm adresa reală (pachetul googlenewsdecoder, MIT)."""
+    if "news.google.com" not in url:
+        return url
+    try:
+        from googlenewsdecoder import gnewsdecoder
+        res = gnewsdecoder(url, interval=None)
+        if res.get("success") and res.get("decoded_url"):
+            return res["decoded_url"]
+    except Exception as e:
+        print(f"  [GN] nu pot decoda linkul: {e}")
+    return url
+
+
+def fetch_article(url, max_chars=6000):
+    """(text, data publicării 'YYYY-MM-DD' sau None, adresa reală) pentru un articol."""
+    real = resolve_url(url)
     try:
         import trafilatura
-        r = requests.get(url, headers=UA, timeout=15, allow_redirects=True)
-        if r.status_code != 200:
-            return ""
+        r = requests.get(real, headers=UA, timeout=15, allow_redirects=True)
+        if r.status_code != 200 or "news.google.com" in r.url:
+            return "", None, real
         text = trafilatura.extract(r.text, include_comments=False, include_tables=False) or ""
-        return text[:max_chars]
+        date = None
+        try:
+            from htmldate import find_date
+            date = find_date(r.text, original_date=True, outputformat="%Y-%m-%d", url=r.url)
+        except Exception:
+            pass
+        return text[:max_chars], date, r.url
     except Exception:
-        return ""
+        return "", None, real
+
+
+def fetch_article_text(url, max_chars=6000):
+    return fetch_article(url, max_chars)[0]

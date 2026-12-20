@@ -72,7 +72,11 @@ def load_stories(conn):
 
 def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=None):
     if breaking_story is not None:
-        return produce_post(conn, breaking_story, dry_run, breaking=True)
+        try:
+            return produce_post(conn, breaking_story, dry_run, breaking=True)
+        except StaleStory as e:
+            log(f"Breaking anulat, știre veche: {e}")
+            return None
     stories = stories if stories is not None else load_stories(conn)
     if not stories:
         log("Nicio știre nouă.")
@@ -82,19 +86,47 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
                 "editor_choices": storage.feedback_summary(conn)}
     choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
                                       topics=storage.recent_topics(conn))
-    log(f"Alegere ({config.TEXT_AI}): {choice} – {reason}")
-    if choice < 0 or choice >= len(stories):
-        return None
-    story = stories[choice]
-    return produce_post(conn, story, dry_run, video_sample=video_sample)
+    for attempt in range(3):
+        log(f"Alegere ({config.TEXT_AI}): {choice} – {reason}")
+        if choice < 0 or choice >= len(stories):
+            return None
+        story = stories[choice]
+        try:
+            return produce_post(conn, story, dry_run, video_sample=video_sample)
+        except StaleStory as e:
+            log(f"Sar peste o știre veche: {e}")
+            stories = stories[:choice] + stories[choice + 1:]
+            if not stories:
+                return None
+            choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
+                                              topics=storage.recent_topics(conn))
+    return None
+
+
+class StaleStory(Exception):
+    pass
 
 
 def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
-    full = {}
+    import datetime as _dt
+    full, dates = {}, []
     for a in story.articles[:3]:
-        txt = sources.fetch_article_text(a.link)
+        txt, date, real = sources.fetch_article(a.link)
         if txt:
             full[a.link] = txt
+        if date:
+            dates.append(date)
+            log(f"  Articol {real[:90]} – publicat {date}")
+    # Google News scoate uneori articole vechi (actualizate) ca fiind „noi”: verificăm data reală.
+    if dates:
+        newest = max(_dt.date.fromisoformat(d) for d in dates)
+        age = (_dt.date.today() - newest).days
+        if age > config.MAX_STORY_AGE_DAYS:
+            if not dry_run:
+                storage.mark_seen(conn, story.articles)
+            raise StaleStory(f"„{story.main.title[:80]}” e din {newest} ({age} zile)")
+    elif all("news.google.com" in a.link for a in story.articles):
+        log("  Atenție: nu am putut verifica data articolului (doar Google News).")
     content = writer.write_post(story, full)
     if breaking:
         content["tag"] = "BREAKING"

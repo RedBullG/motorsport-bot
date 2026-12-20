@@ -6,3 +6,5 @@ trafilatura>=1.12
 anthropic>=0.40
 openai>=1.50
 opencv-python-headless>=4.9
+googlenewsdecoder>=0.2
+htmldate>=1.9
