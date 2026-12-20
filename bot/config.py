@@ -155,7 +155,7 @@ GITHUB_TOKEN = env("GITHUB_TOKEN")             # setat automat de GitHub Actions
 MEDIA_BRANCH = env("MEDIA_BRANCH", "media")
 
 # --- Video (Shorts / Reels / TikTok) ---
-VIDEO_STYLE = env("VIDEO_STYLE", "v1")                 # v1 = format vechi; v2 = hook scurt, 15-22 s, final în buclă
+VIDEO_STYLE = env("VIDEO_STYLE", "v2")                 # v2 = titlu + 3 idei complete (~25-30 s), final în buclă; v1 = format vechi
 VIDEO_VOICE = env("VIDEO_VOICE", "0") == "1"          # voce (dezactivată: varianta aleasă e doar muzică)
 VOICE_NAME = env("VOICE_NAME", "en_US-ryan-high")      # voce Piper (engleză)
 VOICE_SPEED = float(env("VOICE_SPEED", 0.92))          # <1 = mai rapid

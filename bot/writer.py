@@ -209,7 +209,10 @@ Rules:
   to realise = a-și da seama; consistent = constant; team principal = șef de echipă / director de echipă;
   pole position = pole position; race engineer = inginer de cursă; pit wall = zidul boxelor.
   If a phrase has no natural Romanian equivalent, rephrase the idea instead of translating literally.
-- video_points must make sense to a viewer who has never heard of the story: name who, what and why."""
+- video_points must make sense to a viewer who has never heard of the story: name who, what and why.
+  Most viewers NEVER read the description, so headline + dek + the 3 video_points together must carry
+  the whole story on their own: every essential fact (who, what, when, key number or quote, why it
+  matters, what happens next) has to be on screen. Nothing important may exist only in the caption."""
 
 SERIES_TAGS = {"F1": "#F1", "F2": "#F2", "MOTOGP": "#MotoGP", "MOTO2": "#Moto2", "WSBK": "#WorldSBK",
                "WRC": "#WRC", "DAKAR": "#Dakar", "WEC": "#WEC", "GT": "#GTRacing", "DTM": "#DTM",
