@@ -331,7 +331,7 @@ def run_post(conn, args, **kw):
 
 def cmd_run(args):
     conn = storage.connect()
-    if not args.dry_run:
+    if not args.dry_run and not args.video_sample:     # testele nu ating butoanele/istoricul
         process_feedback(conn)
     if args.dry_run or args.force or args.video_sample:
         run_post(conn, args)
@@ -352,6 +352,19 @@ def cmd_run(args):
         log(f"Nu postez acum: {why}.")
         return
     run_post(conn, args, stories=stories)
+
+
+def cmd_test_setup(_):
+    """Găsește grupul de teste și îi trimite ID-ul direct în grup (nu în logurile publice)."""
+    from bot import telegram
+    groups = telegram.find_groups()
+    if not groups:
+        print("  Niciun grup găsit. Adaugă botul în grupul de teste, scrie /start acolo și rulează din nou în câteva minute.")
+        return
+    for gid, title in groups.items():
+        telegram._api("sendMessage", data={"chat_id": gid, "text":
+            f"✅ Grupul de teste e conectat.\nID-ul grupului (pentru secretul TELEGRAM_TEST_CHAT_ID):\n{gid}"})
+        print(f"  Grup găsit: „{title}” – ID trimis în grup.")
 
 
 def cmd_check(_):
@@ -481,6 +494,7 @@ if __name__ == "__main__":
     r.add_argument("--video-sample", action="store_true", help="trimite pe Telegram 2 variante video de probă")
     r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
+    sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     sub.add_parser("insights").set_defaults(f=cmd_insights)
     sub.add_parser("sources").set_defaults(f=cmd_sources)
     sub.add_parser("refresh-token").set_defaults(f=cmd_refresh)

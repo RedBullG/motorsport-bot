@@ -1,0 +1,59 @@
+name: Teste
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Teste separate de postarea zilnică: nu salvează istoricul și nu blochează rulările normale"
+        type: choice
+        options: [video-sample, dry-run, test-setup]
+        default: video-sample
+
+permissions:
+  contents: read
+
+concurrency:
+  group: motorsport-teste
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUNBUFFERED: "1"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      # Mesajele de test merg în grupul de teste (dacă există), nu în chatul cu postări.
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+      # Opționale (plătite) – lasă-le nesetate pentru varianta gratuită:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      UPLOADPOST_API_KEY: ${{ secrets.UPLOADPOST_API_KEY }}
+      UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
+      IG_USER_ID: ${{ secrets.IG_USER_ID }}
+      IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main   # ultima versiune a istoricului (nu cea de la momentul declanșării), ca să nu postăm de două ori
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: ffmpeg (pentru video)
+        run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+
+      - name: Test
+        run: |
+          case "${{ inputs.mode }}" in
+            video-sample) python main.py run --video-sample ;;
+            dry-run)      python main.py run --dry-run ;;
+            test-setup)   python main.py test-setup ;;
+          esac

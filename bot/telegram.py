@@ -144,6 +144,18 @@ def fetch_feedback(offset):
     return out, new_offset
 
 
+def find_groups():
+    """Grupurile în care a fost adăugat botul: {chat_id: titlu}."""
+    updates = _api("getUpdates", data={"timeout": 0})
+    out = {}
+    for u in updates:
+        for key in ("message", "my_chat_member"):
+            chat = (u.get(key) or {}).get("chat") or {}
+            if chat.get("type") in ("group", "supergroup"):
+                out[chat["id"]] = chat.get("title", "")
+    return out
+
+
 def find_chat_ids():
     """Pentru configurare: arată chat_id-urile celor care au scris botului."""
     updates = _api("getUpdates", data={"timeout": 0})

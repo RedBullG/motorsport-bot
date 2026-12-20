@@ -11,7 +11,7 @@ on:
       mode:
         description: "Ce să facă (run = postează acum; auto = postează doar dacă e momentul, folosit de cron-job.org)"
         type: choice
-        options: [run, auto, dry-run, check, sources, video-sample]
+        options: [run, auto, check, sources]   # testele sunt în „Teste” (test.yml)
         default: run
 
 permissions:
@@ -58,17 +58,13 @@ jobs:
         if: inputs.mode == 'check'
         run: python main.py check
 
-      - name: Mostre video (2 variante pe Telegram)
-        if: inputs.mode == 'video-sample'
-        run: python main.py run --video-sample
-
       - name: Verificare surse RSS
         if: inputs.mode == 'sources'
         run: python main.py sources
 
       - name: Generează și trimite
         if: inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample'
-        run: python main.py run ${{ inputs.mode == 'dry-run' && '--dry-run' || '' }} ${{ inputs.mode == 'run' && '--force' || '' }}
+        run: python main.py run ${{ inputs.mode == 'run' && '--force' || '' }}
 
       - name: Păstrează slide-urile generate (7 zile)
         if: always() && inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample'
