@@ -40,6 +40,8 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main   # ultima versiune a istoricului (nu cea de la momentul declanșării), ca să nu postăm de două ori
 
       - uses: actions/setup-python@v6
         with:
