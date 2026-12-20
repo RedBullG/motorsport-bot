@@ -76,7 +76,7 @@ def detect(conn, stories):
     lines = [f"[{i}] ({s.n_sources} sources, {int(_fresh_minutes(s))} min old) {s.main.title}\n"
              f"    {s.main.summary[:220]}" for i, s in enumerate(cands)]
     user = ("FRESH STORIES:\n" + "\n".join(lines) + "\n\nRECENTLY POSTED HEADLINES:\n" +
-            "\n".join(f"- {h}" for h in storage.recent_headlines(conn)[:20]))
+            "\n".join(f"- {h}" for h in storage.recent_topics(conn)))
     try:
         out = writer.structured(CONFIRM_SYSTEM, user, CONFIRM_SCHEMA, "confirm_breaking", heavy=False,
                                 max_tokens=800)

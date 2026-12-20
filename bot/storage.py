@@ -50,6 +50,8 @@ def connect():
         conn.execute("ALTER TABLE posts ADD COLUMN format TEXT")
     if "kind" not in cols:
         conn.execute("ALTER TABLE posts ADD COLUMN kind TEXT DEFAULT 'regular'")
+    if "summary" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN summary TEXT")
     return conn
 
 
@@ -131,6 +133,21 @@ def recent_headlines(conn, n=30, hours=72):
     for r in conn.execute("SELECT headline, topic_key FROM posts WHERE status != 'failed' AND created >= ? "
                           "ORDER BY id DESC LIMIT ?", (since, n)):
         out += [t for t in (r["headline"], r["topic_key"]) if t]
+    return out
+
+
+def recent_topics(conn, n=15, hours=48):
+    """Postările recente cu un rezumat scurt, ca AI-ul să recunoască același subiect scris altfel."""
+    since = int(time.time()) - hours * 3600
+    out = []
+    for r in conn.execute("SELECT headline, topic_key, summary FROM posts WHERE status != 'failed' "
+                          "AND created >= ? ORDER BY id DESC LIMIT ?", (since, n)):
+        line = r["headline"] or ""
+        if r["topic_key"] and r["topic_key"] != line:
+            line += f" (source title: {r['topic_key']})"
+        if r["summary"]:
+            line += f" — {r['summary'][:220]}"
+        out.append(line)
     return out
 
 

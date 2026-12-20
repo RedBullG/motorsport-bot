@@ -75,7 +75,8 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
 
     feedback = {"instagram_stats": storage.performance_summary(conn),
                 "editor_choices": storage.feedback_summary(conn)}
-    choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback)
+    choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
+                                      topics=storage.recent_topics(conn))
     log(f"Alegere ({config.TEXT_AI}): {choice} – {reason}")
     if choice < 0 or choice >= len(stories):
         return None
@@ -149,7 +150,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     post_id = storage.add_post(conn, series=content["series"], headline=content["headline"],
                                topic_key=story.main.title, links=[a.link for a in story.articles],
                                bg_type=bg_type, n_slides=len(files), status="generated",
-                               bg_id=bg_id, format=fmt, kind="breaking" if breaking else "regular")
+                               bg_id=bg_id, format=fmt, kind="breaking" if breaking else "regular",
+                               summary=(content.get("dek") or "") + " " + content.get("caption", "")[:200])
     # Știrile din grupul ales (și duplicatele lor) nu mai sunt luate în calcul
     storage.mark_seen(conn, story.articles)
 

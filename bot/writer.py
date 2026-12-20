@@ -92,6 +92,10 @@ race results, big technical stories, quotes that spark debate.
 Avoid: TV schedules / "how to watch" pieces, betting, live blogs, galleries, quizzes,
 podcasts, minor stories, and anything that covers the same topic as a recently posted headline.
 The editor's feedback (stories they posted vs rejected) shows their taste: follow it.
+Two stories are THE SAME TOPIC if they come from the same event, interview, press conference or
+announcement, or are about the same person/team in the same situation – even when the headlines
+emphasise different quotes. Never pick a story that is the same topic as an already posted one,
+unless there is a genuinely NEW development (e.g. rumour -> official confirmation).
 Return -1 if nothing is genuinely worth posting."""
 
 JUNK = re.compile(r"(?i)\b(how to watch|what time|live (blog|updates|stream)|as it happened|gallery|"
@@ -104,7 +108,7 @@ def _similar(a, b):
     return bool(ta and tb) and len(ta & tb) / len(ta | tb) > 0.4
 
 
-def pick_story(stories, recent_headlines, feedback):
+def pick_story(stories, recent_headlines, feedback, topics=None):
     candidates = [i for i, s in enumerate(stories)
                   if not JUNK.search(s.main.title)
                   and not any(_similar(s.main.title, h) for h in recent_headlines)]
@@ -118,8 +122,10 @@ def pick_story(stories, recent_headlines, feedback):
             lines.append(f"[{i}] ({s.main.series}; {s.n_sources} source(s): {srcs})\n"
                          f"    {s.main.title}\n    {s.main.summary[:220]}")
         user = ("CANDIDATE STORIES:\n" + "\n".join(lines) +
-                "\n\nRECENTLY POSTED HEADLINES (do not repeat these topics):\n" +
-                ("\n".join(f"- {h}" for h in recent_headlines) or "(none)") +
+                "\n\nALREADY POSTED (last 48h) – do NOT pick anything about the same event, press "
+                "conference, announcement or person-in-the-same-situation, even if the angle or wording "
+                "differs:\n" +
+                ("\n".join(f"- {h}" for h in (topics or recent_headlines)) or "(none)") +
                 "\n\nEDITOR FEEDBACK:\n" + json.dumps(feedback))
         try:
             out = structured(PICK_SYSTEM, user, PICK_SCHEMA, "pick_story", heavy=False, max_tokens=1500)
@@ -143,12 +149,13 @@ WRITE_SCHEMA = {
                       "description": "1-2 words from the headline to colour as accent (names, numbers)"},
         "dek": {"type": "string", "description": "One short line under the headline, max 16 words"},
         "hook": {"type": "string",
-                 "description": "Opening line of the short video, 4-7 words, makes people stop scrolling: "
-                                "a surprising fact, a name + twist, or a sharp question. Must be true to the "
-                                "story (no fake clickbait). E.g. 'Hamilton loses his race engineer?'"},
-        "video_points": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "string"},
-                         "description": "The story for the short video in 2-3 beats, each max 85 characters, "
-                                        "readable in 3 seconds: what happened -> key detail -> what's next."},
+                 "description": "Small kicker label shown above the video headline, 2-4 words, e.g. "
+                                "'FERRARI SHAKE-UP', 'TITLE DECIDER', 'NEW SIGNING'. Factual, no clickbait."},
+        "video_points": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"},
+                         "description": "The story for the short video in exactly 3 full sentences, 80-130 "
+                                        "characters each, each understandable on its own with names, numbers "
+                                        "and context: 1) what happened and who, 2) the key detail or quote, "
+                                        "3) why it matters / what happens next."},
         "yt_title": {"type": "string",
                      "description": "YouTube Shorts title, max 60 characters, curiosity-driven but factual, "
                                     "names the driver/team, no hashtags, no ALL CAPS."},
@@ -195,7 +202,14 @@ Rules:
 - Slides tell the story in order: what happened -> key details -> why it matters / what's next.
 - Each slide body is self-contained and under 200 characters.
 - Hashtags: specific and relevant (series, team, driver surname), 4-8 total.
-- summary_ro: a natural Romanian summary (correct diacritics: ă, â, î, ș, ț), not a word-by-word translation."""
+- summary_ro: a natural Romanian summary (correct diacritics: ă, â, î, ș, ț), not a word-by-word translation.
+  Write it like a Romanian sports journalist. Beware of false friends: humility = modestie/smerenie
+  (NEVER "umilință", which means humiliation); eventually = în cele din urmă (not "eventual");
+  actually = de fapt (not "actual"); sensible = rezonabil/înțelept; to pretend = a se preface;
+  to realise = a-și da seama; consistent = constant; team principal = șef de echipă / director de echipă;
+  pole position = pole position; race engineer = inginer de cursă; pit wall = zidul boxelor.
+  If a phrase has no natural Romanian equivalent, rephrase the idea instead of translating literally.
+- video_points must make sense to a viewer who has never heard of the story: name who, what and why."""
 
 SERIES_TAGS = {"F1": "#F1", "F2": "#F2", "MOTOGP": "#MotoGP", "MOTO2": "#Moto2", "WSBK": "#WorldSBK",
                "WRC": "#WRC", "DAKAR": "#Dakar", "WEC": "#WEC", "GT": "#GTRacing", "DTM": "#DTM",
@@ -218,7 +232,7 @@ def _normalize(data, story):
     data.setdefault("stat", {"value": "", "label": ""})
     data["hook"] = str(data.get("hook") or "").strip()
     pts = [str(x).strip() for x in (data.get("video_points") or []) if str(x).strip()]
-    data["video_points"] = [x if len(x) <= 110 else x[:107].rsplit(" ", 1)[0] + "…" for x in pts][:3]
+    data["video_points"] = [x if len(x) <= 150 else x[:147].rsplit(" ", 1)[0] + "…" for x in pts][:3]
     data["yt_title"] = str(data.get("yt_title") or "").strip()
     if not isinstance(data["stat"], dict):
         data["stat"] = {"value": "", "label": ""}

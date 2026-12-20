@@ -37,7 +37,7 @@ def build_scenes(content):
     return sc
 
 
-def _short(text, n=95):
+def _short(text, n=140):
     """Prima propoziție, tăiată la n caractere (pentru varianta fără video_points)."""
     import re
     first = re.split(r"(?<=[.!?])\s+", (text or "").strip())[0]
@@ -46,7 +46,7 @@ def _short(text, n=95):
 
 def build_scenes_v2(content):
     """Format scurt (15-22 s): hook -> 2-3 idei scurte (+ cifra cheie) -> final identic cu începutul (buclă)."""
-    hook = content.get("hook") or content["headline"]
+    hook = content.get("hook", "")
     pts = content.get("video_points") or [_short(sl["body"]) for sl in content["slides"][:3]]
     sc = [{"kind": "hook", "hook": hook, "say": ""}]
     st = content.get("stat") or {}
@@ -61,9 +61,9 @@ def build_scenes_v2(content):
 
 def duration_v2(s):
     if s["kind"] == "hook":
-        return 2.6
+        return 3.4
     if s["kind"] == "point":
-        return float(np.clip(len(s["body"]) / 18 + 1.2, 2.6, 4.6))
+        return float(np.clip(len(s["body"]) / 18 + 1.4, 3.4, 7.0))
     if s["kind"] == "stat":
         return 2.1
     return 2.2
@@ -151,14 +151,19 @@ def scene_layer(s, content, accent):
             text((MX, 1430 - dek_h + i * dek_lh), line, dek_f, (230, 230, 232))
 
     elif s["kind"] in ("hook", "end"):
-        # Hook mare, în centrul ecranului, + titlul știrii dedesubt. „end” e identic (bucla).
-        f, lines, lh = fit_text(dr, s["hook"].upper(), "display", TEXT_W, 640, 170, 96, 1.0, 4)
+        # Eticheta scurtă + titlul complet al știrii + o linie de context. „end” e identic (bucla).
+        f, lines, lh = fit_text(dr, content["headline"].upper(), "display", TEXT_W, 620, 150, 88, 1.02, 5)
         top, vh = vmetrics(f, len(lines), lh)
-        sub = content["headline"] if s["hook"] != content["headline"] else content.get("dek", "")
-        sf, sl, slh = fit_text(dr, sub, "body_med", TEXT_W, 150, 46, 36, 1.25, 3)
-        sub_h = len(sl) * slh if sub else 0
-        y = 1180 - vh - (sub_h + 50 if sub else 0) // 2
-        block(MX, y - 56, 130, 16, accent)
+        dek = content.get("dek", "")
+        sf, sl, slh = fit_text(dr, dek, "body_med", TEXT_W, 190, 46, 36, 1.28, 3)
+        sub_h = len(sl) * slh if dek else 0
+        kick_h = 104 if s.get("hook") else 0
+        y = 1120 - (kick_h + vh + (sub_h + 50 if dek else 0)) // 2
+        if s.get("hook"):
+            label(MX, y, s["hook"].upper(), font("cond", 50), accent, h=72, pad=26)
+        else:
+            block(MX, y + 30, 130, 16, accent)
+        y += kick_h
         hl = {render.norm(w) for h in content.get("highlight", []) for w in str(h).split()}
         space = text_w(dr, " ", f)
         yy = y - top
@@ -168,19 +173,18 @@ def scene_layer(s, content, accent):
                 text((cx, yy), word, f, accent if render.norm(word) in hl else WHITE)
                 cx += text_w(dr, word, f) + space
             yy += lh
-        if sub:
+        if dek:
             stop, _ = vmetrics(sf, len(sl), slh)
             for i, line in enumerate(sl):
                 text((MX, y + vh + 50 - stop + i * slh), line, sf, (232, 232, 236))
 
     elif s["kind"] == "point":
-        text((MX - 6, 560), f"{s['n']:02d}", font("display", 150), accent)
-        y = 800
+        text((MX - 6, 500), f"{s['n']:02d}", font("display", 150), accent)
+        y = 730
         if s.get("title"):
-            tf = font("cond", 56)
-            label(MX, y, s["title"].upper(), tf, accent, h=78, pad=26)
-            y += 130
-        bf, bl, blh = fit_text(dr, s["body"], "display", TEXT_W, 520, 96, 64, 1.08, 4)
+            label(MX, y, s["title"].upper(), font("cond", 54), accent, h=76, pad=26)
+            y += 120
+        bf, bl, blh = fit_text(dr, s["body"], "body_med", TEXT_W, 640, 66, 48, 1.3, 7)
         btop, _ = vmetrics(bf, len(bl), blh)
         for i, line in enumerate(bl):
             text((MX, y - btop + i * blh), line, bf, WHITE)
@@ -234,7 +238,7 @@ def follow_layer(accent):
     f = font("cond", 50)
     t = f"FOLLOW  @{config.INSTAGRAM_USER.upper()}"
     w, h = text_w(dr, t, f) + 60, 86
-    x, y = MX, 1470
+    x, y = MX, 520
     o = h * render.SKEW
     pts = [(x + o, y), (x + w + o, y), (x + w, y + h), (x, y + h)]
     dr.polygon(pts, fill=accent)
