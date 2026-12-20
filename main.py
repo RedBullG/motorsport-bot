@@ -30,10 +30,10 @@ def make_videos(content, story, bg, accent, folder, seed, variants, conn=None):
     if conn:
         storage.kv_set(conn, "last_music_style", style)
     out = []
-    for label, voice in variants:
-        p = folder / f"short_{'voce' if voice else 'muzica'}.mp4"
+    for label, voice, fmt in variants:
+        p = folder / f"short_{fmt or config.VIDEO_STYLE}{'_voce' if voice else ''}.mp4"
         try:
-            info = video.make_video(content, bg, accent, p, with_voice=voice, seed=seed, music_style=style)
+            info = video.make_video(content, bg, accent, p, with_voice=voice, seed=seed, music_style=style, fmt=fmt)
             log(f"Video {label}: {info}")
             out.append((p, info, label))
         except Exception as e:
@@ -125,8 +125,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
 
     videos = []
     if fmt in ("video", "both"):
-        variants = ([("A – cu voce", True), ("B – doar muzică", False)] if video_sample
-                    else [("", config.VIDEO_VOICE)])
+        variants = ([("VECHE", False, "v1"), ("NOUĂ", False, "v2")] if video_sample
+                    else [("", config.VIDEO_VOICE, None)])
         videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
         if fmt == "video" and not videos:
             raise RuntimeError("Videoclipul nu a putut fi generat")
@@ -134,7 +134,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     if video_sample:
         from bot import telegram, video
         yt_title, yt_desc = video.youtube_texts(content, story)
-        telegram.notify("🎬 Mostre video pentru YouTube Shorts / Reels / TikTok – aceeași știre, două variante:")
+        telegram.notify("🎬 Probă Shorts – aceeași știre, varianta VECHE și varianta NOUĂ (hook, mai scurtă, buclă):")
         for p, info, label in videos:
             _send_video_only(p, f"Varianta {label} ({info['duration']}s)", info)
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})

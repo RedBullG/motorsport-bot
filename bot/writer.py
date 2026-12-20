@@ -142,6 +142,16 @@ WRITE_SCHEMA = {
         "highlight": {"type": "array", "items": {"type": "string"},
                       "description": "1-2 words from the headline to colour as accent (names, numbers)"},
         "dek": {"type": "string", "description": "One short line under the headline, max 16 words"},
+        "hook": {"type": "string",
+                 "description": "Opening line of the short video, 4-7 words, makes people stop scrolling: "
+                                "a surprising fact, a name + twist, or a sharp question. Must be true to the "
+                                "story (no fake clickbait). E.g. 'Hamilton loses his race engineer?'"},
+        "video_points": {"type": "array", "minItems": 2, "maxItems": 3, "items": {"type": "string"},
+                         "description": "The story for the short video in 2-3 beats, each max 85 characters, "
+                                        "readable in 3 seconds: what happened -> key detail -> what's next."},
+        "yt_title": {"type": "string",
+                     "description": "YouTube Shorts title, max 60 characters, curiosity-driven but factual, "
+                                    "names the driver/team, no hashtags, no ALL CAPS."},
         "slides": {"type": "array", "minItems": 2, "maxItems": 4,
                    "items": {"type": "object", "properties": {
                        "title": {"type": "string", "description": "Max 5 words"},
@@ -173,7 +183,7 @@ WRITE_SCHEMA = {
                                        "transfers, quotes); 'carousel' for detail-heavy stories worth reading "
                                        "slowly (analysis, technical, regulations)."},
     },
-    "required": ["series", "tag", "team", "headline", "highlight", "dek", "slides", "stat",
+    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "video_points", "yt_title", "slides", "stat",
                  "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
@@ -206,6 +216,10 @@ def _normalize(data, story):
     data.setdefault("dek", "")
     data["slides"] = [s for s in data.get("slides", []) if s.get("title") and s.get("body")][:4]
     data.setdefault("stat", {"value": "", "label": ""})
+    data["hook"] = str(data.get("hook") or "").strip()
+    pts = [str(x).strip() for x in (data.get("video_points") or []) if str(x).strip()]
+    data["video_points"] = [x if len(x) <= 110 else x[:107].rsplit(" ", 1)[0] + "…" for x in pts][:3]
+    data["yt_title"] = str(data.get("yt_title") or "").strip()
     if not isinstance(data["stat"], dict):
         data["stat"] = {"value": "", "label": ""}
     data.setdefault("question", "What do you think?")
