@@ -157,6 +157,7 @@ MEDIA_BRANCH = env("MEDIA_BRANCH", "media")
 
 # --- Video (Shorts / Reels / TikTok) ---
 VIDEO_STYLE = env("VIDEO_STYLE", "v2")                 # v2 = titlu + 3 idei complete (~25-30 s), final în buclă; v1 = format vechi
+FX_TEST = env("FX_TEST", "1") == "1"       # săptămâna de test: efecte prin rotație (din 20.12.2026)
 VIDEO_FX = [x for x in env("VIDEO_FX", "").split(",") if x]   # efecte testate: build, facts, count, dateplace, trace
 VIDEO_VOICE = env("VIDEO_VOICE", "0") == "1"          # voce (dezactivată: varianta aleasă e doar muzică)
 VOICE_NAME = env("VOICE_NAME", "en_US-ryan-high")      # voce Piper (engleză)

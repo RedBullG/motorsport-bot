@@ -103,6 +103,27 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
     return None
 
 
+FX_ROTATION = [("ACTUAL", []), ("A", ["build"]), ("B", ["facts"]), ("C", ["count", "dateplace"])]
+FX_NAMES = {"ACTUAL": "formatul actual", "A": "A – textul apare rând cu rând", "B": "B – rând de fapte",
+            "C": "C – cifra numără + data și locul", "E": "E – traseul circuitului"}
+
+
+def pick_fx(conn, content, dry_run):
+    """Săptămâna de test: fiecare video primește alt efect, prin rotație; E doar la știrile despre un circuit."""
+    if not config.FX_TEST:
+        return None
+    from bot import video
+    if video.find_circuit(content)[1]:
+        content["_fx_variant"] = "E"
+        return ["trace"]
+    i = int(storage.kv_get(conn, "fx_rotation", 0) or 0) if conn else 0
+    name, fx = FX_ROTATION[i % len(FX_ROTATION)]
+    if conn and not dry_run:
+        storage.kv_set(conn, "fx_rotation", i + 1)
+    content["_fx_variant"] = name
+    return fx
+
+
 class StaleStory(Exception):
     pass
 
@@ -168,7 +189,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
                      ("B – rând de fapte sub titlu", False, "v2", ["facts"]),
                      ("C – cifra numără + data și locul", False, "v2", ["count", "dateplace"]),
                      ("E – traseul circuitului", False, "v2", ["trace"])] if video_sample
-                    else [("", config.VIDEO_VOICE, None, None)])
+                    else [("", config.VIDEO_VOICE, None, pick_fx(conn, content, dry_run))])
         videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
         if fmt == "video" and not videos:
             raise RuntimeError("Videoclipul nu a putut fi generat")
@@ -200,7 +221,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
                                topic_key=story.main.title, links=[a.link for a in story.articles],
                                bg_type=bg_type, n_slides=len(files), status="generated",
                                bg_id=bg_id, format=fmt, kind="breaking" if breaking else "regular",
-                               summary=(content.get("dek") or "") + " " + content.get("caption", "")[:200])
+                               summary=(content.get("dek") or "") + " " + content.get("caption", "")[:200],
+                               variant=content.get("_fx_variant"))
     # Știrile din grupul ales (și duplicatele lor) nu mai sunt luate în calcul
     storage.mark_seen(conn, story.articles)
 
@@ -216,7 +238,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
                 telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
-                                         content["headline"], story.main.link, breaking=breaking)
+                                         content["headline"], story.main.link, breaking=breaking,
+                                         variant=FX_NAMES.get(content.get("_fx_variant")))
             else:
                 telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
             storage.update_post(conn, post_id, status="sent")

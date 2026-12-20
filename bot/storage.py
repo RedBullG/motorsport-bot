@@ -52,6 +52,8 @@ def connect():
         conn.execute("ALTER TABLE posts ADD COLUMN kind TEXT DEFAULT 'regular'")
     if "summary" not in cols:
         conn.execute("ALTER TABLE posts ADD COLUMN summary TEXT")
+    if "variant" not in cols:
+        conn.execute("ALTER TABLE posts ADD COLUMN variant TEXT")
     return conn
 
 

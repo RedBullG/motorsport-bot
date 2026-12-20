@@ -94,10 +94,13 @@ def _buttons(chat, post_id, headline, link, hint):
     _api("sendMessage", data={"chat_id": chat, "text": f"👆 {headline}\n{hint}", "reply_markup": json.dumps(kb)})
 
 
-def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline, link, breaking=False):
+def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline, link, breaking=False,
+                    variant=None):
     """Postare de tip video: pentru YouTube Shorts și Instagram Reels."""
     chat = config.TELEGRAM_CHAT_ID
     head = ("🚨🚨 BREAKING – POSTEAZĂ ACUM! 🚨🚨\n" + headline + "\n\n") if breaking else ""
+    if variant:
+        head += f"🧪 Test: {variant}\n\n"
     _api("sendMessage", data={"chat_id": chat, "text": head +
          "🎬 VIDEO – YouTube Shorts + Instagram Reels\n"
          "Mai jos, fiecare în mesajul lui (ține apăsat → Copiază):\n"
