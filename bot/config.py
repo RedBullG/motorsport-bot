@@ -161,7 +161,7 @@ VIDEO_STYLE = env("VIDEO_STYLE", "v2")                 # v2 = titlu + 3 idei com
 VIEWER_ZONES = [("ROMANIA", "Europe/Bucharest"), ("UK", "Europe/London"), ("CENTRAL EUROPE", "Europe/Rome"),
                 ("US EAST", "America/New_York"), ("BRAZIL", "America/Sao_Paulo"), ("AUSTRALIA (SYD)", "Australia/Sydney")]
 FX_TEST = env("FX_TEST", "0") == "1"       # rotația de test (oprită: s-au ales A + C + traseul circuitului)
-VIDEO_FX = [x for x in env("VIDEO_FX", "build,count,dateplace,trace").split(",") if x]   # trace apare doar dacă știrea e despre un circuit anume
+VIDEO_FX = [x for x in env("VIDEO_FX", "build,count,dateplace,trace,bigword").split(",") if x]   # trace apare doar dacă știrea e despre un circuit anume
 VIDEO_VOICE = env("VIDEO_VOICE", "0") == "1"          # voce (dezactivată: varianta aleasă e doar muzică)
 VOICE_NAME = env("VOICE_NAME", "en_US-ryan-high")      # voce Piper (engleză)
 VOICE_SPEED = float(env("VOICE_SPEED", 0.92))          # <1 = mai rapid
