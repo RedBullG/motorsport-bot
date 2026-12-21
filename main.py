@@ -128,7 +128,7 @@ class StaleStory(Exception):
     pass
 
 
-def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
+def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force_fmt=None):
     import datetime as _dt
     full, dates = {}, []
     for a in story.articles[:3]:
@@ -164,7 +164,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     elif breaking:
         fmt = "video" if config.PUBLISHER == "telegram" else "carousel"
     else:
-        fmt = choose_format(conn, content.get("format_hint"))
+        fmt = force_fmt or choose_format(conn, content.get("format_hint"))
     log(f"Format: {fmt} (sugestie AI: {content.get('format_hint')})")
 
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -490,6 +490,31 @@ def cmd_explainer(args):
     produce_explainer(None, args.topic, test=True)
 
 
+def cmd_redo(args):
+    """Refă o postare (aceeași știre, text și video noi) și o trimite în locul celei vechi."""
+    import json as _json
+    from urllib.parse import urlparse
+    from bot.sources import Article, Story
+    conn = storage.connect()
+    row = conn.execute("SELECT * FROM posts WHERE id=?", (args.post_id,)).fetchone()
+    if not row:
+        log(f"Nu există postarea {args.post_id}.")
+        return
+    links = _json.loads(row["links"] or "[]")
+    arts = [Article(title=row["topic_key"] or row["headline"], summary=row["topic_key"] or row["headline"], link=l,
+                    source=urlparse(l).netloc.replace("www.", ""), series=row["series"], published=time.time())
+            for l in links[:3]]
+    if not arts:
+        log("Postarea nu are linkuri către sursă.")
+        return
+    from bot import telegram
+    telegram.notify(f"🔁 Refăcut: „{row['headline']}” (înlocuiește varianta trimisă mai devreme)")
+    res = produce_post(conn, Story(arts), dry_run=False, force_fmt=row["format"] or "video")
+    if res is not None:
+        storage.update_post(conn, args.post_id, status="failed")      # cea veche nu mai contează
+        log(f"Postarea {args.post_id} a fost refăcută.")
+
+
 def cmd_test_setup(_):
     """Găsește grupul de teste și îi trimite ID-ul direct în grup (nu în logurile publice)."""
     from bot import telegram
@@ -631,6 +656,7 @@ if __name__ == "__main__":
     r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
+    rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)

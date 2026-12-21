@@ -11,8 +11,12 @@ on:
       mode:
         description: "Ce să facă (run = postează acum; auto = postează doar dacă e momentul, folosit de cron-job.org)"
         type: choice
-        options: [run, auto, check, sources]   # testele sunt în „Teste” (test.yml)
+        options: [run, auto, check, sources, redo]   # testele sunt în „Teste” (test.yml)
         default: run
+      post_id:
+        description: "Doar pentru redo: ID-ul postării de refăcut"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -62,8 +66,12 @@ jobs:
         if: inputs.mode == 'sources'
         run: python main.py sources
 
+      - name: Refă o postare
+        if: inputs.mode == 'redo'
+        run: python main.py redo "${{ inputs.post_id }}"
+
       - name: Generează și trimite
-        if: inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample'
+        if: inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample' && inputs.mode != 'redo'
         run: python main.py run ${{ inputs.mode == 'run' && '--force' || '' }}
 
       - name: Păstrează slide-urile generate (7 zile)
