@@ -317,6 +317,76 @@ def run_post(conn, args, **kw):
         raise
 
 
+# ------------------------------------------------------------------ postări speciale programate
+CALENDAR_DATE = "2026-12-22"          # calendarul 2027 (F1 + MotoGP), o singură dată
+
+
+def _now_local():
+    from zoneinfo import ZoneInfo
+    return datetime.now(ZoneInfo(config.TIMEZONE))
+
+
+def _special_sent(conn, key):
+    return storage.kv_get(conn, f"special:{key}") is not None
+
+
+def _special_done(conn, key):
+    storage.kv_set(conn, f"special:{key}", int(time.time()))
+
+
+def run_specials(conn):
+    """Calendarul (o dată), „Săptămâna cursei” (luni, înaintea fiecărei etape), „Cum funcționează” (duminica).
+    Sunt în plus față de cele 5 postări zilnice. Cel mult una pe rulare."""
+    from pathlib import Path
+    from bot import telegram
+    now = _now_local()
+    today = now.date()
+    # 1) Calendarul 2027
+    if today.isoformat() >= CALENDAR_DATE and now.hour >= 9 and not _special_sent(conn, "calendar2027"):
+        from bot import calendar_post, calendar_video
+        out = Path("output") / "calendar"
+        for series in ("F1", "MOTOGP"):
+            files, cap = calendar_post.calendar_post(series, out)
+            telegram.notify(f"🗓️ CALENDAR {series} 2027 – carusel pentru Instagram:")
+            telegram.send_album(files, cap)
+            p = out / f"calendar_{series.lower()}.mp4"
+            info = calendar_video.make_calendar_video(series, p, seed=random.randint(0, 10**6))
+            _send_video_only(p, f"🎬 REEL – calendarul {series} 2027 (YouTube Shorts + Instagram Reels)", info)
+            telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap})
+            storage.add_post(conn, series=series, headline=f"{series} 2027 calendar", topic_key="calendar 2027",
+                             links=[], bg_type="none", n_slides=len(files), status="sent", format="both",
+                             kind="special")
+        _special_done(conn, "calendar2027")
+        log("Calendarul 2027 trimis.")
+        return True
+    # 2) Săptămâna cursei: luni (de la 10:00), pentru etapele din săptămâna respectivă
+    if now.weekday() == 0 and now.hour >= 10:
+        from bot import raceweek
+        for series in ("F1", "MOTOGP"):
+            r = raceweek.find_round(series, today)
+            key = f"raceweek:{series}:{r['start']}" if r else None
+            if r and not _special_sent(conn, key):
+                files, cap = raceweek.raceweek_post(series, r, Path("output") / "raceweek",
+                                                    seed=random.randint(0, 10**6))
+                telegram.notify(f"🏁 SĂPTĂMÂNA CURSEI – {series} {r['gp']} – carusel pentru Instagram:")
+                telegram.send_album(files, cap)
+                storage.add_post(conn, series=series, headline=f"Race week {r['gp']}", topic_key=key, links=[],
+                                 bg_type="photo", n_slides=len(files), status="sent", format="carousel",
+                                 kind="special")
+                _special_done(conn, key)
+                log(f"Săptămâna cursei trimisă: {series} {r['gp']}.")
+                return True
+    # 3) „Cum funcționează”: duminica, de la 11:00
+    week = now.strftime("%G-W%V")
+    if now.weekday() == 6 and now.hour >= 11 and not _special_sent(conn, f"explainer:{week}"):
+        i = int(storage.kv_get(conn, "explainer_next", 0) or 0)
+        produce_explainer(conn, i, test=False)
+        storage.kv_set(conn, "explainer_next", i + 1)
+        _special_done(conn, f"explainer:{week}")
+        return True
+    return False
+
+
 def cmd_run(args):
     conn = storage.connect()
     if not args.dry_run and not args.video_sample:     # testele nu ating butoanele/istoricul
@@ -325,6 +395,12 @@ def cmd_run(args):
         run_post(conn, args)
         return
     stories = None
+    # 0) Postări speciale programate (calendar, săptămâna cursei, „Cum funcționează”)
+    try:
+        if run_specials(conn):
+            return
+    except Exception as e:
+        log(f"Postare specială eșuată: {e}")
     # 1) Radar breaking news (la fiecare rulare)
     if breaking_allowed(conn):
         from bot import breaking
@@ -374,10 +450,10 @@ def cmd_raceweek(args):
         log(f"Race week {series} {r['gp']} trimis.")
 
 
-def cmd_explainer(args):
-    """Test G: un videoclip „Cum funcționează”, scris doar din Wikipedia."""
+def produce_explainer(conn, topic=None, test=True):
+    """„Cum funcționează”: video scris doar din Wikipedia. test=True -> grupul de teste, fără istoric."""
     from bot import explainer, telegram, video
-    story, full, extra = explainer.make_story(args.topic)
+    story, full, extra = explainer.make_story(topic)
     content = writer.write_post(story, full, extra=extra)
     content["tag"] = "EXPLAINED"
     log(f"Explainer: {content['headline']}")
@@ -391,10 +467,25 @@ def cmd_explainer(args):
     info = video.make_video(content, bg, accent, p, with_voice=False, seed=seed, fmt="v2",
                             fx=["build", "count", "bigword", "focus"])
     yt_title, yt_desc = video.youtube_texts(content, story)
-    telegram.notify("🧪 TEST G – „Cum funcționează” (doar din Wikipedia):")
-    _send_video_only(p, f"G – {content['headline']} ({info['duration']}s)", info)
-    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
-    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.build_caption(content, story)})
+    caption = writer.build_caption(content, story)
+    if test:
+        telegram.notify("🧪 TEST G – „Cum funcționează” (doar din Wikipedia):")
+        _send_video_only(p, f"G – {content['headline']} ({info['duration']}s)", info)
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": caption})
+        return
+    post_id = storage.add_post(conn, series=content["series"], headline=content["headline"],
+                               topic_key=story.main.title, links=[story.main.link], bg_type=bg_type, n_slides=0,
+                               status="generated", format="video", kind="special")
+    telegram.notify("📚 CUM FUNCȚIONEAZĂ – postarea de duminică:")
+    telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id, content["headline"], story.main.link)
+    storage.update_post(conn, post_id, status="sent")
+    log("Explainer trimis.")
+
+
+def cmd_explainer(args):
+    """Test G: un videoclip „Cum funcționează”, în grupul de teste."""
+    produce_explainer(None, args.topic, test=True)
 
 
 def cmd_test_setup(_):

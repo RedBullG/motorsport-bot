@@ -18,7 +18,6 @@ TOPICS = [
     ("Ground effect", "Ground effect (cars)", "F1"),
     ("Pole position", "Pole position", "F1"),
     ("KERS / energy recovery", "Kinetic energy recovery system", "F1"),
-    ("MotoGP bikes", "MotoGP", "MOTOGP"),
     ("Countersteering", "Countersteering", "MOTOGP"),
 ]
 

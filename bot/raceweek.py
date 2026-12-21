@@ -14,7 +14,9 @@ from .render import W, H, M, WHITE, font, slant_label, top_bar, footer
 DAYS = {"fri": 4, "sat": 5, "sun": 6, "thu": 3}
 DNAME = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]
 SNAME = {"SQ": "SPRINT QUALI", "S": "SPRINT", "Q": "QUALIFYING", "R": "RACE"}
+SNAME_MOTO = {**SNAME, "Q": "GP QUALI", "R": "GRAND PRIX"}     # MotoGP 2027: două calificări, două grile
 RO_S = {"SQ": "Calificări sprint", "S": "Sprint", "Q": "Calificări", "R": "Cursa"}
+RO_S_MOTO = {**RO_S, "Q": "Calificări Grand Prix (Q1+Q2)", "R": "Grand Prix"}
 RO_D = ["luni", "marți", "miercuri", "joi", "vineri", "sâmbătă", "duminică"]
 ORDER = ("SQ", "S", "Q", "R")
 
@@ -162,8 +164,9 @@ def _slide2(series, cal, r, accent, photo):
     d.text((M, 250), f"{r['gp'].upper()} · {cp.span(r['start'], r['end'])}", font=font("cond", 40), fill=accent)
     x0 = M + 300
     cw = (W - M - x0) // len(codes)
+    names = SNAME_MOTO if series == "MOTOGP" else SNAME
     for i, c in enumerate(codes):
-        d.text((x0 + i * cw + cw - 10, 330), SNAME[c], font=font("cond", 28 if len(codes) > 3 else 34),
+        d.text((x0 + i * cw + cw - 10, 330), names[c], font=font("cond", 28 if len(codes) > 3 else 34),
                fill=accent, anchor="ra")
     for k, (label, tz) in enumerate(zones):
         y = y0 + k * rh
@@ -174,7 +177,9 @@ def _slide2(series, cal, r, accent, photo):
             d.text((cx, y + rh / 2 - 20), t.strftime("%H:%M"), font=font("display", 50), fill=WHITE, anchor="rm")
             d.text((cx, y + rh / 2 + 24), DNAME[t.weekday()], font=font("cond", 25), fill=(185, 185, 192), anchor="rm")
     if r.get("standard_times"):
-        d.text((M, H - 128), "Standard MotoGP schedule. Qualifying = Q1 start (Q2 at 12:25 local).",
+        d.text((M, H - 140), "New 2027 format: Sprint Quali (Fri) sets the Sprint grid, GP Quali (Q1 + Q2, Sat)",
+               font=font("body_med", 23), fill=(185, 185, 192))
+        d.text((M, H - 112), "sets the Grand Prix grid. Standard schedule – check the official timetable.",
                font=font("body_med", 23), fill=(185, 185, 192))
     footer(img, accent)
     return img
@@ -220,9 +225,10 @@ def raceweek_post(series, r, out_dir, seed=0):
     st = session_times(r)
     label = {"F1": "Formula 1", "MOTOGP": "MotoGP"}[series]
     uk, ro = ZoneInfo("Europe/London"), ZoneInfo("Europe/Bucharest")
-    lines_en = [f"{SNAME[c].title()}: {DNAME[t.astimezone(uk).weekday()].title()} {t.astimezone(uk):%H:%M} UK"
+    names, ro_names = (SNAME_MOTO, RO_S_MOTO) if series == "MOTOGP" else (SNAME, RO_S)
+    lines_en = [f"{names[c].title()}: {DNAME[t.astimezone(uk).weekday()].title()} {t.astimezone(uk):%H:%M} UK"
                 for c, t in st.items()]
-    lines_ro = [f"{RO_S[c]}: {RO_D[t.astimezone(ro).weekday()]}, ora {t.astimezone(ro):%H:%M}" for c, t in st.items()]
+    lines_ro = [f"{ro_names[c]}: {RO_D[t.astimezone(ro).weekday()]}, ora {t.astimezone(ro):%H:%M}" for c, t in st.items()]
     ro_tv = dict(broadcasters(series)).get("ROMANIA", "")
     tags = {"F1": "#F1 #Formula1", "MOTOGP": "#MotoGP"}[series]
     caption = (

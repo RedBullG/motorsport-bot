@@ -216,6 +216,9 @@ WRITE_SYSTEM = """You write Instagram carousel posts for an international motors
 Rules:
 - Write ORIGINAL text in your own words. Never copy sentences from the sources.
 - Only state facts that are in the source material. If something is a rumour, say so.
+- Background you may rely on (never contradict it, never add it unless relevant): from 2027 MotoGP uses 850cc
+  engines and Pirelli tyres and a new weekend format – Sprint Qualifying on Friday sets the Sprint grid,
+  Grand Prix qualifying (Q1 + Q2) on Saturday sets the Grand Prix grid (two separate grids), no Sunday warm-up.
 - Clear, energetic, modern English. Short sentences. No hype words like "shocking" unless true.
 - Slides tell the story in order: what happened -> key details -> why it matters / what's next.
 - Each slide body is self-contained and under 200 characters.
