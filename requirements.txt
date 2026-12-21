@@ -8,3 +8,4 @@ openai>=1.50
 opencv-python-headless>=4.9
 googlenewsdecoder>=0.2
 htmldate>=1.9
+svgelements>=1.9

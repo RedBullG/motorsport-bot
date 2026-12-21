@@ -560,6 +560,10 @@
     "circuit": "Buriram",
     "tz": "Asia/Bangkok",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -579,6 +583,10 @@
     "circuit": "Lusail",
     "tz": "Asia/Qatar",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -598,6 +606,10 @@
     "circuit": "Goiânia",
     "tz": "America/Sao_Paulo",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -617,6 +629,10 @@
     "circuit": "Buenos Aires",
     "tz": "America/Argentina/Buenos_Aires",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -636,6 +652,10 @@
     "circuit": "Austin",
     "tz": "America/Chicago",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -655,6 +675,10 @@
     "circuit": "Jerez",
     "tz": "Europe/Madrid",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -674,6 +698,10 @@
     "circuit": "Le Mans",
     "tz": "Europe/Paris",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -693,6 +721,10 @@
     "circuit": "Mugello",
     "tz": "Europe/Rome",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -712,6 +744,10 @@
     "circuit": "Barcelona",
     "tz": "Europe/Madrid",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -731,6 +767,10 @@
     "circuit": "Assen",
     "tz": "Europe/Amsterdam",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -750,6 +790,10 @@
     "circuit": "Sachsenring",
     "tz": "Europe/Berlin",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -769,6 +813,10 @@
     "circuit": "Brno",
     "tz": "Europe/Prague",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -788,6 +836,10 @@
     "circuit": "Silverstone",
     "tz": "Europe/London",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -807,6 +859,10 @@
     "circuit": "Spielberg",
     "tz": "Europe/Vienna",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -826,6 +882,10 @@
     "circuit": "Misano",
     "tz": "Europe/San_Marino",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -845,6 +905,10 @@
     "circuit": "MotorLand",
     "tz": "Europe/Madrid",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -864,6 +928,10 @@
     "circuit": "Portimão",
     "tz": "Europe/Lisbon",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -883,6 +951,10 @@
     "circuit": "Motegi",
     "tz": "Asia/Tokyo",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -902,6 +974,10 @@
     "circuit": "Sepang",
     "tz": "Asia/Kuala_Lumpur",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -921,6 +997,10 @@
     "circuit": "Mandalika",
     "tz": "Asia/Makassar",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -940,6 +1020,10 @@
     "circuit": "Adelaide",
     "tz": "Australia/Adelaide",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -959,6 +1043,10 @@
     "circuit": "Cheste",
     "tz": "Europe/Madrid",
     "sessions": {
+     "Q": [
+      "sat",
+      "12:00"
+     ],
      "S": [
       "sat",
       "16:00"
@@ -971,6 +1059,6 @@
     "standard_times": true
    }
   ],
-  "times_source": "MotoGP, programul standard 2027 (ora locală): Sprint sâmbătă 16:00, GP duminică 15:00 – poate diferi la unele etape"
+  "times_source": "MotoGP, programul standard 2027 (ora locală): Q1 sâmbătă 12:00 (Q2 12:25), Sprint sâmbătă 16:00, GP duminică 15:00 – poate diferi la unele etape"
  }
 }

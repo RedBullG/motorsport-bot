@@ -1,0 +1,15 @@
+{
+ "_verified": "2026-12-21",
+ "_note": "Drepturile TV se schimbă: verifică înainte de sezon. Surse: anunțurile oficiale ale televiziunilor / MotoGP și presa de specialitate (vezi README).",
+ "countries": [
+  {"country": "ROMANIA",   "flag": "RO", "F1": "Pro TV · VOYO",                "MOTOGP": "VOYO"},
+  {"country": "UK",        "flag": "GB", "F1": "Sky Sports F1",                "MOTOGP": "TNT Sports"},
+  {"country": "ITALY",     "flag": "IT", "F1": "Sky Sport F1 · NOW · TV8",     "MOTOGP": "Sky Sport MotoGP · NOW · TV8"},
+  {"country": "SPAIN",     "flag": "ES", "F1": "DAZN",                         "MOTOGP": "DAZN"},
+  {"country": "GERMANY",   "flag": "DE", "F1": "Sky Sport · RTL (selected)",   "MOTOGP": "Sky Sport · RTL (selected)"},
+  {"country": "FRANCE",    "flag": "FR", "F1": "CANAL+",                       "MOTOGP": "CANAL+"},
+  {"country": "USA",       "flag": "US", "F1": "Apple TV",                     "MOTOGP": "ESPN · The CW (3 GPs)"},
+  {"country": "BRAZIL",    "flag": "BR", "F1": "TV Globo · sportv · Globoplay", "MOTOGP": "ESPN"},
+  {"country": "AUSTRALIA", "flag": "AU", "F1": "Kayo Sports · Foxtel",         "MOTOGP": "Kayo Sports · Foxtel"}
+ ]
+}
