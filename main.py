@@ -33,6 +33,9 @@ def make_videos(content, story, bg, accent, folder, seed, variants, conn=None):
     for k, (label, voice, fmt, fx) in enumerate(variants):
         p = folder / f"short_{fmt or config.VIDEO_STYLE}{'_voce' if voice else ''}{'_' + str(k) if k else ''}.mp4"
         c = content
+        if fx and "notease" in fx:                       # doar în probă: varianta fără întrebarea de început
+            c = {**content, "tease": ""}
+            fx = [x for x in fx if x != "notease"]
         try:
             info = video.make_video(c, bg, accent, p, with_voice=voice, seed=seed, music_style=style, fmt=fmt,
                                     fx=fx)
@@ -181,9 +184,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
 
     videos = []
     if fmt in ("video", "both"):
-        variants = ([("F + H – cifra/cuvântul mare + zoom cu săgeată pe poză", False, "v2",
-                      ["build", "count", "dateplace", "trace", "bigword", "focus"]),
-                     ("F – doar cifra/cuvântul mare", False, "v2", ["build", "count", "dateplace", "trace", "bigword"])]
+        variants = ([("ÎNAINTE – începe direct cu titlul", False, "v2", list(config.VIDEO_FX) + ["notease"]),
+                     ("ACUM – prima secundă doar întrebarea mare", False, "v2", list(config.VIDEO_FX))]
                     if video_sample
                     else [("", config.VIDEO_VOICE, None, pick_fx(conn, content, dry_run))])
         videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
@@ -193,7 +195,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     if video_sample:
         from bot import telegram, video
         yt_title, yt_desc = video.youtube_texts(content, story)
-        telegram.notify("🧪 TEST F și H – aceeași știre:")
+        telegram.notify("🧪 TEST – aceeași știre: ÎNAINTE vs ACUM (uită-te la prima secundă):")
         for p, info, label in videos:
             _send_video_only(p, f"{label} ({info['duration']}s)", info)
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
