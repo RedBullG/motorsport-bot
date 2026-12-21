@@ -522,6 +522,42 @@ def cmd_launches(args):
     send_launch_tracker(None, "MOTOGP", None, test=True)
 
 
+def send_lineup(conn, series, test=False):
+    from pathlib import Path
+    from bot import lineups, telegram
+    files, cap = lineups.lineup_post(series, Path("output") / "grid")
+    telegram.notify(("🧪 TEST – " if test else "") + f"🏁 GRILA {series} 2027 (postare pentru Instagram):")
+    telegram.send_album(files, cap)
+    if not test and conn is not None:
+        storage.add_post(conn, series=series, headline=f"{series} 2027 grid", topic_key="grid 2027", links=[],
+                         bg_type="none", n_slides=1, status="sent", format="carousel", kind="special")
+    log(f"Grila {series} 2027 trimisă.")
+
+
+def cmd_grid(args):
+    """Test: grila 2027 (F1 + MotoGP) și banda RUMOUR (copertă carusel + ecran video) în grupul de teste."""
+    from pathlib import Path
+    from PIL import Image
+    from bot import backgrounds, render, telegram, video
+    send_lineup(None, "F1", test=True)
+    send_lineup(None, "MOTOGP", test=True)
+    c = {"series": "F1", "tag": "RUMOUR", "team": "ferrari", "headline": "Horner linked to Ferrari team principal role",
+         "highlight": ["Horner"], "dek": "Exemplu de test – nu e o știre reală", "slides": [{"title": "x", "body": "y"}],
+         "stat": {"value": "", "label": ""}, "question": "?", "hashtags": []}
+    acc = render.accent_for(c)
+    out = Path("output") / "grid"
+    out.mkdir(parents=True, exist_ok=True)
+    bg = backgrounds.generated_background("F1", acc, seed=2, size=(1080, 1350))
+    render.cover(bg, c, acc, 3).save(out / "rumour_cover.jpg", quality=92)
+    ch = video.chrome_layer(c, acc, "FORMULA 1")
+    frame = Image.fromarray(ch[:, :, :3])
+    base = backgrounds.generated_background("F1", acc, seed=3, size=(frame.width, frame.height)).convert("RGB")
+    base.paste(frame, (0, 0), Image.fromarray(ch[:, :, 3]))
+    base.save(out / "rumour_video.jpg", quality=92)
+    telegram.notify("🧪 TEST – banda RUMOUR (apare automat la știrile marcate ca zvon):")
+    telegram.send_album([out / "rumour_cover.jpg", out / "rumour_video.jpg"], "Copertă carusel + ecran din video (exemplu)")
+
+
 def cmd_redo(args):
     """Refă o postare (aceeași știre, text și video noi) și o trimite în locul celei vechi."""
     import json as _json
@@ -690,6 +726,7 @@ if __name__ == "__main__":
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
+    sub.add_parser("grid").set_defaults(f=cmd_grid)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)

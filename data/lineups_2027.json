@@ -1,0 +1,30 @@
+{
+ "_verified": "2026-12-21",
+ "_sources": "F1: grila completă după confirmarea lui Bearman la Haas (26.11.2026; RacingNews365, Motorsport.com, F1Chronicle). MotoGP: The Race (line-up complet), Ducati: Raúl Fernández în locul lui Marc Márquez (anunț oficial Ducati, 17.12.2026); locul 2 la Trackhouse e încă liber.",
+ "F1": [
+  {"team": "Mercedes", "color": [39, 244, 210], "riders": ["Kimi Antonelli", "George Russell"]},
+  {"team": "Ferrari", "color": [220, 0, 0], "riders": ["Charles Leclerc", "Lewis Hamilton"]},
+  {"team": "McLaren", "color": [255, 128, 0], "riders": ["Lando Norris", "Oscar Piastri"]},
+  {"team": "Red Bull", "color": [54, 113, 198], "riders": ["Max Verstappen", "Isack Hadjar"]},
+  {"team": "Aston Martin", "color": [34, 153, 113], "riders": ["Fernando Alonso", "Lance Stroll"]},
+  {"team": "Williams", "color": [24, 104, 219], "riders": ["Carlos Sainz", "Alex Albon"]},
+  {"team": "Racing Bulls", "color": [102, 146, 255], "riders": ["Liam Lawson", "Arvid Lindblad"]},
+  {"team": "Alpine", "color": [0, 147, 204], "riders": ["Pierre Gasly", "Franco Colapinto"]},
+  {"team": "Audi", "color": [190, 20, 40], "riders": ["Nico Hülkenberg", "Gabriel Bortoleto"]},
+  {"team": "Haas", "color": [182, 186, 189], "riders": ["Oliver Bearman", "Rafael Câmara"], "new": ["Rafael Câmara"]},
+  {"team": "Cadillac", "color": [200, 200, 200], "riders": ["Valtteri Bottas", "Sergio Pérez"]}
+ ],
+ "MOTOGP": [
+  {"team": "Ducati Lenovo", "color": [204, 0, 0], "riders": ["Pedro Acosta", "Raúl Fernández"], "new": ["Pedro Acosta", "Raúl Fernández"]},
+  {"team": "Aprilia Racing", "color": [60, 60, 60], "riders": ["Marco Bezzecchi", "Francesco Bagnaia"], "new": ["Francesco Bagnaia"]},
+  {"team": "Red Bull KTM", "color": [255, 102, 0], "riders": ["Álex Márquez", "Fabio Di Giannantonio"], "new": ["Álex Márquez", "Fabio Di Giannantonio"]},
+  {"team": "Honda HRC", "color": [200, 16, 46], "riders": ["Fabio Quartararo", "Diogo Moreira"], "new": ["Fabio Quartararo", "Diogo Moreira"]},
+  {"team": "Yamaha", "color": [20, 60, 160], "riders": ["Jorge Martín", "Ai Ogura"], "new": ["Jorge Martín", "Ai Ogura"]},
+  {"team": "Gresini Racing", "color": [90, 160, 230], "riders": ["Joan Mir", "Daniel Holgado"], "new": ["Joan Mir", "Daniel Holgado"]},
+  {"team": "VR46", "color": [240, 220, 0], "riders": ["Fermín Aldeguer", "Nicolò Bulega"], "new": ["Fermín Aldeguer", "Nicolò Bulega"]},
+  {"team": "Trackhouse", "color": [0, 120, 200], "riders": ["Enea Bastianini", "TBA"], "new": ["Enea Bastianini"]},
+  {"team": "Tech3", "color": [230, 90, 30], "riders": ["Luca Marini", "Senna Agius"], "new": ["Luca Marini", "Senna Agius"]},
+  {"team": "LCR Honda", "color": [230, 230, 230], "riders": ["Johann Zarco", "David Alonso"], "new": ["David Alonso"]},
+  {"team": "Pramac", "color": [120, 40, 160], "riders": ["Toprak Razgatlıoğlu", "Izan Guevara"], "new": ["Izan Guevara"]}
+ ]
+}

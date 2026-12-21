@@ -211,6 +211,24 @@ def photo_header(bg, height, cut, accent):
 
 
 # ================================================================ slide-uri
+def rumour_band(width, height=78, angle=-5, word="RUMOUR"):
+    """Bandă înclinată „RUMOUR · RUMOUR · …” (galben, ca o bandă de avertizare): zvon, nu fapt confirmat."""
+    band_w = int(width * 1.3)
+    band = Image.new("RGBA", (band_w, height), (255, 210, 0, 255))
+    d = ImageDraw.Draw(band)
+    f = font("display", int(height * 0.62))
+    unit = f"{word}  •  "
+    x = -20
+    while x < band_w:
+        d.text((x, height // 2), unit, font=f, fill=(12, 12, 12, 255), anchor="lm")
+        x += int(text_w(d, unit, f))
+    d.line([(0, 3), (band_w, 3)], fill=(12, 12, 12, 255), width=4)
+    d.line([(0, height - 4), (band_w, height - 4)], fill=(12, 12, 12, 255), width=4)
+    rot = band.rotate(angle, expand=True, resample=Image.BICUBIC)
+    left = (rot.width - width) // 2
+    return rot.crop((left, 0, left + width, rot.height))
+
+
 def cover(bg, c, accent, total):
     img = ImageEnhance.Contrast(bg).enhance(1.08)
     img = shade(img, [(0, 140), (0.15, 0), (0.40, 0), (0.66, 220), (1, 250)])
@@ -240,6 +258,9 @@ def cover(bg, c, accent, total):
         while text_w(d, credit, cf) > W - 2 * M and len(credit) > 20:
             credit = credit[:-4] + "…"
         d.text((W - M, H - 108), credit, font=cf, fill=(170, 170, 170), anchor="rm")
+    if str(c.get("tag", "")).upper() in ("RUMOUR", "RUMOR"):
+        band = rumour_band(W)
+        img.paste(band, (0, 330), band)
     footer(img, accent)
     return img
 

@@ -116,6 +116,10 @@ def chrome_layer(content, accent, series_label):
     d = ImageDraw.Draw(img)
     d.text((MX, 250), config.HANDLE, font=font("cond", 34), fill=(235, 235, 235))
     ImageDraw.Draw(mask).text((MX, 250), config.HANDLE, font=font("cond", 34), fill=220)
+    if str(content.get("tag", "")).upper() in ("RUMOUR", "RUMOR"):     # zvon: bandă galbenă vizibilă
+        band = render.rumour_band(VW, 84)
+        img.paste(band.convert("RGB"), (0, 330), band)
+        mask.paste(band.split()[3], (0, 330), band.split()[3])
     return np.dstack([np.asarray(img), np.asarray(mask)])
 
 
