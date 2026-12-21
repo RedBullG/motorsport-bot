@@ -89,6 +89,10 @@ PICK_SYSTEM = """You are the editor of a fast-growing international motorsport n
 Pick the ONE story most likely to get engagement right now (reach, comments, saves).
 Prefer: breaking news, official confirmations, driver/rider moves, penalties and controversies,
 race results, big technical stories, quotes that spark debate.
+PEOPLE FIRST: our analytics show stories built around a person (a star driver/rider, a team boss, an
+engineer) with a narrative – conflict, rivalry, behind-the-scenes, "almost happened", origin stories –
+get 5-10x more views than dry announcements (launch dates, sponsor deals, calendar notes). Prefer them,
+unless the announcement is genuinely major.
 Avoid: TV schedules / "how to watch" pieces, betting, live blogs, galleries, quizzes,
 podcasts, minor stories, and anything that covers the same topic as a recently posted headline.
 The editor's feedback (stories they posted vs rejected) shows their taste: follow it.
@@ -174,9 +178,17 @@ WRITE_SCHEMA = {
                     "description": "ONLY if the story is about a specific race track or a race weekend at it, the "
                                    "track's location name (e.g. 'Monza', 'Spa', 'Silverstone', 'Suzuka'). Empty "
                                    "string for anything else (transfers, contracts, team news, interviews)."},
+        "tease": {"type": "string",
+                  "description": "2-5 words shown ALONE, huge, in the first second of the video to stop people "
+                                 "scrolling: a sharp question or teaser naming the person, true to the story. "
+                                 "Max 24 characters. E.g. 'Verstappen said NO?', 'Horner to Ferrari?', "
+                                 "'Hamilton's new boss'."},
         "yt_title": {"type": "string",
-                     "description": "YouTube Shorts title, max 60 characters, curiosity-driven but factual, "
-                                    "names the driver/team, no hashtags, no ALL CAPS."},
+                     "description": "YouTube Shorts title, max 60 characters, written as a story with curiosity but "
+                                    "strictly factual, names the person. Patterns that worked best on our channel: "
+                                    "'How Verstappen almost rejected his legendary race engineer', 'The History "
+                                    "Behind Max Verstappen's DTM Mercedes', 'Why …', 'The real reason …'. "
+                                    "No hashtags, no ALL CAPS, no clickbait that the video does not answer."},
         "slides": {"type": "array", "minItems": 2, "maxItems": 4,
                    "items": {"type": "object", "properties": {
                        "title": {"type": "string", "description": "Max 5 words"},
@@ -208,7 +220,7 @@ WRITE_SCHEMA = {
                                        "transfers, quotes); 'carousel' for detail-heavy stories worth reading "
                                        "slowly (analysis, technical, regulations)."},
     },
-    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "video_points", "point_big", "facts", "place", "circuit", "yt_title", "slides", "stat",
+    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "tease", "video_points", "point_big", "facts", "place", "circuit", "yt_title", "slides", "stat",
                  "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
@@ -258,6 +270,7 @@ def _normalize(data, story):
     pts = [str(x).strip() for x in (data.get("video_points") or []) if str(x).strip()]
     data["video_points"] = [x if len(x) <= 150 else x[:147].rsplit(" ", 1)[0] + "…" for x in pts][:3]
     data["yt_title"] = str(data.get("yt_title") or "").strip()
+    data["tease"] = str(data.get("tease") or "").strip()[:30]
     data["facts"] = [str(x).strip() for x in (data.get("facts") or []) if str(x).strip()][:3]
     data["point_big"] = [{"label": str(x.get("label", "")).strip()[:24], "big": str(x.get("big", "")).strip()[:10]}
                          for x in (data.get("point_big") or []) if isinstance(x, dict)][:3]

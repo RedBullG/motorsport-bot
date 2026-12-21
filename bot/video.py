@@ -49,6 +49,8 @@ def build_scenes_v2(content):
     hook = content.get("hook", "")
     pts = content.get("video_points") or [_short(sl["body"]) for sl in content["slides"][:3]]
     sc = [{"kind": "hook", "hook": hook, "say": ""}]
+    if content.get("tease"):                 # prima secundă: doar întrebarea mare, apoi titlul complet
+        sc.insert(0, {"kind": "tease", "say": ""})
     st = content.get("stat") or {}
     for i, txt in enumerate(pts[:3]):
         title = content["slides"][i]["title"] if i < len(content["slides"]) else ""
@@ -58,13 +60,15 @@ def build_scenes_v2(content):
                    "big": big.get("big", ""), "big_label": big.get("label", "")})
         if i == 0 and st.get("value", "").strip():
             sc.append({"kind": "stat", "value": st["value"], "label": st["label"], "say": ""})
-    sc.append({"kind": "end", "hook": hook, "say": ""})
+    sc.append({"kind": "end", "hook": hook, "say": "", "tease": bool(content.get("tease"))})
     if content.get("_focus"):
-        sc.insert(1, {"kind": "focus", "say": ""})
+        sc.insert(next(i for i, x in enumerate(sc) if x["kind"] == "hook") + 1, {"kind": "focus", "say": ""})
     return sc
 
 
 def duration_v2(s):
+    if s["kind"] == "tease":
+        return 0.8                          # + 0.4 s adăugate primei scene = ~1,2 s
     if s["kind"] == "hook":
         return 3.4
     if s["kind"] == "point":
@@ -159,6 +163,16 @@ def scene_layer(s, content, accent, fx=(), stat_value=None):
 
     elif s["kind"] == "focus":
         pass                                   # ecranul cu poza: săgeata e desenată în bucla de cadre
+
+    elif s["kind"] == "tease" or (s["kind"] == "end" and s.get("tease")):
+        # Doar întrebarea, uriașă, pe poză. Finalul o repetă, ca bucla să se lege.
+        t = content["tease"].upper()
+        f, lines, lh = fit_text(dr, t, "display", TEXT_W, 640, 230, 120, 0.98, 3)
+        top, vh = vmetrics(f, len(lines), lh)
+        y = 1000 - vh // 2
+        block(MX, y - 60, 160, 18, accent)
+        for i, line in enumerate(lines):
+            text((MX, y - top + i * lh), line, f, WHITE if i < len(lines) - 1 else accent)
 
     elif s["kind"] in ("hook", "end"):
         # Eticheta scurtă + titlul complet al știrii + o linie de context. „end” e identic (bucla).
@@ -522,7 +536,7 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
             la = np.asarray(lab)
             trace_base[la[:, :, 3] > 0] = la[la[:, :, 3] > 0]
     follow = follow_layer(accent) if v2 else None
-    SHARP = ("cover", "hook", "end", "focus")
+    SHARP = ("cover", "tease", "hook", "end", "focus")
     g_cover = vgrad([(0, 0.55), (0.2, 1.0), (0.45, 0.95), (0.7, 0.35), (1, 0.12)])
     g_other = vgrad([(0, 0.75), (0.25, 1.0), (1, 0.85)])
 
@@ -600,7 +614,7 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
             _blend(frame, follow, max(0.0, min(1.0, fa)), dy=int(30 * (1 - ease(local / 0.25))))
         # bara de progres (segmentată, ca la stories)
         for k in range(len(scenes)):
-            if v2 and s["kind"] in ("hook", "end"):
+            if v2 and s["kind"] in ("tease", "hook", "end"):
                 break                        # fără bară pe primul/ultimul ecran: bucla nu se vede
             x0 = int(MX + k * (seg_w + 10))
             x1 = int(x0 + seg_w)
