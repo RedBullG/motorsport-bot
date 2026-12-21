@@ -58,11 +58,19 @@ def fit_text(draw, text, name, max_w, max_h, start, minimum, line_gap=1.0, max_l
         f = font(name, size)
         lines = wrap(draw, text, f, max_w)
         lh = int(size * line_gap)
-        if len(lines) * lh <= max_h and len(lines) <= max_lines:
+        fits_w = all(text_w(draw, ln, f) <= max_w for ln in lines)   # un cuvânt lung nu are voie să iasă din cadru
+        if len(lines) * lh <= max_h and len(lines) <= max_lines and fits_w:
             return f, lines, lh
         size -= 4
-    f = font(name, minimum)
-    return f, wrap(draw, text, f, max_w), int(minimum * line_gap)
+    # Nici la mărimea minimă nu încape (de ex. un nume foarte lung): micșorăm până intră în lățime.
+    size = minimum
+    while size > 20:
+        f = font(name, size)
+        lines = wrap(draw, text, f, max_w)
+        if all(text_w(draw, ln, f) <= max_w for ln in lines):
+            break
+        size -= 4
+    return f, lines, int(size * line_gap)
 
 
 def vmetrics(f, n, lh):
