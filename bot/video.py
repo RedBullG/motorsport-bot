@@ -275,14 +275,14 @@ def find_circuit(content):
             _CIRCUITS = json.load(open(config.ROOT / "data" / "circuits.geojson"))["features"]
         except Exception:
             _CIRCUITS = []
-    keys = [k for k in (content.get("circuit"), content.get("place")) if k]
-    blob = " ".join([content.get("headline", "")] + list(content.get("video_points") or [])).lower()
+    key = (content.get("circuit") or "").strip().lower()
+    if len(key) < 3:
+        return None, None              # știrea nu e despre un circuit anume: fără traseu
     for f in _CIRCUITS:
         pr = f["properties"]
-        names = [str(pr.get("Name", "")), str(pr.get("Location", ""))]
-        if any(k.lower() in n.lower() or n.lower() in k.lower() for k in keys for n in names if n) or \
-                any(len(n) > 4 and n.lower() in blob for n in names):
-            return pr.get("Name"), f["geometry"]["coordinates"]
+        names = [str(pr.get("Name", "")).lower(), str(pr.get("Location", "")).lower()]
+        if any(n and (key == n or key in n.split() or key in n or (len(n) > 3 and n in key)) for n in names):
+            return pr.get("Location") or pr.get("Name"), f["geometry"]["coordinates"]
     return None, None
 
 
@@ -452,6 +452,11 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
             cv2.polylines(trace_base, [tp], True, (255, 255, 255, 150), 6, cv2.LINE_AA)
             laps = max(1, round(total / 9.0))     # număr întreg de ture: bucla rămâne curată
             trace_name = cname
+            lab = Image.new("RGBA", (VW, VH), (0, 0, 0, 0))
+            ImageDraw.Draw(lab).text((VW - MX, 712), str(cname).upper(), font=font("cond", 40),
+                                     fill=(255, 255, 255, 200), anchor="ra")
+            la = np.asarray(lab)
+            trace_base[la[:, :, 3] > 0] = la[la[:, :, 3] > 0]
     follow = follow_layer(accent) if v2 else None
     SHARP = ("cover", "hook", "end")
     g_cover = vgrad([(0, 0.55), (0.2, 1.0), (0.45, 0.95), (0.7, 0.35), (1, 0.12)])

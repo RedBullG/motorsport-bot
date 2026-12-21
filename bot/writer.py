@@ -163,8 +163,9 @@ WRITE_SCHEMA = {
                   "description": "Where the story happens, 1-3 words (city, circuit or country), e.g. 'MARANELLO', "
                                  "'ABU DHABI', 'SILVERSTONE'. Empty string if unknown."},
         "circuit": {"type": "string",
-                    "description": "If the story is about a specific race track or race weekend, the track's city/"
-                                   "location name (e.g. 'Monza', 'Spa', 'Silverstone', 'Suzuka'), else empty."},
+                    "description": "ONLY if the story is about a specific race track or a race weekend at it, the "
+                                   "track's location name (e.g. 'Monza', 'Spa', 'Silverstone', 'Suzuka'). Empty "
+                                   "string for anything else (transfers, contracts, team news, interviews)."},
         "yt_title": {"type": "string",
                      "description": "YouTube Shorts title, max 60 characters, curiosity-driven but factual, "
                                     "names the driver/team, no hashtags, no ALL CAPS."},

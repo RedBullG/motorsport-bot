@@ -33,9 +33,6 @@ def make_videos(content, story, bg, accent, folder, seed, variants, conn=None):
     for k, (label, voice, fmt, fx) in enumerate(variants):
         p = folder / f"short_{fmt or config.VIDEO_STYLE}{'_voce' if voice else ''}{'_' + str(k) if k else ''}.mp4"
         c = content
-        if fx and "trace" in fx and not video.find_circuit(content)[1]:
-            c = {**content, "circuit": "Melbourne"}       # doar în probă: circuitul primei curse, ca demonstrație
-            label += " (demo: Melbourne, știrea nu e despre un circuit)"
         try:
             info = video.make_video(c, bg, accent, p, with_voice=voice, seed=seed, music_style=style, fmt=fmt,
                                     fx=fx)
@@ -184,11 +181,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
 
     videos = []
     if fmt in ("video", "both"):
-        variants = ([("ACTUALĂ", False, "v2", []),
-                     ("A – textul apare rând cu rând", False, "v2", ["build"]),
-                     ("B – rând de fapte sub titlu", False, "v2", ["facts"]),
-                     ("C – cifra numără + data și locul", False, "v2", ["count", "dateplace"]),
-                     ("E – traseul circuitului", False, "v2", ["trace"])] if video_sample
+        variants = ([("FORMATUL ALES (A + C + traseul, doar la știrile despre un circuit)", False, "v2", None)] if video_sample
                     else [("", config.VIDEO_VOICE, None, pick_fx(conn, content, dry_run))])
         videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
         if fmt == "video" and not videos:
@@ -197,7 +190,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     if video_sample:
         from bot import telegram, video
         yt_title, yt_desc = video.youtube_texts(content, story)
-        telegram.notify("🧪 TESTE – aceeași știre în 5 variante. Spune-mi care îți plac (A, B, C, E):")
+        telegram.notify("🧪 TEST – videoclipul în formatul ales:")
         for p, info, label in videos:
             _send_video_only(p, f"{label} ({info['duration']}s)", info)
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
