@@ -424,6 +424,19 @@ def cmd_run(args):
                     return
         except Exception as e:
             log(f"Launch tracker: {e}")
+    # 1c) Grila 2027: s-a confirmat oficial un pilot nou la o echipă? → grila actualizată
+    if config.LINEUP_TRACKER and _now_local().date().isoformat() <= "2027-11-30":
+        try:
+            from bot import lineups
+            stories = stories if stories is not None else load_stories(conn)
+            for st in stories:
+                hit = lineups.check_story(conn, st)
+                if hit:
+                    series, team, rin, rout = hit
+                    send_lineup(conn, series, change=(team, rin, rout))
+                    return
+        except Exception as e:
+            log(f"Grila 2027: {e}")
     # 2) Postarea normală, dacă e momentul
     ok, why = should_post_now(conn)
     if not ok:
@@ -522,11 +535,12 @@ def cmd_launches(args):
     send_launch_tracker(None, "MOTOGP", None, test=True)
 
 
-def send_lineup(conn, series, test=False):
+def send_lineup(conn, series, test=False, change=None):
     from pathlib import Path
     from bot import lineups, telegram
-    files, cap = lineups.lineup_post(series, Path("output") / "grid")
-    telegram.notify(("🧪 TEST – " if test else "") + f"🏁 GRILA {series} 2027 (postare pentru Instagram):")
+    files, cap = lineups.lineup_post(series, Path("output") / "grid", conn, change)
+    telegram.notify(("🧪 TEST – " if test else "") + f"🏁 GRILA {series} 2027" +
+                    (f" – OFICIAL: {change[1]} → {change[0]}" if change else "") + " (postare pentru Instagram):")
     telegram.send_album(files, cap)
     if not test and conn is not None:
         storage.add_post(conn, series=series, headline=f"{series} 2027 grid", topic_key="grid 2027", links=[],
@@ -535,12 +549,28 @@ def send_lineup(conn, series, test=False):
 
 
 def cmd_grid(args):
-    """Test: grila 2027 (F1 + MotoGP) și banda RUMOUR (copertă carusel + ecran video) în grupul de teste."""
+    """Test: grila 2027 (F1 + MotoGP), o actualizare simulată și banda RUMOUR, în grupul de teste."""
+    import tempfile
     from pathlib import Path
+    from types import SimpleNamespace
     from PIL import Image
-    from bot import backgrounds, render, telegram, video
+    from bot import backgrounds, lineups, render, telegram, video, writer
     send_lineup(None, "F1", test=True)
     send_lineup(None, "MOTOGP", test=True)
+    # Simulare: cum arată postarea când o echipă confirmă un pilot (bază de date temporară, nu atinge istoricul)
+    config.DB_PATH = Path(tempfile.mkdtemp()) / "sim.db"
+    sim = storage.connect()
+    real = writer.structured
+    writer.structured = lambda *a, **k: {"found": True, "series": "MOTOGP", "team": "Trackhouse",
+                                         "rider_in": "Exemplu Pilot", "rider_out": "TBA"}
+    try:
+        st = SimpleNamespace(main=SimpleNamespace(title="Trackhouse signs rider for 2027", summary="", link="sim"))
+        hit = lineups.check_story(sim, st)
+    finally:
+        writer.structured = real
+    if hit:
+        telegram.notify("🧪 TEST – SIMULARE: așa vine grila când o echipă confirmă oficial un pilot (nume inventat):")
+        send_lineup(sim, hit[0], test=True, change=hit[1:])
     c = {"series": "F1", "tag": "RUMOUR", "team": "ferrari", "headline": "Horner linked to Ferrari team principal role",
          "highlight": ["Horner"], "dek": "Exemplu de test – nu e o știre reală", "slides": [{"title": "x", "body": "y"}],
          "stat": {"value": "", "label": ""}, "question": "?", "hashtags": []}

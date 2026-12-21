@@ -160,7 +160,8 @@ VIDEO_STYLE = env("VIDEO_STYLE", "v2")                 # v2 = titlu + 3 idei com
 # Fusurile orare afișate la orele de start (țările cu cel mai mare public probabil)
 VIEWER_ZONES = [("ROMANIA", "Europe/Bucharest"), ("UK", "Europe/London"), ("CENTRAL EUROPE", "Europe/Rome"),
                 ("US EAST", "America/New_York"), ("BRAZIL", "America/Sao_Paulo"), ("AUSTRALIA (SYD)", "Australia/Sydney")]
-LAUNCH_TRACKER = env("LAUNCH_TRACKER", "1") == "1"   # pornit după aprobarea testului: actualizează trackerul din știri
+LAUNCH_TRACKER = env("LAUNCH_TRACKER", "1") == "1"
+LINEUP_TRACKER = env("LINEUP_TRACKER", "1") == "1"   # grila 2027 se publică când o echipă confirmă oficial un pilot nou   # pornit după aprobarea testului: actualizează trackerul din știri
 FX_TEST = env("FX_TEST", "0") == "1"       # rotația de test (oprită: s-au ales A + C + traseul circuitului)
 VIDEO_FX = [x for x in env("VIDEO_FX", "build,count,dateplace,trace,bigword").split(",") if x]   # trace apare doar dacă știrea e despre un circuit anume
 VIDEO_VOICE = env("VIDEO_VOICE", "0") == "1"          # voce (dezactivată: varianta aleasă e doar muzică)
