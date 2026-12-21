@@ -226,7 +226,7 @@ def raceweek_post(series, r, out_dir, seed=0):
     label = {"F1": "Formula 1", "MOTOGP": "MotoGP"}[series]
     uk, ro = ZoneInfo("Europe/London"), ZoneInfo("Europe/Bucharest")
     names, ro_names = (SNAME_MOTO, RO_S_MOTO) if series == "MOTOGP" else (SNAME, RO_S)
-    lines_en = [f"{names[c].title()}: {DNAME[t.astimezone(uk).weekday()].title()} {t.astimezone(uk):%H:%M} UK"
+    lines_en = [f"{names[c].title().replace('Gp ', 'GP ')}: {DNAME[t.astimezone(uk).weekday()].title()} {t.astimezone(uk):%H:%M} UK"
                 for c, t in st.items()]
     lines_ro = [f"{ro_names[c]}: {RO_D[t.astimezone(ro).weekday()]}, ora {t.astimezone(ro):%H:%M}" for c, t in st.items()]
     ro_tv = dict(broadcasters(series)).get("ROMANIA", "")
