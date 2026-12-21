@@ -412,6 +412,18 @@ def cmd_run(args):
         if story is not None:
             run_post(conn, args, breaking_story=story)
             return
+    # 1b) Launch tracker 2027: o echipă și-a anunțat oficial data lansării? (până la sfârșitul lui februarie)
+    if config.LAUNCH_TRACKER and _now_local().date().isoformat() <= "2027-02-28":
+        try:
+            from bot import launches
+            stories = stories if stories is not None else load_stories(conn)
+            for st in stories:
+                hit = launches.check_story(conn, st)
+                if hit:
+                    send_launch_tracker(conn, hit[0], hit[1])
+                    return
+        except Exception as e:
+            log(f"Launch tracker: {e}")
     # 2) Postarea normală, dacă e momentul
     ok, why = should_post_now(conn)
     if not ok:
@@ -488,6 +500,26 @@ def produce_explainer(conn, topic=None, test=True):
 def cmd_explainer(args):
     """Test G: un videoclip „Cum funcționează”, în grupul de teste."""
     produce_explainer(None, args.topic, test=True)
+
+
+def send_launch_tracker(conn, series, new_team=None, test=False):
+    from pathlib import Path
+    from bot import launches, telegram
+    files, cap = launches.tracker_post(series, Path("output") / "launches", conn, new_team)
+    telegram.notify(("🧪 TEST – " if test else "") + f"🗓️ LAUNCH TRACKER {series} 2027" +
+                    (f" – NOU: {new_team}" if new_team else "") + " (postare pentru Instagram):")
+    telegram.send_album(files, cap)
+    if not test and conn is not None:
+        storage.add_post(conn, series=series, headline=f"{series} launch tracker" + (f" – {new_team}" if new_team else ""),
+                         topic_key="launch tracker 2027", links=[], bg_type="none", n_slides=1, status="sent",
+                         format="carousel", kind="special")
+    log(f"Launch tracker {series} trimis" + (f" (nou: {new_team})" if new_team else "") + ".")
+
+
+def cmd_launches(args):
+    """Test: trackerul de lansări (F1 + MotoGP) în grupul de teste."""
+    send_launch_tracker(None, "F1", "Ferrari", test=True)
+    send_launch_tracker(None, "MOTOGP", None, test=True)
 
 
 def cmd_redo(args):
@@ -657,6 +689,7 @@ if __name__ == "__main__":
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
+    sub.add_parser("launches").set_defaults(f=cmd_launches)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)

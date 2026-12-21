@@ -1,0 +1,38 @@
+{
+ "_verified": "2026-12-21",
+ "_sources": "Ferrari (CEO Vigna, prânzul de Crăciun, 2026-12-16): SF-27 pe 17 feb la Maranello; Williams: FW50 pe 8 feb la Londra (50 de ani de la înființare); F1 Live Milano 18 feb (toate echipele); MotoGP: Gresini 17 ian Veneția, Ducati Lenovo 18 ian Madonna di Campiglio, Aprilia 10 feb Noale",
+ "F1": {
+  "event": {"label": "ALL 11 TEAMS · F1 LIVE MILAN", "date": "2027-02-18"},
+  "testing": "24–27 FEB · BAHRAIN",
+  "teams": [
+   {"team": "Ferrari", "color": [220, 0, 0], "date": "2027-02-17", "car": "SF-27", "venue": "Maranello"},
+   {"team": "Williams", "color": [24, 104, 219], "date": "2027-02-08", "car": "FW50", "venue": "London"},
+   {"team": "Mercedes", "color": [39, 244, 210]},
+   {"team": "McLaren", "color": [255, 128, 0]},
+   {"team": "Red Bull", "color": [54, 113, 198]},
+   {"team": "Aston Martin", "color": [34, 153, 113]},
+   {"team": "Alpine", "color": [0, 147, 204]},
+   {"team": "Racing Bulls", "color": [102, 146, 255]},
+   {"team": "Audi", "color": [190, 20, 40]},
+   {"team": "Haas", "color": [182, 186, 189]},
+   {"team": "Cadillac", "color": [200, 200, 200]}
+  ]
+ },
+ "MOTOGP": {
+  "event": {"label": "SEASON LAUNCH · RIO DE JANEIRO", "date": "2027-02-21"},
+  "testing": "31 JAN–1 FEB SEPANG · 6–7 FEB BURIRAM",
+  "teams": [
+   {"team": "Gresini Racing", "color": [90, 160, 230], "date": "2027-01-17", "venue": "Venice"},
+   {"team": "Ducati Lenovo", "color": [204, 0, 0], "date": "2027-01-18", "venue": "Madonna di Campiglio"},
+   {"team": "Aprilia Racing", "color": [60, 60, 60], "date": "2027-02-10", "venue": "Noale"},
+   {"team": "VR46", "color": [240, 220, 0]},
+   {"team": "Trackhouse", "color": [0, 120, 200]},
+   {"team": "Red Bull KTM", "color": [255, 102, 0]},
+   {"team": "Tech3", "color": [230, 90, 30]},
+   {"team": "Honda HRC", "color": [200, 16, 46]},
+   {"team": "LCR Honda", "color": [230, 230, 230]},
+   {"team": "Yamaha", "color": [20, 60, 160]},
+   {"team": "Pramac", "color": [120, 40, 160]}
+  ]
+ }
+}
