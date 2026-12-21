@@ -52,10 +52,15 @@ def build_scenes_v2(content):
     st = content.get("stat") or {}
     for i, txt in enumerate(pts[:3]):
         title = content["slides"][i]["title"] if i < len(content["slides"]) else ""
-        sc.append({"kind": "point", "n": i + 1, "title": title, "body": txt, "say": ""})
+        pb = (content.get("point_big") or [])
+        big = pb[i] if i < len(pb) else {}
+        sc.append({"kind": "point", "n": i + 1, "title": title, "body": txt, "say": "",
+                   "big": big.get("big", ""), "big_label": big.get("label", "")})
         if i == 0 and st.get("value", "").strip():
             sc.append({"kind": "stat", "value": st["value"], "label": st["label"], "say": ""})
     sc.append({"kind": "end", "hook": hook, "say": ""})
+    if content.get("_focus"):
+        sc.insert(1, {"kind": "focus", "say": ""})
     return sc
 
 
@@ -66,6 +71,8 @@ def duration_v2(s):
         return float(np.clip(len(s["body"]) / 18 + 1.4, 3.4, 7.0))
     if s["kind"] == "stat":
         return 2.1
+    if s["kind"] == "focus":
+        return 2.4
     return 2.2
 
 
@@ -150,6 +157,9 @@ def scene_layer(s, content, accent, fx=(), stat_value=None):
         for i, line in enumerate(dek_lines if dek else []):
             text((MX, 1430 - dek_h + i * dek_lh), line, dek_f, (230, 230, 232))
 
+    elif s["kind"] == "focus":
+        pass                                   # ecranul cu poza: săgeata e desenată în bucla de cadre
+
     elif s["kind"] in ("hook", "end"):
         # Eticheta scurtă + titlul complet al știrii + o linie de context. „end” e identic (bucla).
         f, lines, lh = fit_text(dr, content["headline"].upper(), "display", TEXT_W, 620, 150, 88, 1.02, 5)
@@ -191,8 +201,16 @@ def scene_layer(s, content, accent, fx=(), stat_value=None):
                 text((MX, y + vh + 50 - stop + i * slh), line, sf, accent if use_facts else (232, 232, 236))
 
     elif s["kind"] == "point":
-        text((MX - 6, 500), f"{s['n']:02d}", font("display", 150), accent)
-        y = 730
+        if "bigword" in fx and s.get("big"):
+            if s.get("big_label"):
+                text((MX, 400), s["big_label"].upper(), font("cond", 52), (235, 235, 240))
+            bf_, bl_, blh_ = fit_text(dr, s["big"].upper(), "display", TEXT_W, 240, 230, 110, 1.0, 1)
+            btop_, bvh_ = vmetrics(bf_, 1, blh_)
+            text((MX - 6, 470 - btop_), bl_[0], bf_, accent)
+            y = 470 + bvh_ + 60
+        else:
+            text((MX - 6, 500), f"{s['n']:02d}", font("display", 150), accent)
+            y = 730
         if s.get("title"):
             label(MX, y, s["title"].upper(), font("cond", 54), accent, h=76, pad=26)
             y += 120
@@ -301,6 +319,32 @@ def trace_path(coords, box):
     return np.c_[np.interp(t, seg, xy[:, 0]), np.interp(t, seg, xy[:, 1])]
 
 
+def _callout(frame, x, y, label, accent, a):
+    """Punct pe detaliu + linie + eticheta (stilul „Nose → Air speed”)."""
+    if a <= 0 or not (40 < x < VW - 40 and 200 < y < VH - 300):
+        return
+    left = x > VW / 2
+    ex, ey = x + (-170 if left else 170), y - 170
+    hx = ex + (-90 if left else 90)
+    ov = frame.copy()
+    col = tuple(int(c) for c in accent[::-1])
+    cv2.line(ov, (x, y), (ex, ey), (255, 255, 255), 4, cv2.LINE_AA)
+    cv2.line(ov, (ex, ey), (hx, ey), (255, 255, 255), 4, cv2.LINE_AA)
+    cv2.circle(ov, (x, y), 20, col, 5, cv2.LINE_AA)
+    cv2.circle(ov, (x, y), 9, (255, 255, 255), -1, cv2.LINE_AA)
+    im = Image.fromarray(cv2.cvtColor(ov, cv2.COLOR_BGR2RGB))
+    d = ImageDraw.Draw(im)
+    f = font("display", 76)
+    t = label.upper()
+    tw = text_w(d, t, f)
+    tx = hx - tw - 16 if left else hx + 16
+    tx = int(np.clip(tx, MX, VW - MX - tw))
+    d.text((tx + 3, ey + 3), t, font=f, fill=(0, 0, 0), anchor="lm")
+    d.text((tx, ey), t, font=f, fill=(255, 255, 255), anchor="lm")
+    ov = cv2.cvtColor(np.asarray(im), cv2.COLOR_RGB2BGR)
+    cv2.addWeighted(ov, a, frame, 1 - a, 0, dst=frame)
+
+
 def follow_layer(accent):
     rgb = Image.new("RGB", (VW, VH), (0, 0, 0))
     mask = Image.new("L", (VW, VH), 0)
@@ -338,20 +382,29 @@ class KenBurns:
         self.c1 = np.array([bw / 2 + rng.uniform(-60, 60), bh / 2 + rng.uniform(-80, 80)])
         self.z0, self.z1 = 1.0, 1.16
 
-    def frame(self, t, src):
+    def params(self, t):
         p = t / max(self.total, 1e-6)
         if self.loop:                      # dus-întors: ultimul cadru = primul (bucla Shorts)
             p = float(np.sin(np.pi * min(1.0, p)))
         z = self.z0 + (self.z1 - self.z0) * p
-        bh, bw = src.shape[:2]
+        cx, cy = self.c0 + (self.c1 - self.c0) * p
+        return cx, cy, z
+
+    def matrix(self, cx, cy, z):
+        bh, bw = self.big.shape[:2]
         h = bh / 1.25 / z
         w = h * VW / VH
-        cx, cy = self.c0 + (self.c1 - self.c0) * p
-        cx = np.clip(cx, w / 2, bw - w / 2)
-        cy = np.clip(cy, h / 2, bh - h / 2)
+        cx = float(np.clip(cx, w / 2, bw - w / 2))
+        cy = float(np.clip(cy, h / 2, bh - h / 2))
         s = VW / w
-        M = np.float32([[s, 0, -(cx - w / 2) * s], [0, s, -(cy - h / 2) * s]])
-        return cv2.warpAffine(src, M, (VW, VH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        return np.float32([[s, 0, -(cx - w / 2) * s], [0, s, -(cy - h / 2) * s]])
+
+    def frame_at(self, src, cx, cy, z):
+        return cv2.warpAffine(src, self.matrix(cx, cy, z), (VW, VH), flags=cv2.INTER_LINEAR,
+                              borderMode=cv2.BORDER_REFLECT)
+
+    def frame(self, t, src):
+        return self.frame_at(src, *self.params(t))
 
 
 def vgrad(stops):
@@ -394,6 +447,17 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
     v2 = (fmt or config.VIDEO_STYLE) == "v2"
     if v2:
         with_voice = False
+    focus = None
+    if v2 and "focus" in tuple(config.VIDEO_FX if fx is None else fx):
+        try:
+            from . import vision
+            src_img = bg.info.get("raw", bg) if hasattr(bg, "info") else bg
+            prev = render_fit(src_img, int(VW * 1.25), int(VH * 1.25))
+            focus = vision.find_focus(prev, content)
+        except Exception as e:
+            print(f"  [focus] {e}")
+            focus = None
+        content = {**content, "_focus": bool(focus)}
     scenes = build_scenes_v2(content) if v2 else build_scenes(content)
     tmp = Path(tempfile.mkdtemp())
 
@@ -458,7 +522,7 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
             la = np.asarray(lab)
             trace_base[la[:, :, 3] > 0] = la[la[:, :, 3] > 0]
     follow = follow_layer(accent) if v2 else None
-    SHARP = ("cover", "hook", "end")
+    SHARP = ("cover", "hook", "end", "focus")
     g_cover = vgrad([(0, 0.55), (0.2, 1.0), (0.45, 0.95), (0.7, 0.35), (1, 0.12)])
     g_other = vgrad([(0, 0.75), (0.25, 1.0), (1, 0.85)])
 
@@ -479,13 +543,26 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
         local = tt - s["start"]
         # fundal: clar pe copertă, întunecat+blur pe restul, cu tranziție
         sharp_w = 1.0 if s["kind"] in SHARP else 0.0
-        if idx == 1 and local < 0.35:
+        if idx >= 1 and scenes[idx - 1]["kind"] in SHARP and s["kind"] not in SHARP and local < 0.35:
             sharp_w = 1 - ease(local / 0.35)
         elif v2 and s["kind"] == "end" and local < 0.35:
             sharp_w = ease(local / 0.35)
         if sharp_w >= 1:
-            frame = kb.frame(tt, kb.big)
-            frame = (frame * g_cover).astype(np.uint8)
+            if s["kind"] == "focus" and focus is not None:
+                # camera pleacă din poziția curentă și se apropie de detaliul găsit
+                cx0, cy0, z0 = kb.params(s["start"])
+                q = ease(min(1.0, local / 1.4))
+                fx_, fy_ = focus["c"]
+                cx_, cy_, z_ = cx0 + (fx_ - cx0) * q, cy0 + (fy_ - cy0) * q, z0 + (focus["z"] - z0) * q
+                frame = kb.frame_at(kb.big, cx_, cy_, z_)
+                Mx = kb.matrix(cx_, cy_, z_)
+                px_, py_ = Mx @ np.array([fx_, fy_, 1.0])
+                call = (int(px_), int(py_), focus["label"], accent, min(1.0, max(0.0, (local - 0.9) / 0.5)))
+            else:
+                frame = kb.frame(tt, kb.big)
+            frame = (frame * (g_other * 0.25 + 0.75 if s["kind"] == "focus" else g_cover)).astype(np.uint8)
+            if s["kind"] == "focus" and focus is not None:
+                _callout(frame, *call)
         elif sharp_w <= 0:
             frame = kb.frame(tt, kb.dark)
             frame = (frame * g_other).astype(np.uint8)

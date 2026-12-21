@@ -156,6 +156,14 @@ WRITE_SCHEMA = {
                                         "characters each, each understandable on its own with names, numbers "
                                         "and context: 1) what happened and who, 2) the key detail or quote, "
                                         "3) why it matters / what happens next."},
+        "point_big": {"type": "array", "minItems": 3, "maxItems": 3,
+                      "items": {"type": "object", "properties": {
+                          "label": {"type": "string", "description": "1-3 words, e.g. 'Sensors', 'Every second', 'Contract'"},
+                          "big": {"type": "string", "description": "The key number or ONE word for that video point, "
+                                                                   "max 8 characters, e.g. '240+', '1.1M', '2028', 'HEAT', 'P3'"}},
+                          "required": ["label", "big"]},
+                      "description": "For each of the 3 video_points (same order): the giant keyword/number shown "
+                                     "above it, with a small label. Must be a fact from that point."},
         "facts": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"},
                   "description": "3 ultra-short key facts for a strip like '3 ROUNDS · 6 WEEKS · POINTS CARRY OVER', "
                                  "each max 22 characters, concrete (numbers, names, dates)."},
@@ -200,7 +208,7 @@ WRITE_SCHEMA = {
                                        "transfers, quotes); 'carousel' for detail-heavy stories worth reading "
                                        "slowly (analysis, technical, regulations)."},
     },
-    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "video_points", "facts", "place", "circuit", "yt_title", "slides", "stat",
+    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "video_points", "point_big", "facts", "place", "circuit", "yt_title", "slides", "stat",
                  "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
@@ -248,6 +256,8 @@ def _normalize(data, story):
     data["video_points"] = [x if len(x) <= 150 else x[:147].rsplit(" ", 1)[0] + "…" for x in pts][:3]
     data["yt_title"] = str(data.get("yt_title") or "").strip()
     data["facts"] = [str(x).strip() for x in (data.get("facts") or []) if str(x).strip()][:3]
+    data["point_big"] = [{"label": str(x.get("label", "")).strip()[:24], "big": str(x.get("big", "")).strip()[:10]}
+                         for x in (data.get("point_big") or []) if isinstance(x, dict)][:3]
     data["place"] = str(data.get("place") or "").strip()
     data["circuit"] = str(data.get("circuit") or "").strip()
     if not isinstance(data["stat"], dict):
@@ -301,13 +311,14 @@ def basic_post(story, full_texts):
     }
 
 
-def write_post(story, full_texts):
+def write_post(story, full_texts, extra=""):
     if config.TEXT_AI != "none":
         src_blocks = []
         for a in story.articles[:3]:
             body = full_texts.get(a.link) or a.summary
             src_blocks.append(f"SOURCE: {a.source}\nTITLE: {a.title}\nTEXT:\n{body}")
-        user = "Write the post for this story.\n\n" + "\n\n---\n\n".join(src_blocks)
+        user = "Write the post for this story.\n\n" + (extra + "\n\n" if extra else "") + \
+               "\n\n---\n\n".join(src_blocks)
         try:
             data = _normalize(structured(WRITE_SYSTEM, user, WRITE_SCHEMA, "post_content"), story)
             if data.get("headline") and len(data["slides"]) >= 1:

@@ -6,7 +6,7 @@ on:
       mode:
         description: "Teste separate de postarea zilnică: nu salvează istoricul și nu blochează rulările normale"
         type: choice
-        options: [video-sample, dry-run, test-setup]
+        options: [ideas, video-sample, dry-run, test-setup, calendar]
         default: video-sample
 
 permissions:
@@ -56,4 +56,9 @@ jobs:
             video-sample) python main.py run --video-sample ;;
             dry-run)      python main.py run --dry-run ;;
             test-setup)   python main.py test-setup ;;
+            calendar)     python main.py calendar F1 MOTOGP --reel ;;
+            ideas)        python main.py run --video-sample || true
+                          python main.py explainer --topic $((RANDOM % 12)) || true
+                          python main.py calendar F1 MOTOGP --reel || true
+                          python main.py raceweek --test ;;
           esac

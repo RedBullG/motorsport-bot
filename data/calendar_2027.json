@@ -1,0 +1,976 @@
+{
+ "_sources": {
+  "F1": "formula1.com/en/racing/2027 (date și etape, verificat 21.12.2026); orele de start: FIA (fia.official), 9.12.2026; sprinturi și Türkiye* (omologare FIA): anunțul F1/FIA",
+  "MotoGP": "motogp.com – „2027 MotoGP calendar revealed” (verificat 21.12.2026); orele standard: postarea oficială MotoGP din 11.12.2026"
+ },
+ "F1": {
+  "season": 2027,
+  "status": "official",
+  "testing": "24–27 FEB · BAHRAIN",
+  "rounds": [
+   {
+    "r": 1,
+    "start": "2027-03-12",
+    "end": "2027-03-14",
+    "gp": "Bahrain",
+    "circuit": "Sakhir",
+    "sprint": true,
+    "tz": "Asia/Bahrain",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "18:30"
+     ],
+     "S": [
+      "sat",
+      "15:00"
+     ],
+     "Q": [
+      "sat",
+      "19:00"
+     ],
+     "R": [
+      "sun",
+      "18:00"
+     ]
+    }
+   },
+   {
+    "r": 2,
+    "start": "2027-03-19",
+    "end": "2027-03-21",
+    "gp": "Saudi Arabia",
+    "circuit": "Jeddah",
+    "sprint": false,
+    "tz": "Asia/Riyadh",
+    "sessions": {
+     "Q": [
+      "sat",
+      "20:00"
+     ],
+     "R": [
+      "sun",
+      "21:00"
+     ]
+    }
+   },
+   {
+    "r": 3,
+    "start": "2027-04-02",
+    "end": "2027-04-04",
+    "gp": "Australia",
+    "circuit": "Melbourne",
+    "sprint": true,
+    "tz": "Australia/Melbourne",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "16:30"
+     ],
+     "S": [
+      "sat",
+      "12:00"
+     ],
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 4,
+    "start": "2027-04-09",
+    "end": "2027-04-11",
+    "gp": "Japan",
+    "circuit": "Suzuka",
+    "sprint": true,
+    "tz": "Asia/Tokyo",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "15:30"
+     ],
+     "S": [
+      "sat",
+      "11:00"
+     ],
+     "Q": [
+      "sat",
+      "15:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 5,
+    "start": "2027-04-16",
+    "end": "2027-04-18",
+    "gp": "China",
+    "circuit": "Shanghai",
+    "sprint": false,
+    "tz": "Asia/Shanghai",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 6,
+    "start": "2027-04-30",
+    "end": "2027-05-02",
+    "gp": "Miami",
+    "circuit": "Miami",
+    "sprint": false,
+    "tz": "America/New_York",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "16:00"
+     ]
+    }
+   },
+   {
+    "r": 7,
+    "start": "2027-05-21",
+    "end": "2027-05-23",
+    "gp": "Canada",
+    "circuit": "Montreal",
+    "sprint": true,
+    "tz": "America/Toronto",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "16:30"
+     ],
+     "S": [
+      "sat",
+      "12:00"
+     ],
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 8,
+    "start": "2027-06-04",
+    "end": "2027-06-06",
+    "gp": "Monaco",
+    "circuit": "Monaco",
+    "sprint": true,
+    "tz": "Europe/Monaco",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "16:30"
+     ],
+     "S": [
+      "sat",
+      "12:00"
+     ],
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 9,
+    "start": "2027-06-18",
+    "end": "2027-06-20",
+    "gp": "Portugal",
+    "circuit": "Portimão",
+    "sprint": false,
+    "tz": "Europe/Lisbon",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 10,
+    "start": "2027-07-02",
+    "end": "2027-07-04",
+    "gp": "Great Britain",
+    "circuit": "Silverstone",
+    "sprint": true,
+    "tz": "Europe/London",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "16:30"
+     ],
+     "S": [
+      "sat",
+      "12:00"
+     ],
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 11,
+    "start": "2027-07-09",
+    "end": "2027-07-11",
+    "gp": "Austria",
+    "circuit": "Spielberg",
+    "sprint": false,
+    "tz": "Europe/Vienna",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 12,
+    "start": "2027-07-23",
+    "end": "2027-07-25",
+    "gp": "Belgium",
+    "circuit": "Spa-Francorchamps",
+    "sprint": false,
+    "tz": "Europe/Brussels",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 13,
+    "start": "2027-07-30",
+    "end": "2027-08-01",
+    "gp": "Hungary",
+    "circuit": "Budapest",
+    "sprint": false,
+    "tz": "Europe/Budapest",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 14,
+    "start": "2027-09-03",
+    "end": "2027-09-05",
+    "gp": "Italy",
+    "circuit": "Monza",
+    "sprint": true,
+    "tz": "Europe/Rome",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "16:30"
+     ],
+     "S": [
+      "sat",
+      "12:00"
+     ],
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 15,
+    "start": "2027-09-10",
+    "end": "2027-09-12",
+    "gp": "Spain",
+    "circuit": "Madrid",
+    "sprint": false,
+    "tz": "Europe/Madrid",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 16,
+    "start": "2027-09-24",
+    "end": "2027-09-26",
+    "gp": "Azerbaijan",
+    "circuit": "Baku",
+    "sprint": false,
+    "tz": "Asia/Baku",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 17,
+    "start": "2027-10-01",
+    "end": "2027-10-03",
+    "gp": "Türkiye",
+    "circuit": "Istanbul",
+    "sprint": false,
+    "note": "subject to FIA homologation",
+    "tz": "Europe/Istanbul",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 18,
+    "start": "2027-10-08",
+    "end": "2027-10-10",
+    "gp": "Singapore",
+    "circuit": "Singapore",
+    "sprint": false,
+    "tz": "Asia/Singapore",
+    "sessions": {
+     "Q": [
+      "sat",
+      "21:00"
+     ],
+     "R": [
+      "sun",
+      "20:00"
+     ]
+    }
+   },
+   {
+    "r": 19,
+    "start": "2027-10-22",
+    "end": "2027-10-24",
+    "gp": "United States",
+    "circuit": "Austin",
+    "sprint": false,
+    "tz": "America/Chicago",
+    "sessions": {
+     "Q": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    }
+   },
+   {
+    "r": 20,
+    "start": "2027-10-29",
+    "end": "2027-10-31",
+    "gp": "Mexico",
+    "circuit": "Mexico City",
+    "sprint": false,
+    "tz": "America/Mexico_City",
+    "sessions": {
+     "Q": [
+      "sat",
+      "15:00"
+     ],
+     "R": [
+      "sun",
+      "14:00"
+     ]
+    }
+   },
+   {
+    "r": 21,
+    "start": "2027-11-05",
+    "end": "2027-11-07",
+    "gp": "Brazil",
+    "circuit": "São Paulo",
+    "sprint": true,
+    "tz": "America/Sao_Paulo",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "15:30"
+     ],
+     "S": [
+      "sat",
+      "11:00"
+     ],
+     "Q": [
+      "sat",
+      "15:00"
+     ],
+     "R": [
+      "sun",
+      "14:00"
+     ]
+    }
+   },
+   {
+    "r": 22,
+    "start": "2027-11-18",
+    "end": "2027-11-20",
+    "gp": "Las Vegas",
+    "circuit": "Las Vegas",
+    "sprint": false,
+    "tz": "America/Los_Angeles",
+    "sessions": {
+     "Q": [
+      "fri",
+      "20:00"
+     ],
+     "R": [
+      "sat",
+      "20:00"
+     ]
+    }
+   },
+   {
+    "r": 23,
+    "start": "2027-12-03",
+    "end": "2027-12-05",
+    "gp": "Qatar",
+    "circuit": "Lusail",
+    "sprint": true,
+    "tz": "Asia/Qatar",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "20:30"
+     ],
+     "S": [
+      "sat",
+      "17:00"
+     ],
+     "Q": [
+      "sat",
+      "21:00"
+     ],
+     "R": [
+      "sun",
+      "19:00"
+     ]
+    }
+   },
+   {
+    "r": 24,
+    "start": "2027-12-10",
+    "end": "2027-12-12",
+    "gp": "Abu Dhabi",
+    "circuit": "Yas Marina",
+    "sprint": true,
+    "tz": "Asia/Dubai",
+    "sessions": {
+     "SQ": [
+      "fri",
+      "17:30"
+     ],
+     "S": [
+      "sat",
+      "14:00"
+     ],
+     "Q": [
+      "sat",
+      "18:00"
+     ],
+     "R": [
+      "sun",
+      "17:00"
+     ]
+    }
+   }
+  ],
+  "times_source": "FIA, orele de start 2027 (ora locală), publicate 9.12.2026"
+ },
+ "MotoGP": {
+  "season": 2027,
+  "status": "official",
+  "rounds": [
+   {
+    "r": 1,
+    "start": "2027-03-05",
+    "end": "2027-03-07",
+    "gp": "Thailand",
+    "circuit": "Buriram",
+    "tz": "Asia/Bangkok",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 2,
+    "start": "2027-03-12",
+    "end": "2027-03-14",
+    "gp": "Qatar",
+    "circuit": "Lusail",
+    "tz": "Asia/Qatar",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 3,
+    "start": "2027-04-02",
+    "end": "2027-04-04",
+    "gp": "Brazil",
+    "circuit": "Goiânia",
+    "tz": "America/Sao_Paulo",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 4,
+    "start": "2027-04-09",
+    "end": "2027-04-11",
+    "gp": "Argentina",
+    "circuit": "Buenos Aires",
+    "tz": "America/Argentina/Buenos_Aires",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 5,
+    "start": "2027-04-23",
+    "end": "2027-04-25",
+    "gp": "USA",
+    "circuit": "Austin",
+    "tz": "America/Chicago",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 6,
+    "start": "2027-05-07",
+    "end": "2027-05-09",
+    "gp": "Spain",
+    "circuit": "Jerez",
+    "tz": "Europe/Madrid",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 7,
+    "start": "2027-05-14",
+    "end": "2027-05-16",
+    "gp": "France",
+    "circuit": "Le Mans",
+    "tz": "Europe/Paris",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 8,
+    "start": "2027-05-28",
+    "end": "2027-05-30",
+    "gp": "Italy",
+    "circuit": "Mugello",
+    "tz": "Europe/Rome",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 9,
+    "start": "2027-06-11",
+    "end": "2027-06-13",
+    "gp": "Catalonia",
+    "circuit": "Barcelona",
+    "tz": "Europe/Madrid",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 10,
+    "start": "2027-06-25",
+    "end": "2027-06-27",
+    "gp": "Netherlands",
+    "circuit": "Assen",
+    "tz": "Europe/Amsterdam",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 11,
+    "start": "2027-07-09",
+    "end": "2027-07-11",
+    "gp": "Germany",
+    "circuit": "Sachsenring",
+    "tz": "Europe/Berlin",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 12,
+    "start": "2027-07-16",
+    "end": "2027-07-18",
+    "gp": "Czechia",
+    "circuit": "Brno",
+    "tz": "Europe/Prague",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 13,
+    "start": "2027-08-13",
+    "end": "2027-08-15",
+    "gp": "Great Britain",
+    "circuit": "Silverstone",
+    "tz": "Europe/London",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 14,
+    "start": "2027-08-27",
+    "end": "2027-08-29",
+    "gp": "Austria",
+    "circuit": "Spielberg",
+    "tz": "Europe/Vienna",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 15,
+    "start": "2027-09-10",
+    "end": "2027-09-12",
+    "gp": "San Marino",
+    "circuit": "Misano",
+    "tz": "Europe/San_Marino",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 16,
+    "start": "2027-09-17",
+    "end": "2027-09-19",
+    "gp": "Aragón",
+    "circuit": "MotorLand",
+    "tz": "Europe/Madrid",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 17,
+    "start": "2027-10-01",
+    "end": "2027-10-03",
+    "gp": "Portugal",
+    "circuit": "Portimão",
+    "tz": "Europe/Lisbon",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 18,
+    "start": "2027-10-15",
+    "end": "2027-10-17",
+    "gp": "Japan",
+    "circuit": "Motegi",
+    "tz": "Asia/Tokyo",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 19,
+    "start": "2027-10-22",
+    "end": "2027-10-24",
+    "gp": "Malaysia",
+    "circuit": "Sepang",
+    "tz": "Asia/Kuala_Lumpur",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 20,
+    "start": "2027-10-29",
+    "end": "2027-10-31",
+    "gp": "Indonesia",
+    "circuit": "Mandalika",
+    "tz": "Asia/Makassar",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 21,
+    "start": "2027-11-12",
+    "end": "2027-11-14",
+    "gp": "Australia",
+    "circuit": "Adelaide",
+    "tz": "Australia/Adelaide",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   },
+   {
+    "r": 22,
+    "start": "2027-11-26",
+    "end": "2027-11-28",
+    "gp": "Valencia",
+    "circuit": "Cheste",
+    "tz": "Europe/Madrid",
+    "sessions": {
+     "S": [
+      "sat",
+      "16:00"
+     ],
+     "R": [
+      "sun",
+      "15:00"
+     ]
+    },
+    "standard_times": true
+   }
+  ],
+  "times_source": "MotoGP, programul standard 2027 (ora locală): Sprint sâmbătă 16:00, GP duminică 15:00 – poate diferi la unele etape"
+ }
+}

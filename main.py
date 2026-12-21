@@ -181,7 +181,10 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
 
     videos = []
     if fmt in ("video", "both"):
-        variants = ([("FORMATUL ALES (A + C + traseul, doar la știrile despre un circuit)", False, "v2", None)] if video_sample
+        variants = ([("F + H – cifra/cuvântul mare + zoom cu săgeată pe poză", False, "v2",
+                      ["build", "count", "dateplace", "trace", "bigword", "focus"]),
+                     ("F – doar cifra/cuvântul mare", False, "v2", ["build", "count", "dateplace", "trace", "bigword"])]
+                    if video_sample
                     else [("", config.VIDEO_VOICE, None, pick_fx(conn, content, dry_run))])
         videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
         if fmt == "video" and not videos:
@@ -190,21 +193,13 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False):
     if video_sample:
         from bot import telegram, video
         yt_title, yt_desc = video.youtube_texts(content, story)
-        telegram.notify("🧪 TEST – videoclipul în formatul ales:")
+        telegram.notify("🧪 TEST F și H – aceeași știre:")
         for p, info, label in videos:
             _send_video_only(p, f"{label} ({info['duration']}s)", info)
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_desc[:4096],
                                            "disable_web_page_preview": True})
         log("Mostre video trimise pe Telegram.")
-        try:
-            from bot import stats
-            files, cap = stats.standings_post(folder / "standings")
-            telegram.notify("🧪 TEST D – postare „utilă” cu date oficiale (carusel cu clasamentul F1):")
-            telegram.send_album(files, cap)
-            log("Test D (clasament) trimis.")
-        except Exception as e:
-            log(f"Test D eșuat: {e}")
         return folder
 
     if dry_run:
@@ -345,6 +340,61 @@ def cmd_run(args):
         log(f"Nu postez acum: {why}.")
         return
     run_post(conn, args, stories=stories)
+
+
+def cmd_calendar(args):
+    """Calendarul sezonului (F1 / MotoGP): carusel + Reel, trimise pe Telegram."""
+    from pathlib import Path
+    from bot import calendar_post, calendar_video, telegram
+    out = Path("output") / "calendar"
+    for series in args.series:
+        files, cap = calendar_post.calendar_post(series, out)
+        telegram.notify(f"🗓️ CARUSEL – calendarul {series} 2027 (doar pentru Instagram):")
+        telegram.send_album(files, cap)
+        log(f"Calendar {series} (carusel) trimis.")
+        if args.reel:
+            p = out / f"calendar_{series.lower()}.mp4"
+            info = calendar_video.make_calendar_video(series, p, seed=random.randint(0, 10**6))
+            _send_video_only(p, f"🎬 REEL – calendarul {series} 2027 ({info['duration']}s)", info)
+            telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap})
+            log(f"Calendar {series} (Reel) trimis.")
+
+
+def cmd_raceweek(args):
+    """Postarea „Săptămâna cursei”. Cu --test: prima etapă din fiecare campionat, ca exemplu."""
+    from pathlib import Path
+    from bot import calendar_post, raceweek, telegram
+    for series in ("F1", "MOTOGP"):
+        r = calendar_post.load(series)["rounds"][0] if args.test else raceweek.find_round(series)
+        if not r:
+            continue
+        files, cap = raceweek.raceweek_post(series, r, Path("output") / "raceweek")
+        telegram.notify(f"🏁 CARUSEL – săptămâna cursei: {series} {r['gp']}:")
+        telegram.send_album(files, cap)
+        log(f"Race week {series} {r['gp']} trimis.")
+
+
+def cmd_explainer(args):
+    """Test G: un videoclip „Cum funcționează”, scris doar din Wikipedia."""
+    from bot import explainer, telegram, video
+    story, full, extra = explainer.make_story(args.topic)
+    content = writer.write_post(story, full, extra=extra)
+    content["tag"] = "EXPLAINED"
+    log(f"Explainer: {content['headline']}")
+    accent = render.accent_for(content)
+    seed = random.randint(0, 10**9)
+    bg, bg_type, credit, bg_id = backgrounds.pick_background(content["series"], accent, content, seed, [])
+    content["photo_credit"] = credit
+    folder = config.OUTPUT_DIR / f"explainer_{seed % 1000:03d}"
+    folder.mkdir(parents=True, exist_ok=True)
+    p = folder / "explainer.mp4"
+    info = video.make_video(content, bg, accent, p, with_voice=False, seed=seed, fmt="v2",
+                            fx=["build", "count", "bigword", "focus"])
+    yt_title, yt_desc = video.youtube_texts(content, story)
+    telegram.notify("🧪 TEST G – „Cum funcționează” (doar din Wikipedia):")
+    _send_video_only(p, f"G – {content['headline']} ({info['duration']}s)", info)
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.build_caption(content, story)})
 
 
 def cmd_test_setup(_):
@@ -488,6 +538,11 @@ if __name__ == "__main__":
     r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
+    c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
+    c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
+    rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)
+    ex = sub.add_parser("explainer"); ex.add_argument("--topic", type=int, default=None)
+    ex.set_defaults(f=cmd_explainer)
     sub.add_parser("insights").set_defaults(f=cmd_insights)
     sub.add_parser("sources").set_defaults(f=cmd_sources)
     sub.add_parser("refresh-token").set_defaults(f=cmd_refresh)
