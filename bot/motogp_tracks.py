@@ -14,19 +14,19 @@ TRACK_GREY = "#a0a0a0"          # culoarea pistei în planurile oficiale
 _CACHE = {}
 
 
+def _events(season):
+    if season not in _CACHE:
+        r = requests.get(API, params={"seasonYear": season}, headers=UA, timeout=30)
+        r.raise_for_status()
+        _CACHE[season] = r.json()
+    return _CACHE[season]
+
+
 def _event(season, start):
-    key = (season, start)
-    if key in _CACHE:
-        return _CACHE[key]
-    r = requests.get(API, params={"seasonYear": season}, headers=UA, timeout=30)
-    r.raise_for_status()
-    ev = None
-    for e in r.json():
+    for e in _events(season):
         if (e.get("date_start") or "")[:10] == start and e.get("circuit"):
-            ev = e
-            break
-    _CACHE[key] = ev
-    return ev
+            return e
+    return None
 
 
 def _css(svg_text):

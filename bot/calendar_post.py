@@ -47,6 +47,17 @@ def _mini_track(name):
     return xy / max(xy.max(), 1e-9)
 
 
+def _motogp_track(r):
+    """Traseul MotoGP din planul oficial (API-ul public motogp.com), sau None."""
+    try:
+        from .motogp_tracks import circuit_info
+        info = circuit_info(r)
+        return info["pts"] if info and info.get("pts") is not None else None
+    except Exception as e:
+        print(f"  [MotoGP] {r.get('circuit')}: traseu indisponibil ({e})")
+        return None
+
+
 def _draw_track(img, xy, box, color, width=3):
     x0, y0, x1, y1 = box
     s = min(x1 - x0, y1 - y0)
@@ -115,7 +126,7 @@ def _list(series, cal, rows, accent, idx, total):
         d.text((M + 330, y + 50), r["circuit"], font=font("body_med", 24), fill=GREY)
         if r.get("sprint"):
             slant_label(img, W - M - 250, int(cy - 20), "SPRINT", font("cond", 28), accent, h=40, pad=14)
-        tr = _mini_track(r["circuit"]) if series == "F1" else None   # traseele din fișier sunt variantele F1
+        tr = _mini_track(r["circuit"]) if series == "F1" else _motogp_track(r)
         if tr is not None:
             _draw_track(img, tr, (W - M - 80, y + 8, W - M, y + rh - 14), (235, 235, 240), 2)
     if notes:
