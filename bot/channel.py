@@ -10,7 +10,7 @@ from . import config
 
 
 def enabled():
-    return bool(config.TELEGRAM_CHANNEL_ID)
+    return bool(config.TELEGRAM_CHANNEL_ID) and config.TELEGRAM_CHANNEL_ID != "-"
 
 
 def _clean(caption, link=""):

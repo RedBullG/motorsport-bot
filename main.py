@@ -602,6 +602,27 @@ def cmd_grid(args):
     telegram.send_album([out / "rumour_cover.jpg", out / "rumour_video.jpg"], "Copertă carusel + ecran din video (exemplu)")
 
 
+def cmd_channel_hello(args):
+    """Primul conținut din canalul public: bun venit + calendarele 2027."""
+    from pathlib import Path
+    from bot import calendar_post, channel, telegram
+    if not channel.enabled():
+        log("Canalul nu e configurat.")
+        return
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHANNEL_ID, "disable_web_page_preview": True, "text":
+        "🏁 Welcome to Motorsport News International!\n\n"
+        "F1 & MotoGP news, fast and short: breaking news, videos, carousels, race-week start times "
+        "and the 2027 calendars, all in one place.\n\n"
+        "🔔 Turn on notifications so you never miss a story.\n\n"
+        f"📸 Instagram: {config.INSTAGRAM_URL}\n▶️ YouTube: {config.YOUTUBE_URL}\n\n"
+        "🇷🇴 Bine ai venit! Știri F1 și MotoGP pe scurt, imediat ce apar."})
+    out = Path("output") / "calendar"
+    for series in ("F1", "MOTOGP"):
+        files, cap = calendar_post.calendar_post(series, out)
+        channel.publish_album(files, cap)
+    log("Canal: mesajul de bun venit și calendarele publicate.")
+
+
 def cmd_redo(args):
     """Refă o postare (aceeași știre, text și video noi) și o trimite în locul celei vechi."""
     import json as _json
@@ -771,6 +792,7 @@ if __name__ == "__main__":
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
     sub.add_parser("grid").set_defaults(f=cmd_grid)
+    sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)

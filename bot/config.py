@@ -137,8 +137,8 @@ IMAGE_QUALITY = env("IMAGE_QUALITY", "medium")        # low / medium / high
 # "meta"       – publicare automată prin API-ul Meta (cere cont Facebook de dezvoltator + cont Creator/Business)
 TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID")
-TELEGRAM_CHANNEL_ID = env("TELEGRAM_CHANNEL_ID")      # canalul public (ex. „@nume”); gol = nu publicăm în canal
-YOUTUBE_URL = env("YOUTUBE_URL", "")
+TELEGRAM_CHANNEL_ID = env("TELEGRAM_CHANNEL_ID", "@motorsport_news_intl")      # canalul public (ex. „@nume”); gol = nu publicăm în canal
+YOUTUBE_URL = env("YOUTUBE_URL", "https://www.youtube.com/@motorsport_news_intl")
 UPLOADPOST_API_KEY = env("UPLOADPOST_API_KEY")
 UPLOADPOST_USER = env("UPLOADPOST_USER", "motorsport")
 PUBLISHER = env("PUBLISHER") or ("uploadpost" if UPLOADPOST_API_KEY else
