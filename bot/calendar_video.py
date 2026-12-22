@@ -16,6 +16,20 @@ INTRO_S = 1.8
 OUTRO_S = 2.4
 
 
+def _fit_norm(pts, box):
+    """Puncte deja normalizate (y în jos) → încadrate în box, 720 de puncte egal distanțate."""
+    xy = np.array(pts, dtype=np.float64)
+    xy = np.vstack([xy, xy[:1]])
+    xy -= xy.min(0)
+    x0, y0, x1, y1 = box
+    sc = min((x1 - x0) / max(xy[:, 0].max(), 1e-9), (y1 - y0) / max(xy[:, 1].max(), 1e-9))
+    xy = xy * sc
+    xy += [x0 + ((x1 - x0) - xy[:, 0].max()) / 2, y0 + ((y1 - y0) - xy[:, 1].max()) / 2]
+    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(xy, axis=0), axis=1))]
+    t = np.linspace(0, seg[-1], 720, endpoint=False)
+    return np.c_[np.interp(t, seg, xy[:, 0]), np.interp(t, seg, xy[:, 1])]
+
+
 def _rgba():
     return Image.new("RGBA", (VW, VH), (0, 0, 0, 0))
 
@@ -110,6 +124,10 @@ def make_calendar_video(series, out_path, seed=0):
             _, coords = find_circuit({"circuit": r["circuit"]})
             if coords:
                 tr = trace_path(coords, (420, 340, VW - MX, 1150)).astype(np.int32)
+        else:                                   # MotoGP: traseul din planul oficial motogp.com
+            pts = cp._motogp_track(r)
+            if pts is not None:
+                tr = _fit_norm(pts, (420, 340, VW - MX, 1150)).astype(np.int32)
         traces.append(tr)
 
     tmp = Path(tempfile.mkdtemp())
