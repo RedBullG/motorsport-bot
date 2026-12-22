@@ -12,6 +12,7 @@ API = "https://api.motogp.pulselive.com/motogp/v1/events"
 UA = {"User-Agent": "motorsport-bot/1.0"}
 TRACK_GREY = "#a0a0a0"          # culoarea pistei în planurile oficiale
 _CACHE = {}
+_SVG = {}
 
 
 def _events(season):
@@ -108,8 +109,12 @@ def circuit_info(r, season=2027):
     info["corners"] = (info["left"] or 0) + (info["right"] or 0) or None
     svg = ((t.get("assets") or {}).get("info") or {}).get("path")
     if svg:
-        try:
-            info["pts"] = track_shape(requests.get(svg, headers=UA, timeout=30).text)
-        except Exception as e:
-            print(f"  [MotoGP] traseul nu a putut fi citit: {e}")
+        if svg not in _SVG:
+            for attempt in range(3):
+                try:
+                    _SVG[svg] = track_shape(requests.get(svg, headers=UA, timeout=45).text)
+                    break
+                except Exception as e:
+                    print(f"  [MotoGP] traseul nu a putut fi citit (încercarea {attempt + 1}): {e}")
+        info["pts"] = _SVG.get(svg)
     return info
