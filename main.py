@@ -611,11 +611,11 @@ def cmd_channel_hello(args):
         return
     telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHANNEL_ID, "disable_web_page_preview": True, "text":
         "🏁 Welcome to Motorsport News International!\n\n"
-        "F1 & MotoGP news, fast and short: breaking news, videos, carousels, race-week start times "
+        "F1, MotoGP, WEC, WRC, Dakar & more: breaking news, videos, carousels, race-week start times "
         "and the 2027 calendars, all in one place.\n\n"
         "🔔 Turn on notifications so you never miss a story.\n\n"
         f"📸 Instagram: {config.INSTAGRAM_URL}\n▶️ YouTube: {config.YOUTUBE_URL}\n\n"
-        "🇷🇴 Bine ai venit! Știri F1 și MotoGP pe scurt, imediat ce apar."})
+        "🇷🇴 Bine ai venit! Știri F1, MotoGP, WEC, WRC, Dakar și nu numai, imediat ce apar."})
     out = Path("output") / "calendar"
     for series in ("F1", "MOTOGP"):
         files, cap = calendar_post.calendar_post(series, out)
