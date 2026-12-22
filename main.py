@@ -222,7 +222,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
 
     try:
         if config.PUBLISHER == "telegram":
-            from bot import telegram
+            from bot import channel, telegram
             if fmt == "video":
                 from bot import video
                 yt_title, yt_desc = video.youtube_texts(content, story)
@@ -230,8 +230,10 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                 telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
                                          content["headline"], story.main.link, breaking=breaking,
                                          variant=FX_NAMES.get(content.get("_fx_variant")))
+                channel.publish_video(p, caption, info, story.main.link)
             else:
                 telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
+                channel.publish_album(files, caption, story.main.link)
             storage.update_post(conn, post_id, status="sent")
             log(f"Trimis pe Telegram ({fmt}).")
             return folder
@@ -355,6 +357,8 @@ def run_specials(conn):
             info = calendar_video.make_calendar_video(series, p, seed=random.randint(0, 10**6))
             _send_video_only(p, f"🎬 REEL – calendarul {series} 2027 (YouTube Shorts + Instagram Reels)", info)
             telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap})
+            from bot import channel
+            channel.publish_album(files, cap)
             storage.add_post(conn, series=series, headline=f"{series} 2027 calendar", topic_key="calendar 2027",
                              links=[], bg_type="none", n_slides=len(files), status="sent", format="both",
                              kind="special")
@@ -372,6 +376,8 @@ def run_specials(conn):
                                                     seed=random.randint(0, 10**6))
                 telegram.notify(f"🏁 SĂPTĂMÂNA CURSEI – {series} {r['gp']} – carusel pentru Instagram:")
                 telegram.send_album(files, cap)
+                from bot import channel
+                channel.publish_album(files, cap)
                 storage.add_post(conn, series=series, headline=f"Race week {r['gp']}", topic_key=key, links=[],
                                  bg_type="photo", n_slides=len(files), status="sent", format="carousel",
                                  kind="special")
@@ -506,6 +512,8 @@ def produce_explainer(conn, topic=None, test=True):
                                status="generated", format="video", kind="special")
     telegram.notify("📚 CUM FUNCȚIONEAZĂ – postarea de duminică:")
     telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id, content["headline"], story.main.link)
+    from bot import channel
+    channel.publish_video(p, caption, info)
     storage.update_post(conn, post_id, status="sent")
     log("Explainer trimis.")
 
@@ -522,6 +530,9 @@ def send_launch_tracker(conn, series, new_team=None, test=False):
     telegram.notify(("🧪 TEST – " if test else "") + f"🗓️ LAUNCH TRACKER {series} 2027" +
                     (f" – NOU: {new_team}" if new_team else "") + " (postare pentru Instagram):")
     telegram.send_album(files, cap)
+    if not test:
+        from bot import channel
+        channel.publish_album(files, cap)
     if not test and conn is not None:
         storage.add_post(conn, series=series, headline=f"{series} launch tracker" + (f" – {new_team}" if new_team else ""),
                          topic_key="launch tracker 2027", links=[], bg_type="none", n_slides=1, status="sent",
@@ -542,6 +553,9 @@ def send_lineup(conn, series, test=False, change=None):
     telegram.notify(("🧪 TEST – " if test else "") + f"🏁 GRILA {series} 2027" +
                     (f" – OFICIAL: {change[1]} → {change[0]}" if change else "") + " (postare pentru Instagram):")
     telegram.send_album(files, cap)
+    if not test:
+        from bot import channel
+        channel.publish_album(files, cap)
     if not test and conn is not None:
         storage.add_post(conn, series=series, headline=f"{series} 2027 grid", topic_key="grid 2027", links=[],
                          bg_type="none", n_slides=1, status="sent", format="carousel", kind="special")
