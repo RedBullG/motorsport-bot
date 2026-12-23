@@ -644,6 +644,7 @@ def cmd_caption_sample(args):
             log(f"  sar peste „{st.main.title[:60]}”: {e}")
             continue
         cap = writer.build_caption(content, st)
+        print("=== CAPTION ===\n" + cap + "\n=== END ===")
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap[:4096],
                                            "disable_web_page_preview": True})
         sent += 1
