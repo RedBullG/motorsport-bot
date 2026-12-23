@@ -40,6 +40,8 @@ def _api(method, **kw):
 
 
 def send_post(files, caption, post_id, headline, link):
+    from .writer import cap_hashtags
+    caption = cap_hashtags(caption)
     chat = config.TELEGRAM_CHAT_ID
     if not chat:
         raise TGError("Lipsește TELEGRAM_CHAT_ID (vezi README, pasul Telegram)")
@@ -72,6 +74,8 @@ def send_post(files, caption, post_id, headline, link):
 
 def send_album(files, caption):
     """Album + descriere, fără butoane (pentru teste)."""
+    from .writer import cap_hashtags
+    caption = cap_hashtags(caption)
     chat = config.TELEGRAM_CHAT_ID
     media, handles = [], {}
     try:
@@ -110,6 +114,8 @@ def _buttons(chat, post_id, headline, link, hint):
 def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline, link, breaking=False,
                     variant=None):
     """Postare de tip video: pentru YouTube Shorts și Instagram Reels."""
+    from .writer import cap_hashtags
+    ig_caption = cap_hashtags(ig_caption)
     chat = config.TELEGRAM_CHAT_ID
     head = ("🚨🚨 BREAKING – POSTEAZĂ ACUM! 🚨🚨\n" + headline + "\n\n") if breaking else ""
     if variant:

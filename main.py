@@ -356,7 +356,7 @@ def run_specials(conn):
             p = out / f"calendar_{series.lower()}.mp4"
             info = calendar_video.make_calendar_video(series, p, seed=random.randint(0, 10**6))
             _send_video_only(p, f"🎬 REEL – calendarul {series} 2027 (YouTube Shorts + Instagram Reels)", info)
-            telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap})
+            telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.cap_hashtags(cap)})
             from bot import channel
             channel.publish_album(files, cap)
             storage.add_post(conn, series=series, headline=f"{series} 2027 calendar", topic_key="calendar 2027",
@@ -465,7 +465,7 @@ def cmd_calendar(args):
             p = out / f"calendar_{series.lower()}.mp4"
             info = calendar_video.make_calendar_video(series, p, seed=random.randint(0, 10**6))
             _send_video_only(p, f"🎬 REEL – calendarul {series} 2027 ({info['duration']}s)", info)
-            telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap})
+            telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.cap_hashtags(cap)})
             log(f"Calendar {series} (Reel) trimis.")
 
 
@@ -505,7 +505,7 @@ def produce_explainer(conn, topic=None, test=True):
         telegram.notify("🧪 TEST G – „Cum funcționează” (doar din Wikipedia):")
         _send_video_only(p, f"G – {content['headline']} ({info['duration']}s)", info)
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
-        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": caption})
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.cap_hashtags(caption)})
         return
     post_id = storage.add_post(conn, series=content["series"], headline=content["headline"],
                                topic_key=story.main.title, links=[story.main.link], bg_type=bg_type, n_slides=0,

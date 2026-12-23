@@ -209,7 +209,13 @@ WRITE_SCHEMA = {
                                    "(4) an empty line; (5) the debate question, with 👇 at the END of it. Emoji ONLY at the start "
                                    "of a line, never inside a sentence and never replacing words. Max 6 emoji in total, "
                                    "no two lines with the same emoji. No hashtags."},
-        "hashtags": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 8},
+        "hashtags": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 5,
+                     "description": "Exactly the 4-5 most relevant hashtags (Instagram allows max 5), ordered: "
+                                    "(1) the series tag, e.g. #F1 / #MotoGP / #WEC; (2) the main driver/rider, e.g. "
+                                    "#MaxVerstappen; (3) the team, e.g. #RedBullRacing; (4) the event or topic, e.g. "
+                                    "#DakarRally, #F1Launch, #SilverstoneGP; (5) optional second series tag, e.g. "
+                                    "#Formula1. Skip a slot if it does not apply. No generic tags like #racing, "
+                                    "#news, #viral, #fyp."},
         "image_queries": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 3,
                           "description": "Searches for a free photo library (Wikimedia Commons), from specific to "
                                          "general, 2-5 English words each. Use real names: driver + team, then team "
@@ -287,7 +293,7 @@ def _normalize(data, story):
         data["stat"] = {"value": "", "label": ""}
     data.setdefault("question", "What do you think?")
     data.setdefault("caption", data.get("dek", ""))
-    data["hashtags"] = ["#" + str(h).lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:8]
+    data["hashtags"] = ["#" + str(h).lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:5]
     qs = [str(q) for q in (data.get("image_queries") or []) if str(q).strip()]
     general = SERIES_WORDS.get(data["series"], "motor racing")
     if general not in qs:
@@ -326,7 +332,7 @@ def basic_post(story, full_texts):
         "slides": slides, "stat": {"value": "", "label": ""},
         "question": "What's your take?",
         "caption": _fallback_caption(a.title, sents),
-        "hashtags": [SERIES_TAGS.get(series, "#Racing"), "#Motorsport", "#Racing", "#RacingNews"],
+        "hashtags": [SERIES_TAGS.get(series, "#Racing"), "#Motorsport"],
         "image_queries": [q for q in [f"{team} {SERIES_WORDS.get(series, '')}".strip() if team else "",
                                       SERIES_WORDS.get(series, "motor racing")] if q],
         "summary_ro": "", "image_prompt": "race cars on track", "format_hint": "",
@@ -351,6 +357,18 @@ def write_post(story, full_texts, extra=""):
     return basic_post(story, full_texts)
 
 
+def cap_hashtags(text, n=5):
+    """Plasă de siguranță: păstrează doar primele n hashtag-uri dintr-o descriere (limita Instagram)."""
+    count = 0
+
+    def keep(m):
+        nonlocal count
+        count += 1
+        return m.group(0) if count <= n else ""
+    out = re.sub(r"(?<![\w/])#\w+", keep, text)
+    return re.sub(r"[ \t]{2,}", " ", out).replace(" \n", "\n").strip()
+
+
 def _fallback_caption(title, sents):
     """Descriere de rezervă (când Gemini nu răspunde), în același stil: titlu + 2-3 rânduri marcate."""
     t = title.strip().strip('"“”')
@@ -367,10 +385,12 @@ def build_caption(content, story):
     if content.get("summary_ro"):
         cap += f"\n\n🇷🇴 {content['summary_ro'].strip()}"
     cap += f"\n\n📰 Source: {', '.join(sources)}"
+    # Instagram permite max. 5 hashtag-uri: întâi cel al campionatului, apoi cele specifice; #motorsport doar dacă e loc.
+    series_tag = SERIES_TAGS.get(content.get("series", "OTHER"), "")
     tags, seen = [], set()
-    for h in list(content.get("hashtags", [])) + ["#motorsport"]:
+    for h in [series_tag] + list(content.get("hashtags", [])) + ["#motorsport"]:
         t = "#" + str(h).lstrip("#").replace(" ", "")
-        if t.lower() not in seen:
+        if len(t) > 1 and t.lower() not in seen and len(tags) < 5:
             seen.add(t.lower())
             tags.append(t)
     cap += "\n\n" + " ".join(tags)
