@@ -1,0 +1,115 @@
+{
+ "_sources": "Etape: tabelul oficial FIM (fim-moto.com, 30.10.2026; datele sub rezerva aprobării WMSC). Traseu: ASO/dakar.com prin Transmoto, MCNews, Red Bull. Hartă: Natural Earth (domeniu public). Verificat 23.12.2026.",
+ "id": "dakar_2027_countdown",
+ "series": "DAKAR",
+ "publish_at": "2027-01-06T12:00",
+ "title": "3 DAYS TO GO",
+ "kicker": "DAKAR 2027",
+ "tagline": "9–23 JAN · PORTUGAL TO MOROCCO",
+ "map": [
+  {
+   "name": "LOULÉ",
+   "lat": 37.14,
+   "lon": -8.02,
+   "label": "START · 9 JAN",
+   "side": "left"
+  },
+  {
+   "name": "NADOR",
+   "lat": 35.17,
+   "lon": -2.93,
+   "sea": true,
+   "side": "right"
+  },
+  {
+   "name": "BOUÂRFA",
+   "lat": 32.53,
+   "lon": -1.96,
+   "side": "right"
+  },
+  {
+   "name": "ZAGORA",
+   "lat": 30.33,
+   "lon": -5.84,
+   "side": "right"
+  },
+  {
+   "name": "AGADIR",
+   "lat": 30.43,
+   "lon": -9.6,
+   "label": "REST DAY",
+   "side": "left"
+  },
+  {
+   "name": "SMARA",
+   "lat": 26.74,
+   "lon": -11.67,
+   "side": "left"
+  },
+  {
+   "name": "REFUGE",
+   "lat": 24.4,
+   "lon": -14.6,
+   "label": "MARATHON",
+   "side": "left"
+  },
+  {
+   "name": "SMARA",
+   "lat": 26.74,
+   "lon": -11.67,
+   "skip_label": true,
+   "side": "left"
+  },
+  {
+   "name": "MARRAKECH",
+   "lat": 31.63,
+   "lon": -7.99,
+   "label": "FINISH · 23 JAN",
+   "side": "up"
+  }
+ ],
+ "chapters": [
+  {
+   "kicker": "SATURDAY 9 JANUARY",
+   "title": "IT STARTS",
+   "map": true,
+   "items": [
+    {
+     "big": "29 KM",
+     "label": "PROLOGUE IN LOULÉ",
+     "text": "Saturday 9 Jan, in Portugal's Algarve."
+    },
+    {
+     "big": "500 KM",
+     "label": "LONGEST SPECIAL",
+     "text": "Stage 7, Agadir to Smara, on 18 Jan."
+    },
+    {
+     "big": "23 JAN",
+     "label": "FINISH IN MARRAKECH",
+     "text": "After 7,824 km and 12 stages."
+    }
+   ]
+  }
+ ],
+ "poll": {
+  "question": "Cars: who wins Dakar 2027?",
+  "a": "Al-Attiyah again",
+  "b": "New winner"
+ },
+ "yt_title": "3 days until Dakar 2027: the route in 15 seconds",
+ "caption": "⏳ 3 days to go: the 2027 Dakar Rally starts on Saturday\n\n📍 Prologue: Loulé, Portugal, 9 January\n🌊 Overnight ferry to Africa after stage 1\n🏁 Finish: Marrakech, 23 January\n\n🔔 Turn on notifications for daily Dakar updates.",
+ "caption_ro": "🇷🇴 Mai sunt 3 zile până la Dakar 2027: start sâmbătă, 9 ianuarie, în Portugalia, finiș pe 23 ianuarie la Marrakech.",
+ "hashtags": [
+  "#Dakar",
+  "#Dakar2027",
+  "#DakarRally",
+  "#RallyRaid",
+  "#motorsport"
+ ],
+ "header": "COUNTDOWN",
+ "title_lines": [
+  "3 DAYS",
+  "TO GO"
+ ]
+}

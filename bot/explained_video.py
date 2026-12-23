@@ -246,13 +246,24 @@ def make_video(eid, out_path, seed=0):
     # straturi pregătite o singură dată
     intro = _rgba()
     d = ImageDraw.Draw(intro)
-    f, lines, lh = fit_text(d, ep["title"], "display", VW - 2 * MX, 420, 230, 120, 0.95, 2)
+    if ep.get("title_lines"):
+        lines = ep["title_lines"]
+        f = font("display", 230)
+        while max(d.textlength(x, font=f) for x in lines) > VW - 2 * MX and f.size > 120:
+            f = font("display", f.size - 8)
+        lh = int(f.size * 0.95)
+    else:
+        f, lines, lh = fit_text(d, ep["title"], "display", VW - 2 * MX, 420, 230, 120, 0.95, 2)
     top, vh = vmetrics(f, len(lines), lh)
     for i, line in enumerate(lines):
         d.text((MX, 640 - top + i * lh), line, font=f, fill=WHITE + (255,))
     ky = 640 + vh + 30
     d.text((MX, ky), ep["kicker"], font=font("display", 170), fill=tuple(accent) + (255,))
-    d.text((MX, ky + 210), "  ".join(ep["tagline"]), font=font("cond", 40), fill=(230, 230, 236, 255))
+    tag = ("  " if len(ep["tagline"]) <= 24 else " ").join(ep["tagline"])
+    tf = font("cond", 40)
+    while d.textlength(tag, font=tf) > VW - 2 * MX and tf.size > 26:
+        tf = font("cond", tf.size - 2)
+    d.text((MX, ky + 210), tag, font=tf, fill=(230, 230, 236, 255))
     intro_l = Layer(intro)
 
     chapters = {}
@@ -309,7 +320,7 @@ def make_video(eid, out_path, seed=0):
     ImageDraw.Draw(outro).text((MX, y + 210), "60-SECOND MOTORSPORT NEWS & RACE TIMES", font=font("cond", 38),
                                fill=(235, 235, 240, 255))
     outro_l = Layer(outro)
-    header = _header(style["label"], accent, "EXPLAINED")
+    header = _header(style["label"], accent, ep.get("header", "EXPLAINED"))
 
     tmp = Path(tempfile.mkdtemp())
     wav = tmp / "m.wav"

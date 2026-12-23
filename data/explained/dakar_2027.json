@@ -2,7 +2,7 @@
  "_sources": "Etape: tabelul oficial FIM (fim-moto.com, 30.10.2026; datele sub rezerva aprobării WMSC). Traseu: ASO/dakar.com prin Transmoto, MCNews, Red Bull. Hartă: Natural Earth (domeniu public). Verificat 23.12.2026.",
  "id": "dakar_2027",
  "series": "DAKAR",
- "publish_at": "2027-01-06T12:00",
+ "publish_at": null,
  "title": "DAKAR 2027",
  "kicker": "EXPLAINED",
  "tagline": "ROUTE · RULES · STRATEGY",
@@ -274,5 +274,6 @@
    "route": "MARRAKECH – MARRAKECH",
    "special": 22
   }
- ]
+ ],
+ "_note": "Episodul a fost postat manual pe 24.12.2026; nu se mai trimite automat."
 }
