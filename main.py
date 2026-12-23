@@ -128,6 +128,32 @@ class StaleStory(Exception):
     pass
 
 
+def send_engagement_extras(conn, content, bg, accent, folder, test=False):
+    """După postare: primul comentariu (de copiat) și, o dată pe zi, Story-ul cu întrebarea zilei."""
+    from pathlib import Path
+    from bot import story as story_mod, telegram
+    fc = writer.first_comment(content)
+    if fc:
+        telegram.notify("💬 Primul comentariu (pune-l imediat după ce publici):")
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": fc})
+    today = _now_local().date().isoformat()
+    if not test and storage.kv_get(conn, "story_day") == today:
+        return
+    p = content.get("poll") or {}
+    if not p.get("question"):
+        return
+    path = Path(folder) / "story.jpg"
+    story_mod.story_image(content, bg, accent).save(path, quality=92)
+    telegram.notify("📲 Story-ul zilei: pune poza în Story, adaugă sticker-ul POLL peste caseta punctată "
+                    "și scrie variantele de mai jos.")
+    with open(path, "rb") as fh:
+        telegram._api("sendPhoto", data={"chat_id": config.TELEGRAM_CHAT_ID,
+                                         "caption": f"{p['question']}\nA: {p['a']}\nB: {p['b']}"},
+                      files={"photo": ("story.jpg", fh, "image/jpeg")})
+    if not test:
+        storage.kv_set(conn, "story_day", today)
+
+
 def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force_fmt=None):
     import datetime as _dt
     full, dates = {}, []
@@ -211,7 +237,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                                topic_key=story.main.title, links=[a.link for a in story.articles],
                                bg_type=bg_type, n_slides=len(files), status="generated",
                                bg_id=bg_id, format=fmt, kind="breaking" if breaking else "regular",
-                               summary=(content.get("dek") or "") + " " + content.get("caption", "")[:200],
+                               summary=((content.get("dek") or "").rstrip(".") + ". " if content.get("dek") else "") +
+                               content.get("caption", "")[:200],
                                variant=content.get("_fx_variant"))
     # Știrile din grupul ales (și duplicatele lor) nu mai sunt luate în calcul
     storage.mark_seen(conn, story.articles)
@@ -236,6 +263,10 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                 channel.publish_album(files, caption, story.main.link)
             storage.update_post(conn, post_id, status="sent")
             log(f"Trimis pe Telegram ({fmt}).")
+            try:
+                send_engagement_extras(conn, content, bg, accent, folder)
+            except Exception as e:
+                log(f"  Extra (comentariu/story) nereușit: {e}")
             return folder
         if config.PUBLISHER == "uploadpost":
             from bot import uploadpost
@@ -392,7 +423,30 @@ def run_specials(conn):
         storage.kv_set(conn, "explainer_next", i + 1)
         _special_done(conn, f"explainer:{week}")
         return True
+    # 4) Rezumatul săptămânii („5 stories you missed”): duminica, de la 18:00
+    if now.weekday() == 6 and now.hour >= 18 and not _special_sent(conn, f"recap:{week}"):
+        _special_done(conn, f"recap:{week}")
+        if send_recap(conn):
+            return True
     return False
+
+
+def send_recap(conn, test=False):
+    import random
+    from pathlib import Path
+    from bot import channel, recap, telegram
+    files, cap = recap.recap_post(conn, Path("output") / "recap", seed=random.randint(0, 10**6))
+    if not files:
+        log("Rezumat: prea puține știri săptămâna asta.")
+        return False
+    telegram.notify(("🧪 TEST – " if test else "") + "📋 REZUMATUL SĂPTĂMÂNII – carusel pentru Instagram (bun de salvat):")
+    telegram.send_album(files, cap)
+    if not test:
+        channel.publish_album(files, cap)
+        storage.add_post(conn, series="OTHER", headline="Weekly recap", topic_key="recap", links=[],
+                         bg_type="none", n_slides=len(files), status="sent", format="carousel", kind="special")
+    log("Rezumatul săptămânii trimis.")
+    return True
 
 
 def cmd_run(args):
@@ -650,6 +704,54 @@ def cmd_caption_sample(args):
         sent += 1
 
 
+def cmd_engage_test(args):
+    """Test: toate noutățile pentru engagement, pe o știre reală (descriere, prim comentariu, Story, finalul
+    videoclipului) + rezumatul săptămânii, în grupul de teste."""
+    import random, tempfile
+    from pathlib import Path
+    import numpy as np
+    from PIL import Image
+    from bot import backgrounds, telegram, video
+    conn = storage.connect()
+    stories = load_stories(conn)
+    content, st = None, None
+    for s in stories[:6]:
+        try:
+            full = {}
+            for a in s.articles[:2]:
+                txt, _, _ = sources.fetch_article(a.link)
+                if txt:
+                    full[a.link] = txt
+            content, st = writer.write_post(s, full), s
+            break
+        except Exception as e:
+            log(f"  sar peste: {e}")
+    if content:
+        accent = render.accent_for(content)
+        folder = Path(tempfile.mkdtemp())
+        bg, *_ = backgrounds.pick_background(content["series"], accent, content, random.randint(0, 10**6), [])
+        telegram.notify("🧪 TEST engagement – 1) descrierea nouă (întrebarea primul lucru):")
+        cap = writer.build_caption(content, st)
+        print("=== CAPTION ===\n" + cap + "\n=== END ===")
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.cap_hashtags(cap)})
+        telegram.notify("🧪 2) primul comentariu + 3) Story-ul zilei:")
+        send_engagement_extras(conn, content, bg, accent, folder, test=True)
+        sc = video.build_scenes_v2(content)
+        end = [x for x in sc if x["kind"] == "end"][0]
+        layers = [video.chrome_layer(content, accent, config.SERIES_STYLE[content["series"]]["label"]),
+                  video.scene_layer(end, content, accent), video.follow_layer(accent)]
+        base = np.asarray(video.render_fit(bg, video.VW, video.VH).convert("RGB")).astype(np.float32) * 0.4
+        for L in layers:
+            a = L[:, :, 3:4] / 255.0
+            base = base * (1 - a) + L[:, :, :3] * a
+        p = folder / "end.jpg"
+        Image.fromarray(base.astype(np.uint8)).save(p, quality=90)
+        telegram.notify("🧪 4) ultimul cadru din videoclip (întrebarea + motivul de follow):")
+        with open(p, "rb") as fh:
+            telegram._api("sendPhoto", data={"chat_id": config.TELEGRAM_CHAT_ID}, files={"photo": ("end.jpg", fh)})
+    send_recap(conn, test=True)
+
+
 def cmd_redo(args):
     """Refă o postare (aceeași știre, text și video noi) și o trimite în locul celei vechi."""
     import json as _json
@@ -819,6 +921,7 @@ if __name__ == "__main__":
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
     sub.add_parser("grid").set_defaults(f=cmd_grid)
+    sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
     sub.add_parser("caption-sample").set_defaults(f=cmd_caption_sample)
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])

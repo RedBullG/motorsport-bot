@@ -60,7 +60,9 @@ def build_scenes_v2(content):
                    "big": big.get("big", ""), "big_label": big.get("label", "")})
         if i == 0 and st.get("value", "").strip():
             sc.append({"kind": "stat", "value": st["value"], "label": st["label"], "say": ""})
-    sc.append({"kind": "end", "hook": hook, "say": "", "tease": bool(content.get("tease"))})
+    poll = content.get("poll") or {}
+    sc.append({"kind": "end", "hook": hook, "say": "", "tease": bool(content.get("tease")),
+               "poll": poll if poll.get("question") and poll.get("a") and poll.get("b") else None})
     if content.get("_focus"):
         sc.insert(next(i for i, x in enumerate(sc) if x["kind"] == "hook") + 1, {"kind": "focus", "say": ""})
     return sc
@@ -77,6 +79,8 @@ def duration_v2(s):
         return 2.1
     if s["kind"] == "focus":
         return 2.4
+    if s["kind"] == "end" and s.get("poll"):
+        return 3.6                          # timp să citească întrebarea și cele două variante
     return 2.2
 
 
@@ -167,6 +171,29 @@ def scene_layer(s, content, accent, fx=(), stat_value=None):
 
     elif s["kind"] == "focus":
         pass                                   # ecranul cu poza: săgeata e desenată în bucla de cadre
+
+    elif s["kind"] == "end" and s.get("poll"):
+        # Finalul: întrebarea cu două variante, ca oamenii să răspundă cu o literă în comentarii.
+        p = s["poll"]
+        f, lines, lh = fit_text(dr, p["question"].upper(), "display", TEXT_W, 420, 150, 84, 1.0, 3)
+        top, vh = vmetrics(f, len(lines), lh)
+        y = 700
+        label(MX, y, "YOUR CALL", font("cond", 46), accent, h=70, pad=26)
+        y += 110
+        for i, line in enumerate(lines):
+            text((MX, y - top + i * lh), line, f, WHITE)
+        y += vh + 60
+        of = font("cond", 56)
+        for letter, opt in (("A", p["a"]), ("B", p["b"])):
+            bh = 104
+            dr.rounded_rectangle([MX, y, VW - MX, y + bh], 18, fill=(18, 18, 22), outline=accent, width=4)
+            dm.rounded_rectangle([MX, y, VW - MX, y + bh], 18, fill=235)
+            dr.rounded_rectangle([MX + 14, y + 14, MX + 14 + bh - 28, y + bh - 14], 12, fill=accent)
+            dr.text((MX + 14 + (bh - 28) / 2, y + bh / 2 + 2), letter, font=font("display", 64),
+                    fill=on_color(accent), anchor="mm")
+            dr.text((MX + bh + 18, y + bh / 2 + 2), opt.upper(), font=of, fill=WHITE, anchor="lm")
+            y += bh + 26
+        text((MX, y + 20), "COMMENT  A  OR  B", font("cond", 50), accent)
 
     elif s["kind"] == "tease" or (s["kind"] == "end" and s.get("tease")):
         # Doar întrebarea, uriașă, pe poză. Finalul o repetă, ca bucla să se lege.
@@ -377,6 +404,11 @@ def follow_layer(accent):
     dm.polygon(pts, fill=255)
     dr.text((x + 30 + o / 2, y + h / 2 + 1), t, font=f, fill=on_color(accent), anchor="lm")
     dm.polygon(pts, fill=255)
+    # motivul concret pentru follow (nu doar „follow”)
+    sf = font("cond", 40)
+    why = "60-SECOND MOTORSPORT NEWS & RACE TIMES"
+    dr.text((x, y + h + 22), why, font=sf, fill=WHITE)
+    dm.text((x, y + h + 22), why, font=sf, fill=255)
     return np.dstack([np.asarray(rgb), np.asarray(mask)])
 
 

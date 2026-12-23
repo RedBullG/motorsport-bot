@@ -199,6 +199,16 @@ WRITE_SCHEMA = {
                                 "label": {"type": "string", "description": "Max 8 words"}},
                  "required": ["value", "label"]},
         "question": {"type": "string", "description": "Debate question for comments, max 10 words"},
+        "poll": {"type": "object",
+                 "description": "A binary either/or question people can answer in one tap or one letter. It must be "
+                                "a real opinion split about THIS story, never a fact quiz. E.g. {question: 'Right "
+                                "call by Yamaha?', a: 'Yes', b: 'No'} or {question: 'Who wins the 2027 title?', "
+                                "a: 'Verstappen', b: 'Norris'}.",
+                 "properties": {
+                     "question": {"type": "string", "description": "Max 45 characters, ends with '?'"},
+                     "a": {"type": "string", "description": "Option A, max 16 characters"},
+                     "b": {"type": "string", "description": "Option B, max 16 characters"}},
+                 "required": ["question", "a", "b"]},
         "caption": {"type": "string",
                     "description": "Instagram caption, 400-900 chars, structured so it can be scanned in 3 seconds: "
                                    "(1) a hook line that starts with ONE fitting emoji (🚨 only for real breaking news); "
@@ -206,8 +216,9 @@ WRITE_SCHEMA = {
                                    "why it matters), each line STARTING with one fitting emoji used as a bullet, e.g. "
                                    "'📅 Decision expected in January', '👤 Vasseur's future now in doubt', "
                                    "'🔁 First team-boss change since 2023', '📍 Silverstone, 4-6 July'; "
-                                   "(4) an empty line; (5) the debate question, with 👇 at the END of it. Emoji ONLY at the start "
-                                   "of a line, never inside a sentence and never replacing words. Max 6 emoji in total, "
+                                   "Do NOT add a question at the end: the poll question is added automatically above the "
+                                   "caption. Emoji ONLY at the start "
+                                   "of a line, never inside a sentence and never replacing words. Max 5 emoji in total, "
                                    "no two lines with the same emoji. No hashtags."},
         "hashtags": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 5,
                      "description": "Exactly the 4-5 most relevant hashtags (Instagram allows max 5), ordered: "
@@ -234,7 +245,7 @@ WRITE_SCHEMA = {
                                        "slowly (analysis, technical, regulations)."},
     },
     "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "tease", "video_points", "point_big", "facts", "place", "circuit", "yt_title", "slides", "stat",
-                 "question", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
+                 "question", "poll", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
 WRITE_SYSTEM = """You write Instagram carousel posts for an international motorsport news account.
@@ -292,6 +303,12 @@ def _normalize(data, story):
     if not isinstance(data["stat"], dict):
         data["stat"] = {"value": "", "label": ""}
     data.setdefault("question", "What do you think?")
+    p = data.get("poll") if isinstance(data.get("poll"), dict) else {}
+    q = str(p.get("question") or data["question"]).strip()[:60]
+    a, b = str(p.get("a") or "Yes").strip()[:20], str(p.get("b") or "No").strip()[:20]
+    if not q.endswith("?"):
+        q = q.rstrip(".!") + "?"
+    data["poll"] = {"question": q, "a": a, "b": b}
     data.setdefault("caption", data.get("dek", ""))
     data["hashtags"] = ["#" + str(h).lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:5]
     qs = [str(q) for q in (data.get("image_queries") or []) if str(q).strip()]
@@ -330,7 +347,8 @@ def basic_post(story, full_texts):
         "series": series, "tag": "NEWS", "team": team, "headline": head, "highlight": caps,
         "dek": sents[0][:110] if len(sents) > 2 else "",
         "slides": slides, "stat": {"value": "", "label": ""},
-        "question": "What's your take?",
+        "question": "Big news or overhyped?",
+        "poll": {"question": "Big news or overhyped?", "a": "Big news", "b": "Overhyped"},
         "caption": _fallback_caption(a.title, sents),
         "hashtags": [SERIES_TAGS.get(series, "#Racing"), "#Motorsport"],
         "image_queries": [q for q in [f"{team} {SERIES_WORDS.get(series, '')}".strip() if team else "",
@@ -357,6 +375,14 @@ def write_post(story, full_texts, extra=""):
     return basic_post(story, full_texts)
 
 
+def first_comment(content):
+    """Primul comentariu, pus imediat după postare: oamenii răspund mai ușor la un comentariu decât la descriere."""
+    p = content.get("poll") or {}
+    if not p.get("question"):
+        return ""
+    return f"{p['question']}\n\n🅰️ {p['a']}\n🅱️ {p['b']}\n\nReply A or B 👇"
+
+
 def cap_hashtags(text, n=5):
     """Plasă de siguranță: păstrează doar primele n hashtag-uri dintr-o descriere (limita Instagram)."""
     count = 0
@@ -376,12 +402,20 @@ def _fallback_caption(title, sents):
     facts = [x.strip() for x in sents if norm(x)[:40] != norm(t)[:40] and len(x.strip()) > 25][:3]
     marks = ["📌", "🔎", "➡️"]
     body = "\n".join(f"{m} {f}" for m, f in zip(marks, facts))
-    return f"🏁 {t}\n\n{body}\n\nWhat's your take? 👇" if body else f"🏁 {t}\n\nWhat's your take? 👇"
+    return f"🏁 {t}\n\n{body}" if body else f"🏁 {t}"
 
 
 def build_caption(content, story):
     sources = sorted({a.source.replace("Google News", "").split(" ")[0] or "News" for a in story.articles})
     cap = content["caption"].strip()
+    poll = content.get("poll") or {}
+    if poll.get("question"):
+        # Dezbaterea, primul lucru citit (apare și în previzualizarea din feed); la final, chemarea la vot.
+        lines = cap.splitlines()
+        while lines and lines[-1].strip().endswith(("?", "👇", "? 👇")):
+            lines.pop()                       # dacă Gemini a pus totuși o întrebare la final, o scoatem
+        cap = (f"🗳️ {poll['question']}\n🅰️ {poll['a']}   🅱️ {poll['b']}\n\n" + "\n".join(lines).strip() +
+               "\n\n👇 Comment A or B")
     if content.get("summary_ro"):
         cap += f"\n\n🇷🇴 {content['summary_ro'].strip()}"
     cap += f"\n\n📰 Source: {', '.join(sources)}"
