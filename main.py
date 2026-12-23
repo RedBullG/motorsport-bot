@@ -423,6 +423,16 @@ def run_specials(conn):
         storage.kv_set(conn, "explainer_next", i + 1)
         _special_done(conn, f"explainer:{week}")
         return True
+    # 3b) Seria EXPLAINED: fiecare episod la data și ora din fișierul lui (data/explained/*.json)
+    import json as _json
+    for f in sorted((config.ROOT / "data" / "explained").glob("*.json")):
+        ep = _json.load(open(f))
+        at = ep.get("publish_at")
+        key = f"explained:{ep['id']}"
+        if at and now.replace(tzinfo=None).isoformat(timespec="minutes") >= at and not _special_sent(conn, key):
+            _special_done(conn, key)
+            if send_explained(conn, ep["id"]):
+                return True
     # 4) Rezumatul săptămânii („5 stories you missed”): duminica, de la 18:00
     if now.weekday() == 6 and now.hour >= 18 and not _special_sent(conn, f"recap:{week}"):
         _special_done(conn, f"recap:{week}")
@@ -521,6 +531,39 @@ def cmd_calendar(args):
             _send_video_only(p, f"🎬 REEL – calendarul {series} 2027 ({info['duration']}s)", info)
             telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.cap_hashtags(cap)})
             log(f"Calendar {series} (Reel) trimis.")
+
+
+def send_explained(conn, eid, test=False):
+    """Episod din seria video EXPLAINED: Reel + descriere + titlu YouTube + primul comentariu."""
+    import random
+    from pathlib import Path
+    from bot import channel, explained_video as ev, telegram
+    ep = ev.load(eid)
+    out = Path("output") / "explained"
+    out.mkdir(parents=True, exist_ok=True)
+    p = out / f"{eid}.mp4"
+    info = ev.make_video(eid, p, seed=random.randint(0, 10**6))
+    cap, yt_title, yt_desc = ev.texts(ep)
+    cap = writer.cap_hashtags(cap)
+    _send_video_only(p, ("🧪 TEST – " if test else "") + f"🎬 EXPLAINED – {ep['title']} ({info['duration']}s) "
+                     "– YouTube Shorts + Instagram Reels", info)
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_desc})
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap})
+    fc = writer.first_comment({"poll": ep["poll"]})
+    telegram.notify("💬 Primul comentariu (pune-l imediat după ce publici):")
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": fc})
+    if not test:
+        channel.publish_video(p, cap, info)
+        storage.add_post(conn, series=ep["series"], headline=f"{ep['title']} explained", topic_key=f"explained {eid}",
+                         links=[], bg_type="none", n_slides=0, status="sent", format="video", kind="special")
+    log(f"Explained {eid} trimis.")
+    return True
+
+
+def cmd_explained(args):
+    conn = storage.connect()
+    send_explained(conn, args.id, test=args.test)
 
 
 def cmd_raceweek(args):
@@ -922,6 +965,10 @@ if __name__ == "__main__":
     sub.add_parser("launches").set_defaults(f=cmd_launches)
     sub.add_parser("grid").set_defaults(f=cmd_grid)
     sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
+    pe = sub.add_parser("explained")
+    pe.add_argument("id")
+    pe.add_argument("--test", action="store_true")
+    pe.set_defaults(f=cmd_explained)
     sub.add_parser("caption-sample").set_defaults(f=cmd_caption_sample)
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])

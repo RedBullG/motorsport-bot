@@ -1,0 +1,278 @@
+{
+ "_sources": "Etape: tabelul oficial FIM (fim-moto.com, 30.10.2026; datele sub rezerva aprobării WMSC). Traseu: ASO/dakar.com prin Transmoto, MCNews, Red Bull. Hartă: Natural Earth (domeniu public). Verificat 23.12.2026.",
+ "id": "dakar_2027",
+ "series": "DAKAR",
+ "publish_at": "2027-01-06T12:00",
+ "title": "DAKAR 2027",
+ "kicker": "EXPLAINED",
+ "tagline": "ROUTE · RULES · STRATEGY",
+ "map": [
+  {
+   "name": "LOULÉ",
+   "lat": 37.14,
+   "lon": -8.02,
+   "label": "START · 9 JAN",
+   "side": "left"
+  },
+  {
+   "name": "NADOR",
+   "lat": 35.17,
+   "lon": -2.93,
+   "sea": true,
+   "side": "right"
+  },
+  {
+   "name": "BOUÂRFA",
+   "lat": 32.53,
+   "lon": -1.96,
+   "side": "right"
+  },
+  {
+   "name": "ZAGORA",
+   "lat": 30.33,
+   "lon": -5.84,
+   "side": "right"
+  },
+  {
+   "name": "AGADIR",
+   "lat": 30.43,
+   "lon": -9.6,
+   "label": "REST DAY",
+   "side": "left"
+  },
+  {
+   "name": "SMARA",
+   "lat": 26.74,
+   "lon": -11.67,
+   "side": "left"
+  },
+  {
+   "name": "REFUGE",
+   "lat": 24.4,
+   "lon": -14.6,
+   "label": "MARATHON",
+   "side": "left"
+  },
+  {
+   "name": "SMARA",
+   "lat": 26.74,
+   "lon": -11.67,
+   "skip_label": true,
+   "side": "left"
+  },
+  {
+   "name": "MARRAKECH",
+   "lat": 31.63,
+   "lon": -7.99,
+   "label": "FINISH · 23 JAN",
+   "side": "up"
+  }
+ ],
+ "chapters": [
+  {
+   "kicker": "THE",
+   "title": "ROUTE",
+   "map": true,
+   "items": [
+    {
+     "big": "7,824 KM",
+     "label": "TOTAL DISTANCE",
+     "text": "From Portugal to Morocco in 15 days."
+    },
+    {
+     "big": "4,341 KM",
+     "label": "AGAINST THE CLOCK",
+     "text": "The timed special stages."
+    },
+    {
+     "big": "1 + 12",
+     "label": "PROLOGUE + STAGES",
+     "text": "Back in Africa for the first time in 20 years."
+    }
+   ]
+  },
+  {
+   "kicker": "HOW A",
+   "title": "STAGE WORKS",
+   "items": [
+    {
+     "label": "LIAISON",
+     "text": "An untimed road section to the start of the special."
+    },
+    {
+     "label": "SPECIAL STAGE",
+     "text": "The timed part, raced flat out against the clock."
+    },
+    {
+     "label": "NAVIGATION",
+     "text": "Riders follow a roadbook, not a GPS route. Getting lost costs time."
+    }
+   ]
+  },
+  {
+   "kicker": "2027",
+   "title": "KEY DAYS",
+   "items": [
+    {
+     "label": "SEA CROSSING",
+     "text": "After stage 1, an overnight ferry takes everyone from Portugal to Nador."
+    },
+    {
+     "label": "LONGEST SPECIAL",
+     "text": "500 km on stage 7, from Agadir to Smara (18 Jan)."
+    },
+    {
+     "label": "REST DAY",
+     "text": "One day off in Agadir, on 17 January."
+    }
+   ]
+  },
+  {
+   "kicker": "STAGES 8 & 9",
+   "title": "MARATHON",
+   "items": [
+    {
+     "label": "REMOTE REFUGE",
+     "text": "One night at a bivouac near Dakhla, far from the teams."
+    },
+    {
+     "label": "NO MECHANICS",
+     "text": "Assistance crews can't get there. Competitors fix their own machines."
+    },
+    {
+     "label": "TWO BIG DAYS",
+     "text": "355 km + 390 km of specials before seeing the crews again in Smara."
+    }
+   ],
+   "note": {
+    "title": "THE RULE OF THUMB",
+    "text": "Slowing down to save the bike can win you more time than pushing."
+   }
+  },
+  {
+   "kicker": "HOW YOU",
+   "title": "WIN THE DAKAR",
+   "items": [
+    {
+     "label": "TOTAL TIME",
+     "text": "The fastest over all stages wins, not the one with the most stage wins."
+    },
+    {
+     "label": "OPENING THE ROAD",
+     "text": "Win a stage and you start first next day, with no tracks to follow."
+    },
+    {
+     "label": "PENALTIES",
+     "text": "Missed waypoints and speeding in controlled zones add time."
+    }
+   ]
+  }
+ ],
+ "poll": {
+  "question": "Who wins the 2027 bikes?",
+  "a": "Benavides again",
+  "b": "New winner"
+ },
+ "yt_title": "The 2027 Dakar Rally explained in 45 seconds",
+ "caption": "🏜️ The 2027 Dakar Rally explained: route, rules and strategy in 45 seconds\n\n📍 Portugal → Morocco, 9–23 January\n🛣️ 7,824 km in total, 4,341 km against the clock\n🌊 Overnight ferry to Africa after stage 1\n🔧 Marathon stages 8 & 9: no mechanics at the refuge\n\n📌 Save it for when the race starts.",
+ "caption_ro": "🇷🇴 Dakar 2027 pe scurt: traseul Portugalia–Maroc, regulile și strategia, în 45 de secunde.",
+ "hashtags": [
+  "#Dakar",
+  "#Dakar2027",
+  "#DakarRally",
+  "#RallyRaid",
+  "#motorsport"
+ ],
+ "stages": [
+  {
+   "date": "09 JAN",
+   "stage": "PROLOGUE",
+   "route": "LOULÉ – LOULÉ",
+   "special": 29
+  },
+  {
+   "date": "10 JAN",
+   "stage": "STAGE 1",
+   "route": "LOULÉ – LOULÉ",
+   "special": 100
+  },
+  {
+   "date": "11 JAN",
+   "stage": "TRANSFER",
+   "route": "LOULÉ – FERRY – BOUÂRFA",
+   "special": 0
+  },
+  {
+   "date": "12 JAN",
+   "stage": "STAGE 2",
+   "route": "BOUÂRFA – BOUÂRFA",
+   "special": 390
+  },
+  {
+   "date": "13 JAN",
+   "stage": "STAGE 3",
+   "route": "BOUÂRFA – BOUÂRFA",
+   "special": 410
+  },
+  {
+   "date": "14 JAN",
+   "stage": "STAGE 4",
+   "route": "BOUÂRFA – ZAGORA",
+   "special": 490
+  },
+  {
+   "date": "15 JAN",
+   "stage": "STAGE 5",
+   "route": "ZAGORA – ZAGORA",
+   "special": 365
+  },
+  {
+   "date": "16 JAN",
+   "stage": "STAGE 6",
+   "route": "ZAGORA – AGADIR",
+   "special": 365
+  },
+  {
+   "date": "17 JAN",
+   "stage": "REST DAY",
+   "route": "AGADIR",
+   "special": 0
+  },
+  {
+   "date": "18 JAN",
+   "stage": "STAGE 7",
+   "route": "AGADIR – SMARA",
+   "special": 500
+  },
+  {
+   "date": "19 JAN",
+   "stage": "STAGE 8",
+   "route": "SMARA – REFUGE",
+   "special": 355
+  },
+  {
+   "date": "20 JAN",
+   "stage": "STAGE 9",
+   "route": "REFUGE – SMARA",
+   "special": 390
+  },
+  {
+   "date": "21 JAN",
+   "stage": "STAGE 10",
+   "route": "SMARA – SMARA",
+   "special": 470
+  },
+  {
+   "date": "22 JAN",
+   "stage": "STAGE 11",
+   "route": "SMARA – MARRAKECH",
+   "special": 455
+  },
+  {
+   "date": "23 JAN",
+   "stage": "STAGE 12",
+   "route": "MARRAKECH – MARRAKECH",
+   "special": 22
+  }
+ ]
+}

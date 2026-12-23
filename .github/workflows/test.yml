@@ -6,7 +6,7 @@ on:
       mode:
         description: "Teste separate de postarea zilnică: nu salvează istoricul și nu blochează rulările normale"
         type: choice
-        options: [engage-test, caption-sample, calendar-motogp, grid, launches, ideas, raceweek, video-sample, dry-run, test-setup, calendar]
+        options: [explained-dakar, engage-test, caption-sample, calendar-motogp, grid, launches, ideas, raceweek, video-sample, dry-run, test-setup, calendar]
         default: video-sample
 
 permissions:
@@ -63,6 +63,7 @@ jobs:
             launches)     python main.py launches ;;
             grid)         python main.py grid ;;
             engage-test)  python main.py engage-test ;;
+            explained-dakar) python main.py explained dakar_2027 --test ;;
             caption-sample) python main.py caption-sample ;;
             ideas)        python main.py run --video-sample || true
                           python main.py explainer --topic $((RANDOM % 12)) || true
