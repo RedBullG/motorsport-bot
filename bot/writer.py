@@ -202,11 +202,11 @@ WRITE_SCHEMA = {
         "caption": {"type": "string",
                     "description": "Instagram caption, 400-900 chars, structured so it can be scanned in 3 seconds: "
                                    "(1) a hook line that starts with ONE fitting emoji (🚨 only for real breaking news); "
-                                   "(2) an empty line; (3) 3-4 short lines, each one fact (who / when / what changes / "
+                                   "(2) an empty line; (3) 3-4 short lines (max 90 characters each), each one fact (who / when / what changes / "
                                    "why it matters), each line STARTING with one fitting emoji used as a bullet, e.g. "
                                    "'📅 Decision expected in January', '👤 Vasseur's future now in doubt', "
                                    "'🔁 First team-boss change since 2023', '📍 Silverstone, 4-6 July'; "
-                                   "(4) an empty line; (5) the debate question ending with 👇. Emoji ONLY at the start "
+                                   "(4) an empty line; (5) the debate question, with 👇 at the END of it. Emoji ONLY at the start "
                                    "of a line, never inside a sentence and never replacing words. Max 6 emoji in total, "
                                    "no two lines with the same emoji. No hashtags."},
         "hashtags": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 8},
@@ -325,7 +325,7 @@ def basic_post(story, full_texts):
         "dek": sents[0][:110] if len(sents) > 2 else "",
         "slides": slides, "stat": {"value": "", "label": ""},
         "question": "What's your take?",
-        "caption": f"{a.title}\n\n" + " ".join(sents[:3]) + "\n\nWhat's your take? 👇",
+        "caption": _fallback_caption(a.title, sents),
         "hashtags": [SERIES_TAGS.get(series, "#Racing"), "#Motorsport", "#Racing", "#RacingNews"],
         "image_queries": [q for q in [f"{team} {SERIES_WORDS.get(series, '')}".strip() if team else "",
                                       SERIES_WORDS.get(series, "motor racing")] if q],
@@ -349,6 +349,16 @@ def write_post(story, full_texts, extra=""):
         except Exception as e:
             print(f"  [AI] scriere fără AI: {e}")
     return basic_post(story, full_texts)
+
+
+def _fallback_caption(title, sents):
+    """Descriere de rezervă (când Gemini nu răspunde), în același stil: titlu + 2-3 rânduri marcate."""
+    t = title.strip().strip('"“”')
+    norm = lambda x: re.sub(r"\W+", " ", x.lower()).strip()
+    facts = [x.strip() for x in sents if norm(x)[:40] != norm(t)[:40] and len(x.strip()) > 25][:3]
+    marks = ["📌", "🔎", "➡️"]
+    body = "\n".join(f"{m} {f}" for m, f in zip(marks, facts))
+    return f"🏁 {t}\n\n{body}\n\nWhat's your take? 👇" if body else f"🏁 {t}\n\nWhat's your take? 👇"
 
 
 def build_caption(content, story):
