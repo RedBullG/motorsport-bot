@@ -200,8 +200,15 @@ WRITE_SCHEMA = {
                  "required": ["value", "label"]},
         "question": {"type": "string", "description": "Debate question for comments, max 10 words"},
         "caption": {"type": "string",
-                    "description": "Instagram caption, 400-900 chars, short paragraphs, 1-3 emoji max, "
-                                   "ends with the question. No hashtags."},
+                    "description": "Instagram caption, 400-900 chars, structured so it can be scanned in 3 seconds: "
+                                   "(1) a hook line that starts with ONE fitting emoji (🚨 only for real breaking news); "
+                                   "(2) an empty line; (3) 3-4 short lines, each one fact (who / when / what changes / "
+                                   "why it matters), each line STARTING with one fitting emoji used as a bullet, e.g. "
+                                   "'📅 Decision expected in January', '👤 Vasseur's future now in doubt', "
+                                   "'🔁 First team-boss change since 2023', '📍 Silverstone, 4-6 July'; "
+                                   "(4) an empty line; (5) the debate question ending with 👇. Emoji ONLY at the start "
+                                   "of a line, never inside a sentence and never replacing words. Max 6 emoji in total, "
+                                   "no two lines with the same emoji. No hashtags."},
         "hashtags": {"type": "array", "items": {"type": "string"}, "minItems": 4, "maxItems": 8},
         "image_queries": {"type": "array", "items": {"type": "string"}, "minItems": 2, "maxItems": 3,
                           "description": "Searches for a free photo library (Wikimedia Commons), from specific to "

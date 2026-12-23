@@ -623,6 +623,32 @@ def cmd_channel_hello(args):
     log("Canal: mesajul de bun venit și calendarele publicate.")
 
 
+def cmd_caption_sample(args):
+    """Test: descrierile noi (cu emoji la început de rând) pentru 3 știri reale de azi, în grupul de teste."""
+    from bot import telegram
+    conn = storage.connect()
+    stories = load_stories(conn)
+    telegram.notify("🧪 TEST – descrierile noi pentru postări (emoji doar la început de rând):")
+    sent = 0
+    for st in stories:
+        if sent >= 3:
+            break
+        try:
+            full = {}
+            for a in st.articles[:2]:
+                txt, _, _ = sources.fetch_article(a.link)
+                if txt:
+                    full[a.link] = txt
+            content = writer.write_post(st, full)
+        except Exception as e:
+            log(f"  sar peste „{st.main.title[:60]}”: {e}")
+            continue
+        cap = writer.build_caption(content, st)
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": cap[:4096],
+                                           "disable_web_page_preview": True})
+        sent += 1
+
+
 def cmd_redo(args):
     """Refă o postare (aceeași știre, text și video noi) și o trimite în locul celei vechi."""
     import json as _json
@@ -792,6 +818,7 @@ if __name__ == "__main__":
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
     sub.add_parser("grid").set_defaults(f=cmd_grid)
+    sub.add_parser("caption-sample").set_defaults(f=cmd_caption_sample)
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
