@@ -100,6 +100,13 @@ Two stories are THE SAME TOPIC if they come from the same event, interview, pres
 announcement, or are about the same person/team in the same situation – even when the headlines
 emphasise different quotes. Never pick a story that is the same topic as an already posted one,
 unless there is a genuinely NEW development (e.g. rumour -> official confirmation).
+WHAT OUR AUDIENCE WATCHES MOST (Instagram + YouTube analytics, Dec 2026), in order of priority:
+1) Formula 1 and its star names (Verstappen, Hamilton, Norris, Leclerc, Alonso...): F1 Reels get ~2.5x
+   the views of MotoGP Reels. Prefer an F1 story when quality is similar.
+2) Useful, saveable stories: calendars, launch dates, rule changes explained, line-ups.
+3) Light, fun, personality stories (pranks, Secret Santa, funny quotes, off-track moments).
+MotoGP, WEC, WRC, Dakar and others stay welcome when the story is big or has a strong personality angle.
+We post only 3 times a day, so every pick must be strong.
 Return -1 if nothing is genuinely worth posting."""
 
 JUNK = re.compile(r"(?i)\b(how to watch|what time|live (blog|updates|stream)|as it happened|gallery|"

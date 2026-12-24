@@ -90,17 +90,24 @@ MAX_STORY_AGE_DAYS = int(env("MAX_STORY_AGE_DAYS", 3))   # data reală a articol
 POSTS_PER_RUN = int(env("POSTS_PER_RUN", 1))
 # Pe zi: câte videoclipuri (YouTube Shorts + Instagram Reels) și câte carusele (doar Instagram)
 DAILY_VIDEOS = int(env("DAILY_VIDEOS", 3))
-DAILY_CAROUSELS = int(env("DAILY_CAROUSELS", 2))
+DAILY_CAROUSELS = int(env("DAILY_CAROUSELS", 0))   # din 24.12.2026: doar Reels (postările statice nu sunt descoperite)
 MAX_POSTS_PER_DAY = DAILY_VIDEOS + DAILY_CAROUSELS
 # Botul e pornit în fiecare oră; postează doar dacă a trecut destul timp de la ultima postare
 # și doar în intervalul orar de mai jos (ora României).
 MIN_HOURS_BETWEEN_POSTS = float(env("MIN_HOURS_BETWEEN_POSTS", 2.5))
 ACTIVE_HOURS = (int(env("ACTIVE_FROM", 8)), int(env("ACTIVE_TO", 22)))   # 08:00 – 22:00
 TIMEZONE = env("BOT_TIMEZONE", "Europe/Bucharest")
+# Ore fixe de postare (ora României), alese după studiile 2026 (Sprout, Metricool, Buffer) pentru un public
+# din Germania + România. Botul pregătește postarea cu SLOT_LEAD_MIN minute înainte.
+POST_SLOTS_WEEKDAY = env("POST_SLOTS_WEEKDAY", "12:30,18:00,20:30").split(",")
+POST_SLOTS_WEEKEND = env("POST_SLOTS_WEEKEND", "11:00,15:00,19:30").split(",")
+SLOT_LEAD_MIN = int(env("SLOT_LEAD_MIN", 17))
+SLOT_LATE_MIN = int(env("SLOT_LATE_MIN", 90))      # dacă o rulare a fost ratată, mai încearcă până la 90 min după
+STORY_POLL = env("STORY_POLL", "0") == "1"         # Story-ul zilnic cu sondaj (oprit deocamdată)
 
 # --- Breaking news (peste postările normale) ---
 BREAKING_ENABLED = env("BREAKING_ENABLED", "1") == "1"
-BREAKING_MAX_PER_DAY = int(env("BREAKING_MAX_PER_DAY", 5))
+BREAKING_MAX_PER_DAY = int(env("BREAKING_MAX_PER_DAY", 2))
 BREAKING_HOURS = (int(env("BREAKING_FROM", 7)), int(env("BREAKING_TO", 24)))   # 07:00 – 24:00
 BREAKING_MAX_AGE_MIN = int(env("BREAKING_MAX_AGE_MIN", 75))     # cât de proaspătă trebuie să fie știrea
 BREAKING_GAP_MIN = int(env("BREAKING_GAP_MIN", 45))            # pauză minimă după un breaking

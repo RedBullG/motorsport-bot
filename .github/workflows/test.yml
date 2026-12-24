@@ -6,7 +6,7 @@ on:
       mode:
         description: "Teste separate de postarea zilnică: nu salvează istoricul și nu blochează rulările normale"
         type: choice
-        options: [countdown-dakar, explained-dakar, engage-test, caption-sample, calendar-motogp, grid, launches, ideas, raceweek, video-sample, dry-run, test-setup, calendar]
+        options: [static-reels, countdown-dakar, explained-dakar, engage-test, caption-sample, calendar-motogp, grid, launches, ideas, raceweek, video-sample, dry-run, test-setup, calendar]
         default: video-sample
 
 permissions:
@@ -62,6 +62,7 @@ jobs:
             raceweek)     python main.py raceweek --test ;;
             launches)     python main.py launches ;;
             grid)         python main.py grid ;;
+            static-reels) python main.py static-reels ;;
             engage-test)  python main.py engage-test ;;
             explained-dakar) python main.py explained dakar_2027 --test ;;
             countdown-dakar) python main.py explained dakar_2027_countdown --test ;;

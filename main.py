@@ -13,6 +13,7 @@ import json
 import random
 import sys
 import time
+from pathlib import Path
 from datetime import datetime, timezone
 
 from bot import backgrounds, config, render, sources, storage, writer
@@ -137,6 +138,8 @@ def send_engagement_extras(conn, content, bg, accent, folder, test=False):
         telegram.notify("💬 Primul comentariu (pune-l imediat după ce publici):")
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": fc})
     today = _now_local().date().isoformat()
+    if not config.STORY_POLL and not test:
+        return
     if not test and storage.kv_get(conn, "story_day") == today:
         return
     p = content.get("poll") or {}
@@ -286,6 +289,24 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
     return folder
 
 
+def send_static_reel(files, caption, series, title, test=False, cta="SAVE IT FOR LATER"):
+    """Reel din imaginile unei postări statice (Instagram aproape nu le arată pe cele statice)."""
+    import random
+    from bot import channel, slideshow
+    try:
+        accent = config.SERIES_STYLE.get(series, config.SERIES_STYLE["OTHER"])["accent"]
+        p = Path(files[0]).parent / "reel.mp4"
+        info = slideshow.make_slideshow(files, p, accent, cta=cta, seed=random.randint(0, 10**6))
+        _send_video_only(p, ("🧪 TEST – " if test else "") + f"🎬 REEL – {title} ({info['duration']}s), "
+                         "pentru Instagram Reels + YouTube Shorts. Descrierea e cea de la imagini.", info)
+        if not test:
+            channel.publish_video(p, caption, info)
+        return p
+    except Exception as e:
+        log(f"  Reel din imagini nereușit: {e}")
+        return None
+
+
 def _send_video_only(path, caption, info):
     from bot import telegram
     with open(path, "rb") as fh:
@@ -316,17 +337,28 @@ def _hour():
     return datetime.now(ZoneInfo(config.TIMEZONE)).hour
 
 
+def due_slot(conn, now=None):
+    """Ora fixă de postare pentru care e momentul acum (sau None). Botul o pregătește cu câteva minute înainte."""
+    now = now or _now_local()
+    slots = config.POST_SLOTS_WEEKEND if now.weekday() >= 5 else config.POST_SLOTS_WEEKDAY
+    for s in slots:
+        hh, mm = (int(x) for x in s.strip().split(":"))
+        at = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        mins = (now - at).total_seconds() / 60
+        key = f"slot:{now.date().isoformat()}:{hh:02d}{mm:02d}"
+        if -config.SLOT_LEAD_MIN <= mins <= config.SLOT_LATE_MIN and storage.kv_get(conn, key) is None:
+            return f"{hh:02d}:{mm:02d}", key
+    return None, None
+
+
 def should_post_now(conn):
-    """Decide dacă rularea programată de acum trebuie să facă o postare normală."""
-    hour = _hour()
-    if not (config.ACTIVE_HOURS[0] <= hour < config.ACTIVE_HOURS[1]):
-        return False, f"în afara intervalului {config.ACTIVE_HOURS[0]}:00–{config.ACTIVE_HOURS[1]}:00"
+    """Decide dacă rularea programată de acum trebuie să facă o postare normală (doar la orele fixe)."""
     done = storage.posts_today(conn)
     if done >= config.MAX_POSTS_PER_DAY:
         return False, f"limita zilnică atinsă ({done}/{config.MAX_POSTS_PER_DAY})"
-    since = (time.time() - storage.last_post_time(conn, "regular")) / 3600
-    if since < config.MIN_HOURS_BETWEEN_POSTS:
-        return False, f"ultima postare acum {since:.1f}h (minim {config.MIN_HOURS_BETWEEN_POSTS}h)"
+    slot, _ = due_slot(conn)
+    if not slot:
+        return False, "nu e ora unei postări programate"
     since_b = (time.time() - storage.last_post_time(conn, "breaking")) / 60
     if since_b < config.BREAKING_GAP_MIN:
         return False, f"breaking postat acum {since_b:.0f} min"
@@ -407,6 +439,7 @@ def run_specials(conn):
                                                     seed=random.randint(0, 10**6))
                 telegram.notify(f"🏁 SĂPTĂMÂNA CURSEI – {series} {r['gp']} – carusel pentru Instagram:")
                 telegram.send_album(files, cap)
+                send_static_reel(files, cap, series, f"săptămâna cursei {r['gp']}", cta="SAVE THE START TIMES")
                 from bot import channel
                 channel.publish_album(files, cap)
                 storage.add_post(conn, series=series, headline=f"Race week {r['gp']}", topic_key=key, links=[],
@@ -451,6 +484,7 @@ def send_recap(conn, test=False):
         return False
     telegram.notify(("🧪 TEST – " if test else "") + "📋 REZUMATUL SĂPTĂMÂNII – carusel pentru Instagram (bun de salvat):")
     telegram.send_album(files, cap)
+    send_static_reel(files, cap, "OTHER", "rezumatul săptămânii", test=test, cta="WHICH ONE WAS THE BIGGEST?")
     if not test:
         channel.publish_album(files, cap)
         storage.add_post(conn, series="OTHER", headline="Weekly recap", topic_key="recap", links=[],
@@ -512,7 +546,12 @@ def cmd_run(args):
     if not ok:
         log(f"Nu postez acum: {why}.")
         return
-    run_post(conn, args, stories=stories)
+    slot, key = due_slot(conn)
+    storage.kv_set(conn, key, 1)                      # o singură postare pentru fiecare oră fixă
+    folder = run_post(conn, args, stories=stories)
+    if folder and not args.dry_run and config.PUBLISHER == "telegram":
+        from bot import telegram
+        telegram.notify(f"🕒 Publică postarea de mai sus la {slot} (ora recomandată pentru Reels).")
 
 
 def cmd_calendar(args):
@@ -627,6 +666,7 @@ def send_launch_tracker(conn, series, new_team=None, test=False):
     telegram.notify(("🧪 TEST – " if test else "") + f"🗓️ LAUNCH TRACKER {series} 2027" +
                     (f" – NOU: {new_team}" if new_team else "") + " (postare pentru Instagram):")
     telegram.send_album(files, cap)
+    send_static_reel(files, cap, series, f"trackerul de lansări {series}", test=test)
     if not test:
         from bot import channel
         channel.publish_album(files, cap)
@@ -650,6 +690,7 @@ def send_lineup(conn, series, test=False, change=None):
     telegram.notify(("🧪 TEST – " if test else "") + f"🏁 GRILA {series} 2027" +
                     (f" – OFICIAL: {change[1]} → {change[0]}" if change else "") + " (postare pentru Instagram):")
     telegram.send_album(files, cap)
+    send_static_reel(files, cap, series, f"grila {series} 2027", test=test)
     if not test:
         from bot import channel
         channel.publish_album(files, cap)
@@ -657,6 +698,14 @@ def send_lineup(conn, series, test=False, change=None):
         storage.add_post(conn, series=series, headline=f"{series} 2027 grid", topic_key="grid 2027", links=[],
                          bg_type="none", n_slides=1, status="sent", format="carousel", kind="special")
     log(f"Grila {series} 2027 trimisă.")
+
+
+def cmd_static_reels(args):
+    """Test: Reels din postările statice (tracker, grilă, rezumat) în grupul de teste."""
+    conn = storage.connect()
+    send_launch_tracker(conn, "F1", test=True)
+    send_lineup(conn, "F1", test=True)
+    send_recap(conn, test=True)
 
 
 def cmd_grid(args):
@@ -964,6 +1013,7 @@ if __name__ == "__main__":
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
     sub.add_parser("grid").set_defaults(f=cmd_grid)
+    sub.add_parser("static-reels").set_defaults(f=cmd_static_reels)
     sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
     pe = sub.add_parser("explained")
     pe.add_argument("id")
