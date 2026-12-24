@@ -74,13 +74,13 @@ def duration_v2(s):
     if s["kind"] == "hook":
         return 3.4
     if s["kind"] == "point":
-        return float(np.clip(len(s["body"]) / 18 + 1.4, 3.4, 7.0))
+        return float(np.clip(len(s["body"]) / 21 + 1.0, 3.0, 5.4))   # ~22 s în total: oamenii văd în medie 16 s
     if s["kind"] == "stat":
-        return 2.1
+        return 1.8
     if s["kind"] == "focus":
         return 2.4
     if s["kind"] == "end" and s.get("poll"):
-        return 3.6                          # timp să citească întrebarea și cele două variante
+        return 3.2                          # timp să citească întrebarea și cele două variante
     return 2.2
 
 
@@ -395,7 +395,7 @@ def follow_layer(accent):
     mask = Image.new("L", (VW, VH), 0)
     dr, dm = ImageDraw.Draw(rgb), ImageDraw.Draw(mask)
     f = font("cond", 50)
-    t = f"FOLLOW  @{config.INSTAGRAM_USER.upper()}"
+    t = "FOLLOW  ·  SUBSCRIBE"
     w, h = text_w(dr, t, f) + 60, 86
     x, y = MX, 400
     o = h * render.SKEW
@@ -406,7 +406,7 @@ def follow_layer(accent):
     dm.polygon(pts, fill=255)
     # motivul concret pentru follow (nu doar „follow”)
     sf = font("cond", 40)
-    why = "60-SECOND MOTORSPORT NEWS & RACE TIMES"
+    why = f"@{config.INSTAGRAM_USER.upper()}  ·  60-SECOND MOTORSPORT NEWS"
     dr.text((x, y + h + 22), why, font=sf, fill=WHITE)
     dm.text((x, y + h + 22), why, font=sf, fill=255)
     return np.dstack([np.asarray(rgb), np.asarray(mask)])

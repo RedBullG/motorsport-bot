@@ -101,11 +101,12 @@ announcement, or are about the same person/team in the same situation – even w
 emphasise different quotes. Never pick a story that is the same topic as an already posted one,
 unless there is a genuinely NEW development (e.g. rumour -> official confirmation).
 WHAT OUR AUDIENCE WATCHES MOST (Instagram + YouTube analytics, Dec 2026), in order of priority:
-1) Formula 1 and its star names (Verstappen, Hamilton, Norris, Leclerc, Alonso...): F1 Reels get ~2.5x
-   the views of MotoGP Reels. Prefer an F1 story when quality is similar.
+1) Star names with a story, in F1 or MotoGP (Verstappen, Hamilton, Norris, Alonso, Marc Marquez,
+   Bagnaia, Acosta...): our top Shorts were Verstappen (1,259 views) and Marquez (1,234 views).
+   On Instagram F1 does a bit better than MotoGP, so with equal quality prefer F1.
 2) Useful, saveable stories: calendars, launch dates, rule changes explained, line-ups.
 3) Light, fun, personality stories (pranks, Secret Santa, funny quotes, off-track moments).
-MotoGP, WEC, WRC, Dakar and others stay welcome when the story is big or has a strong personality angle.
+WEC, WRC, Dakar and others stay welcome when the story is big or has a strong personality angle.
 We post only 3 times a day, so every pick must be strong.
 Return -1 if nothing is genuinely worth posting."""
 
@@ -163,10 +164,11 @@ WRITE_SCHEMA = {
                  "description": "Small kicker label shown above the video headline, 2-4 words, e.g. "
                                 "'FERRARI SHAKE-UP', 'TITLE DECIDER', 'NEW SIGNING'. Factual, no clickbait."},
         "video_points": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "string"},
-                         "description": "The story for the short video in exactly 3 full sentences, 80-130 "
-                                        "characters each, each understandable on its own with names, numbers "
-                                        "and context: 1) what happened and who, 2) the key detail or quote, "
-                                        "3) why it matters / what happens next."},
+                         "description": "The story for the short video in exactly 3 full sentences, 70-95 "
+                                        "characters each (viewers watch ~16 seconds on average, so be tight), "
+                                        "each understandable on its own with names and numbers. Sentence 1 MUST "
+                                        "be the most surprising fact or quote of the story (the payoff of the "
+                                        "tease), 2) the key context, 3) why it matters / what happens next."},
         "point_big": {"type": "array", "minItems": 3, "maxItems": 3,
                       "items": {"type": "object", "properties": {
                           "label": {"type": "string", "description": "1-3 words, e.g. 'Sensors', 'Every second', 'Contract'"},
@@ -187,6 +189,7 @@ WRITE_SCHEMA = {
                                    "string for anything else (transfers, contracts, team news, interviews)."},
         "tease": {"type": "string",
                   "description": "2-5 words shown ALONE, huge, in the first second of the video to stop people "
+                                 "scrolling; it must point at the most surprising fact (sentence 1 answers it) "
                                  "scrolling: a sharp question or teaser naming the person, true to the story. "
                                  "Max 24 characters. E.g. 'Verstappen said NO?', 'Horner to Ferrari?', "
                                  "'Hamilton's new boss'."},
