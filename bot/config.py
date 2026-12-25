@@ -131,9 +131,9 @@ MODEL_WRITE = env("MODEL_WRITE", "claude-sonnet-5-5")  # scrie conținutul
 OPENAI_API_KEY = env("OPENAI_API_KEY")
 BG_WEIGHTS = {
     "ai": float(env("BG_WEIGHT_AI", 0.5 if OPENAI_API_KEY else 0)),
-    "commons": float(env("BG_WEIGHT_COMMONS", 0.55)),
-    "local": float(env("BG_WEIGHT_LOCAL", 0.1)),
-    "generated": float(env("BG_WEIGHT_GENERATED", 0.35)),
+    "commons": float(env("BG_WEIGHT_COMMONS", 0.85)),   # întâi poze reale (Wikimedia)
+    "local": float(env("BG_WEIGHT_LOCAL", 0.05)),
+    "generated": float(env("BG_WEIGHT_GENERATED", 0.10)),
 }
 IMAGE_MODEL = env("IMAGE_MODEL", "gpt-image-1-mini")
 IMAGE_QUALITY = env("IMAGE_QUALITY", "medium")        # low / medium / high

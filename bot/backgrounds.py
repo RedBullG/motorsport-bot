@@ -145,7 +145,155 @@ def local_background(series):
 
 
 # ------------------------------------------------------------------ generat din cod
-def generated_background(series, accent=None, seed=None, size=None):
+GEN_STYLES = ["speed", "circuit", "split", "hex", "grid", "contour"]
+GENERIC_QUERIES = {
+    "F1": ["Formula One car 2024 race", "Formula One Grand Prix grid"],
+    "MOTOGP": ["MotoGP 2024 race", "MotoGP motorcycle racing"],
+    "WEC": ["24 Hours of Le Mans 2024", "Le Mans Hypercar"],
+    "WRC": ["World Rally Championship 2024 rally car", "Rally Finland"],
+    "DAKAR": ["Dakar Rally dunes", "Dakar Rally motorcycle"],
+    "WSBK": ["Superbike World Championship race"],
+    "INDYCAR": ["IndyCar Series race"],
+    "NASCAR": ["NASCAR Cup Series race"],
+    "FORMULA E": ["Formula E race"],
+    "GT": ["GT3 race car", "GT World Challenge"],
+}
+
+
+def generated_background(series, accent=None, seed=None, size=None, style=None):
+    """Fundal desenat din cod, în unul din mai multe stiluri (rotite ca să nu se repete)."""
+    rnd = random.Random(seed)
+    style = style or rnd.choice(GEN_STYLES)
+    fn = {"speed": _gen_speed, "circuit": _gen_circuit, "split": _gen_split, "hex": _gen_hex,
+          "grid": _gen_grid, "contour": _gen_contour}.get(style, _gen_speed)
+    try:
+        img = fn(series, accent, seed, size)
+    except Exception as e:
+        print(f"  [fundal] stil {style} nereușit ({e}), folosesc speed")
+        img = _gen_speed(series, accent, seed, size)
+    img.info["style"] = style
+    return img
+
+
+def _base(series, accent, seed, size, glow_k=0.35):
+    W, H = size or (config.W, config.H)
+    rnd = random.Random(seed)
+    st = config.SERIES_STYLE.get(series, config.SERIES_STYLE["OTHER"])
+    acc = np.array(accent or st["accent"], dtype=np.float32)
+    dark = np.array(st["dark"], dtype=np.float32)
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    t = (yy / H) * 0.8 + (xx / W) * 0.2
+    base = dark[None, None, :] * (0.5 + 0.8 * t[..., None])
+    cx, cy = rnd.uniform(0.15, 0.85) * W, rnd.uniform(0.1, 0.5) * H
+    glow = np.exp(-(((xx - cx) / (W * 0.6)) ** 2 + ((yy - cy) / (H * 0.5)) ** 2))
+    base += acc[None, None, :] * glow[..., None] * glow_k
+    return W, H, rnd, acc, base, xx, yy
+
+
+def _finish(arr, rnd, xx, yy):
+    noise = np.random.default_rng(rnd.randint(0, 10**6)).normal(0, 6, arr.shape[:2] + (1,)).astype(np.float32)
+    return Image.fromarray(np.clip(arr + noise, 0, 255).astype(np.uint8))
+
+
+def _gen_circuit(series, accent, seed, size):
+    """Trasee de circuite reale, mari și discrete, ca o hartă în fundal."""
+    import json as _json
+    W, H, rnd, acc, base, xx, yy = _base(series, accent, seed, size)
+    img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).convert("RGBA")
+    feats = _json.load(open(config.ROOT / "data" / "circuits.geojson"))["features"]
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for k in range(3):
+        coords = rnd.choice(feats)["geometry"]["coordinates"]
+        if coords and isinstance(coords[0][0], list):
+            coords = coords[0]
+        xs = np.array([c[0] for c in coords]); ys = -np.array([c[1] for c in coords])
+        xs = (xs - xs.min()) / max(np.ptp(xs), 1e-9); ys = (ys - ys.min()) / max(np.ptp(ys), 1e-9)
+        s = rnd.uniform(0.7, 1.25) * W
+        ox, oy = rnd.uniform(-0.3, 0.5) * W, rnd.uniform(-0.1, 0.7) * H
+        pts = [(ox + x * s, oy + y * s) for x, y in zip(xs, ys)]
+        col = tuple(int(c) for c in acc) if k == 0 else (255, 255, 255)
+        d.line(pts, fill=col + ((90 if k == 0 else 28),), width=(10 if k == 0 else 5), joint="curve")
+    img = Image.alpha_composite(img, lay.filter(ImageFilter.GaussianBlur(5)))
+    img = Image.alpha_composite(img, lay)
+    return _finish(np.asarray(img.convert("RGB")).astype(np.float32), rnd, xx, yy)
+
+
+def _gen_split(series, accent, seed, size):
+    """Două tonuri pe diagonală, în culoarea echipei, cu dungi subțiri pe tăietură."""
+    W, H, rnd, acc, base, xx, yy = _base(series, accent, seed, size, glow_k=0.2)
+    ang = rnd.uniform(0.35, 0.75)
+    edge = (yy - H * rnd.uniform(0.25, 0.55)) - (xx - W / 2) * math.tan(ang) * rnd.choice([-1, 1])
+    side = (edge < 0)[..., None]
+    arr = np.where(side, base * 0.55 + acc * 0.22, base)
+    for k, off in enumerate((0, 22, 40)):
+        band = (np.abs(edge - off) < (6 - k * 2))[..., None]
+        arr = np.where(band, arr * 0.4 + (acc if k != 1 else np.array([235, 235, 240])) * 0.6, arr)
+    return _finish(arr.astype(np.float32), rnd, xx, yy)
+
+
+def _gen_hex(series, accent, seed, size):
+    """Fagure de carbon, luminat dintr-o parte."""
+    W, H, rnd, acc, base, xx, yy = _base(series, accent, seed, size)
+    img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).convert("RGBA")
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    r = rnd.choice([38, 46, 56])
+    hx, hy = r * 1.732, r * 1.5
+    lx, ly = rnd.uniform(0, W), rnd.uniform(0, H * 0.6)
+    for j in range(-1, int(H / hy) + 2):
+        for i in range(-1, int(W / hx) + 2):
+            cx = i * hx + (hx / 2 if j % 2 else 0); cy = j * hy
+            dist = math.hypot(cx - lx, cy - ly) / max(W, H)
+            a = int(max(0, 70 * (1 - dist * 1.6)))
+            if a < 4:
+                continue
+            pts = [(cx + r * 0.92 * math.cos(math.radians(60 * k + 30)), cy + r * 0.92 * math.sin(math.radians(60 * k + 30)))
+                   for k in range(6)]
+            d.polygon(pts, outline=tuple(int(c) for c in acc) + (a,), width=2)
+    img = Image.alpha_composite(img, lay)
+    return _finish(np.asarray(img.convert("RGB")).astype(np.float32), rnd, xx, yy)
+
+
+def _gen_grid(series, accent, seed, size):
+    """Grila de start în perspectivă (căsuțe și linii), privită de sus."""
+    W, H, rnd, acc, base, xx, yy = _base(series, accent, seed, size)
+    img = Image.fromarray(np.clip(base, 0, 255).astype(np.uint8)).convert("RGBA")
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    vx, vy = W * rnd.uniform(0.3, 0.7), -H * 0.35
+    for k in range(-6, 7):
+        x = W / 2 + k * W * 0.22
+        d.line([(vx, vy), (x, H * 1.1)], fill=(255, 255, 255, 22), width=3)
+    for n in range(1, 9):
+        y = vy + (H * 1.45) * (1 - 0.8 ** n)
+        w = (y - vy) / (H * 1.45 - vy if H * 1.45 != vy else 1) * W * 0.9
+        side = -1 if n % 2 else 1
+        x0 = W / 2 + side * w * 0.18
+        d.line([(x0 - w * 0.12, y), (x0 + w * 0.12, y)], fill=tuple(int(c) for c in acc) + (110,), width=6)
+        d.line([(x0 - w * 0.12, y), (x0 - w * 0.12, y - w * 0.06)], fill=(255, 255, 255, 60), width=4)
+        d.line([(x0 + w * 0.12, y), (x0 + w * 0.12, y - w * 0.06)], fill=(255, 255, 255, 60), width=4)
+    img = Image.alpha_composite(img, lay.filter(ImageFilter.GaussianBlur(1.2)))
+    return _finish(np.asarray(img.convert("RGB")).astype(np.float32), rnd, xx, yy)
+
+
+def _gen_contour(series, accent, seed, size):
+    """Curbe de nivel (ca o hartă de raliu) — potrivite mai ales pentru Dakar și WRC."""
+    W, H, rnd, acc, base, xx, yy = _base(series, accent, seed, size)
+    f = np.zeros_like(xx)
+    for _ in range(5):
+        cx, cy = rnd.uniform(0, W), rnd.uniform(0, H)
+        s = rnd.uniform(0.25, 0.6) * max(W, H)
+        f += rnd.uniform(0.5, 1.0) * np.exp(-(((xx - cx) / s) ** 2 + ((yy - cy) / s) ** 2))
+    f += 0.08 * np.sin(xx / W * rnd.uniform(4, 8)) * np.cos(yy / H * rnd.uniform(3, 6))
+    lev = (f * 18) % 1.0
+    line = (np.abs(lev - 0.5) < 0.045).astype(np.float32)[..., None]
+    major = (np.abs(((f * 18) % 5) - 2.5) < 0.12).astype(np.float32)[..., None]
+    arr = base + line * acc * 0.35 + major * np.array([230, 230, 235]) * 0.12
+    return _finish(arr.astype(np.float32), rnd, xx, yy)
+
+
+def _gen_speed(series, accent=None, seed=None, size=None):
     W, H = size or (config.W, config.H)
     rnd = random.Random(seed)
     style = config.SERIES_STYLE.get(series, config.SERIES_STYLE["OTHER"])
@@ -214,6 +362,7 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
         pool.pop(k)
     if "generated" not in order:
         order.append("generated")
+    style = content.get("_bg_style")
     for kind in order:
         try:
             if kind == "ai":
@@ -222,8 +371,9 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                 queries = list(content.get("image_queries") or [])
                 if content.get("image_query"):
                     queries.append(content["image_query"])
+                queries += GENERIC_QUERIES.get(series, [])     # dacă subiectul exact nu are poze, una a campionatului
                 last = None
-                for q in queries[:4]:
+                for q in queries[:6]:
                     try:
                         img, credit, title = commons_background(q, used_commons)
                         return img, "commons", credit, title
@@ -232,9 +382,9 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                 raise RuntimeError(last or "fără căutări de imagine")
             if kind == "local":
                 return local_background(series), "local", "", ""
-            g = generated_background(series, accent, seed)
-            g.info["raw"] = generated_background(series, accent, seed, size=(1350, 2400))
-            return g, "generated", "", ""
+            g = generated_background(series, accent, seed, style=style)
+            g.info["raw"] = generated_background(series, accent, seed, size=(1350, 2400), style=g.info["style"])
+            return g, "generated", "", f"gen:{g.info['style']}"
         except Exception as e:
             print(f"  [fundal] {kind} indisponibil: {e}")
     return generated_background(series, accent, seed), "generated", "", ""

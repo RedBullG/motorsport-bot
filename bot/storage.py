@@ -200,6 +200,11 @@ def feedback_summary(conn):
     return {"by_series": out, "recently_rejected_headlines": rejected}
 
 
+def recent_bg_list(conn, n=3):
+    return [r[0] for r in conn.execute(
+        "SELECT bg_id FROM posts WHERE bg_id IS NOT NULL AND bg_id != '' ORDER BY id DESC LIMIT ?", (n,))]
+
+
 def recent_bg_ids(conn, n=60):
     return {r[0] for r in conn.execute(
         "SELECT bg_id FROM posts WHERE bg_id IS NOT NULL AND bg_id != '' ORDER BY id DESC LIMIT ?", (n,))}

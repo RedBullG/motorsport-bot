@@ -185,6 +185,10 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
     accent = render.accent_for(content)
     seed = random.randint(0, 10**9)
     used = storage.recent_bg_ids(conn)
+    # stilul de fundal generat se rotește: niciodată același ca la ultimele 3 postări
+    recent_styles = [x.split(":", 1)[1] for x in storage.recent_bg_list(conn, 3) if str(x).startswith("gen:")]
+    free = [s for s in backgrounds.GEN_STYLES if s not in recent_styles] or backgrounds.GEN_STYLES
+    content["_bg_style"] = random.choice(free)
     bg, bg_type, credit, bg_id = backgrounds.pick_background(content["series"], accent, content, seed, used)
     content["photo_credit"] = credit
 
