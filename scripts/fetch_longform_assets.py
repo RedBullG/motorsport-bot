@@ -32,14 +32,14 @@ def dem(z=7, lon0=-18.5, lon1=1.0, lat0=22.0, lat1=40.5):
 OK_LIC = ("cc by", "cc-by", "cc0", "public domain", "pd")
 
 def photos():
-    queries = {"bike": "Dakar Rally motorcycle desert", "car": "Dakar Rally car dunes",
-               "truck": "Dakar Rally truck", "dunes": "Erg Chebbi dunes Morocco", "atlas": "High Atlas mountains Morocco road",
+    queries = {"bike": "Dakar motorcycle", "car": "Dakar Rally car",
+               "truck": "Dakar Rally truck", "dunes": "Erg Chebbi", "atlas": "High Atlas Morocco",
                "bivouac": "Dakar Rally bivouac"}
     meta = {}
     for key, q in queries.items():
         r = requests.get("https://commons.wikimedia.org/w/api.php", headers=UA, timeout=30, params={
             "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrsearch": q,
-            "gsrlimit": 30, "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 2400}).json()
+            "gsrlimit": 30, "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1920}).json()
         pages = sorted(r.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
         n = 0
         for p in pages:
@@ -47,12 +47,13 @@ def photos():
             em = ii.get("extmetadata", {})
             lic = em.get("LicenseShortName", {}).get("value", "")
             if ii.get("mime") != "image/jpeg" or not any(l in lic.lower() for l in OK_LIC):
-                continue
-            if ii.get("width", 0) < 1800 or ii["width"] < ii["height"] * 1.2:
-                continue
+                print("   skip lic/mime", p["title"][:60], lic); continue
+            if ii.get("width", 0) < 1600 or ii["width"] < ii["height"] * 1.2:
+                print("   skip size", p["title"][:60], ii.get("width"), ii.get("height")); continue
+            import time; time.sleep(1.5)
             img = requests.get(ii.get("thumburl") or ii["url"], headers=UA, timeout=60)
             if img.status_code != 200:
-                continue
+                print("   skip http", img.status_code, p["title"][:60]); continue
             name = f"{key}_{n}.jpg"
             (OUT / name).write_bytes(img.content)
             import re
@@ -66,4 +67,6 @@ def photos():
     json.dump(meta, open(OUT / "photos.json", "w"), indent=1, ensure_ascii=False)
 
 if __name__ == "__main__":
-    dem(); photos()
+    if "--photos" not in sys.argv:
+        dem()
+    photos()
