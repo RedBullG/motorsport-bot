@@ -807,7 +807,7 @@ def cmd_episode(args):
         telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "supports_streaming": "true",
                                          "width": 1280, "height": 720, "duration": int(info["duration"]),
                                          "caption": "Previzualizare 720p (pentru YouTube folosește varianta 1080p)"},
-                      files={"video": ("preview_720p.mp4", fh, "video/mp4")}, timeout=(20, 900))
+                      files={"video": ("preview_720p.mp4", fh, "video/mp4")}, timeout=(600, 900))
     with open(th, "rb") as fh:
         telegram._api("sendPhoto", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "Coperta YouTube (1280x720)"},
                       files={"photo": ("thumbnail.jpg", fh, "image/jpeg")})
@@ -856,7 +856,7 @@ def cmd_episode_package(args):
                                   "height": 1920, "duration": int(ti["duration"]),
                                   "caption": f"2️⃣ TRAILER VERTICAL ({ti['duration']:.0f} s) – Instagram Reels + "
                                              "YouTube Shorts, tot pe 6 ianuarie, după ce e publicat videoclipul lung"},
-               files={"video": ("dakar_2027_trailer.mp4", fh, "video/mp4")}, timeout=(20, 600))
+               files={"video": ("dakar_2027_trailer.mp4", fh, "video/mp4")}, timeout=(600, 900))
     T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
         "DESCRIERE INSTAGRAM (Reel):\n\n🏜️ The Dakar goes back to Africa for the first time in 20 years\n\n"
         "📍 Portugal → Morocco, 9–23 January\n🛣️ 7,824 km, 4,341 km against the clock\n🔧 Marathon stages: "

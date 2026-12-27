@@ -6,7 +6,7 @@ on:
         description: "Tag-ul release-ului"
         required: true
 permissions:
-  contents: read
+  contents: write
 jobs:
   send:
     runs-on: ubuntu-latest
@@ -27,3 +27,5 @@ jobs:
           mkdir -p output/episode
           gh release download "${{ inputs.tag }}" -D output/episode
           python main.py episode-send
+          python main.py episode-package
+          gh release upload "${{ inputs.tag }}" output/episode/trailer_vertical.mp4 --clobber
