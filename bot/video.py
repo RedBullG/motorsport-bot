@@ -31,7 +31,7 @@ def build_scenes(content):
         sc.append({"kind": "slide", "n": i + 1, "title": s["title"], "body": s["body"], "say": s["body"]})
         st = content.get("stat") or {}
         if i == 0 and st.get("value", "").strip():
-            sc.append({"kind": "stat", "value": st["value"], "label": st["label"], "say": ""})
+            sc.append({"kind": "stat", "value": st.get("value", ""), "label": st.get("label", ""), "say": ""})
     sc.append({"kind": "outro", "q": content["question"],
                "say": f"{content['question']} Tell us in the comments, and follow for more motorsport news."})
     return sc
@@ -59,7 +59,7 @@ def build_scenes_v2(content):
         sc.append({"kind": "point", "n": i + 1, "title": title, "body": txt, "say": "",
                    "big": big.get("big", ""), "big_label": big.get("label", "")})
         if i == 0 and st.get("value", "").strip():
-            sc.append({"kind": "stat", "value": st["value"], "label": st["label"], "say": ""})
+            sc.append({"kind": "stat", "value": st.get("value", ""), "label": st.get("label", ""), "say": ""})
     poll = content.get("poll") or {}
     sc.append({"kind": "end", "hook": hook, "say": "", "tease": bool(content.get("tease")),
                "poll": poll if poll.get("question") and poll.get("a") and poll.get("b") else None})

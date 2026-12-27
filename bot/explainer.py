@@ -7,17 +7,19 @@ from . import config
 from .sources import Article, Story
 
 # (subiect, pagina Wikipedia, campionat)
+# Doar subiecte care sunt și azi valabile. DRS (scos din F1 în 2026), KERS (înlocuit de ERS) și ground effect
+# (redus mult de regulamentul 2026) au fost scoase din listă pe 27.12.2026.
 TOPICS = [
-    ("DRS", "Drag reduction system", "F1"),
     ("The halo", "Halo (safety device)", "F1"),
     ("Pit stops", "Pit stop", "F1"),
     ("The safety car", "Safety car", "F1"),
     ("Parc fermé", "Parc fermé", "F1"),
     ("Racing flags", "Racing flag", "F1"),
     ("Slick tyres", "Racing slick", "F1"),
-    ("Ground effect", "Ground effect (cars)", "F1"),
     ("Pole position", "Pole position", "F1"),
-    ("KERS / energy recovery", "Kinetic energy recovery system", "F1"),
+    ("Slipstreaming", "Slipstream", "F1"),
+    ("The racing line", "Racing line", "F1"),
+    ("Rally pace notes", "Pacenotes", "WRC"),
     ("Countersteering", "Countersteering", "MOTOGP"),
 ]
 
@@ -41,7 +43,10 @@ EXTRA = ("THIS IS NOT NEWS. Write an evergreen explainer titled like 'How {topic
          "for motorsport fans. Use ONLY facts that appear in the Wikipedia TEXT below – never add numbers, dates or "
          "claims that are not in it. The headline must be the question/explainer title. video_points = 3 steps that "
          "explain it simply (what it is → how it works → why it matters). point_big must be numbers or words taken "
-         "from the TEXT. Set tag to 'EXPLAINED'. format_hint = video.")
+         "from the TEXT. Set tag to 'EXPLAINED'. format_hint = video. IMPORTANT: today is {today}. Wikipedia can describe "
+         "rules that no longer apply. If the TEXT says this was discontinued, banned, replaced or is no longer used in "
+         "the series (for example DRS, removed from F1 from 2026), set headline to exactly SKIP. Never describe a past "
+         "rule in the present tense.")
 
 
 def make_story(i=None):
@@ -50,4 +55,5 @@ def make_story(i=None):
     title, text, url = wiki_text(page)
     art = Article(title=f"How it works: {topic}", summary=text[:1500], link=url, source="Wikipedia",
                   series=series, published=time.time())
-    return Story([art]), {url: text}, EXTRA.format(topic=topic)
+    import datetime as _dt
+    return Story([art]), {url: text}, EXTRA.format(topic=topic, today=_dt.date.today().isoformat())

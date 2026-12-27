@@ -312,6 +312,7 @@ def _normalize(data, story):
     data["circuit"] = str(data.get("circuit") or "").strip()
     if not isinstance(data["stat"], dict):
         data["stat"] = {"value": "", "label": ""}
+    data["stat"] = {"value": str(data["stat"].get("value", "") or ""), "label": str(data["stat"].get("label", "") or "")}
     data.setdefault("question", "What do you think?")
     p = data.get("poll") if isinstance(data.get("poll"), dict) else {}
     q = str(p.get("question") or data["question"]).strip()[:60]

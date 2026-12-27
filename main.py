@@ -456,10 +456,16 @@ def run_specials(conn):
     week = now.strftime("%G-W%V")
     if now.weekday() == 6 and now.hour >= 11 and not _special_sent(conn, f"explainer:{week}"):
         i = int(storage.kv_get(conn, "explainer_next", 0) or 0)
-        produce_explainer(conn, i, test=False)
-        storage.kv_set(conn, "explainer_next", i + 1)
         _special_done(conn, f"explainer:{week}")
-        return True
+        for k in range(3):                               # un subiect depășit sau o eroare: încearcă următorul
+            try:
+                produce_explainer(conn, i + k, test=False)
+                storage.kv_set(conn, "explainer_next", i + k + 1)
+                return True
+            except Exception as e:
+                log(f"Explainer {i + k} sărit: {e}")
+        storage.kv_set(conn, "explainer_next", i + 3)
+        return False
     # 3b) Seria EXPLAINED: fiecare episod la data și ora din fișierul lui (data/explained/*.json)
     import json as _json
     for f in sorted((config.ROOT / "data" / "explained").glob("*.json")):
@@ -552,7 +558,12 @@ def cmd_run(args):
         return
     slot, key = due_slot(conn)
     storage.kv_set(conn, key, 1)                      # o singură postare pentru fiecare oră fixă
-    folder = run_post(conn, args, stories=stories)
+    try:
+        folder = run_post(conn, args, stories=stories)
+    except Exception:
+        conn.execute("DELETE FROM kv WHERE k=?", (key,))   # a eșuat: ora rămâne liberă, reîncearcă la rularea următoare
+        conn.commit()
+        raise
     if folder and not args.dry_run and config.PUBLISHER == "telegram":
         from bot import telegram
         telegram.notify(f"🕒 Publică postarea de mai sus la {slot} (ora recomandată pentru Reels).")
@@ -628,6 +639,8 @@ def produce_explainer(conn, topic=None, test=True):
     from bot import explainer, telegram, video
     story, full, extra = explainer.make_story(topic)
     content = writer.write_post(story, full, extra=extra)
+    if content.get("headline", "").strip().upper() == "SKIP":
+        raise RuntimeError("subiect depășit (nu mai e valabil azi) – trec la următorul")
     content["tag"] = "EXPLAINED"
     log(f"Explainer: {content['headline']}")
     accent = render.accent_for(content)
