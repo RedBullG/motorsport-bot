@@ -717,6 +717,35 @@ def send_lineup(conn, series, test=False, change=None):
     log(f"Grila {series} 2027 trimisă.")
 
 
+def cmd_longform_sample(args):
+    """Test: exemplu din videoclipul LUNG (16:9, cu voce) + 3 variante de voce + coperta, în grupul de teste."""
+    from pathlib import Path
+    from bot import longform, telegram
+    out = Path("output") / "longform"
+    out.mkdir(parents=True, exist_ok=True)
+    telegram.notify("🧪 TEST – VIDEO LUNG pentru YouTube (16:9, cu voce). Mai jos: 3 voci de ales, coperta și un "
+                    "exemplu de ~70 s din episodul Dakar 2027 (episodul întreg ar avea ~5 minute).")
+    names = {"en_US-ryan-high": "Vocea 1 – bărbat, engleză americană", "en_GB-alan-medium":
+             "Vocea 2 – bărbat, engleză britanică", "en_US-lessac-high": "Vocea 3 – femeie, engleză americană"}
+    for v, mp3 in longform.voice_samples(out / "voices"):
+        with open(mp3, "rb") as fh:
+            telegram._api("sendAudio", data={"chat_id": config.TELEGRAM_CHAT_ID, "title": names.get(v, v),
+                                             "performer": "Motorsport News", "caption": names.get(v, v)},
+                          files={"audio": (mp3.name, fh, "audio/mpeg")})
+    th = longform.thumbnail(longform.json.load(open(config.ROOT / "data" / "explained" / "dakar_2027.json")),
+                            out / "thumb.jpg")
+    with open(th, "rb") as fh:
+        telegram._api("sendPhoto", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "Coperta (thumbnail) YouTube"},
+                      files={"photo": ("thumb.jpg", fh, "image/jpeg")})
+    p = out / "sample.mp4"
+    info = longform.make_sample(p, voice="en_US-ryan-high")
+    with open(p, "rb") as fh:
+        telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "supports_streaming": "true",
+                                         "width": 1920, "height": 1080, "duration": int(info["duration"]),
+                                         "caption": f"Exemplu video lung ({info['duration']}s), cu Vocea 1."},
+                      files={"video": ("sample.mp4", fh, "video/mp4")})
+
+
 def cmd_static_reels(args):
     """Test: Reels din postările statice (tracker, grilă, rezumat) în grupul de teste."""
     conn = storage.connect()
@@ -1031,6 +1060,7 @@ if __name__ == "__main__":
     sub.add_parser("launches").set_defaults(f=cmd_launches)
     sub.add_parser("grid").set_defaults(f=cmd_grid)
     sub.add_parser("static-reels").set_defaults(f=cmd_static_reels)
+    sub.add_parser("longform-sample").set_defaults(f=cmd_longform_sample)
     sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
     pe = sub.add_parser("explained")
     pe.add_argument("id")
