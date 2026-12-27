@@ -811,9 +811,65 @@ def cmd_episode(args):
     with open(th, "rb") as fh:
         telegram._api("sendPhoto", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "Coperta YouTube (1280x720)"},
                       files={"photo": ("thumbnail.jpg", fh, "image/jpeg")})
-    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True,
-                                       "text": "Titlu: Dakar 2027 Explained: Back to Africa | Route, Marathon, "
-                                               "Machines & Favourites\n\n" + desc})
+
+
+
+def cmd_episode_package(args):
+    """Pachetul de postare pentru episod: trailer vertical + toate textele (YouTube, Instagram, Telegram)."""
+    import os
+    from pathlib import Path
+    from bot import episode, telegram, trailer
+    out = Path("output") / "episode"
+    full = out / "dakar_2027_explained.mp4"
+    import json as _json
+    if (out / "info.json").exists():                              # cronologia exactă a randării
+        info = _json.load(open(out / "info.json"))
+    else:
+        info = episode.make(out / "unused.mp4", stills=[0.0])
+    tr = out / "trailer_vertical.mp4"
+    ti = trailer.make(full, info, tr)
+    log(f"Trailer: {ti['duration']}s, {tr.stat().st_size / 1e6:.1f} MB")
+    url = os.environ.get("EPISODE_URL", "")
+    desc = (out / "description.txt").read_text()
+    T = telegram
+    T.notify("📦 PACHETUL PENTRU 6 IANUARIE – Dakar 2027 Explained. Totul e mai jos, în ordinea publicării. "
+             "Pe 6 ianuarie la 12:00 vine separat și reminderul automat „3 DAYS TO GO”.")
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
+        "1️⃣ YOUTUBE – VIDEOCLIPUL LUNG (draft programat: miercuri 6 ianuarie, 18:00)\n\n"
+        f"⬇️ Fișierul 1080p: {url}\n🖼️ Coperta: e în mesajul de mai sus din seara asta (sau în același release).\n\n"
+        "Setări: Categorie Sports · Limba engleză · Not made for kids · Capitolele se fac singure din descriere · "
+        "Ecran final (ultimele 10 s): Subscribe + un Short Dakar · Playlist nou: „Explained”."})
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
+        "TITLU:\nDakar 2027 Explained: Back to Africa | Route, Marathon, Machines & Favourites"})
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True,
+                                "text": "DESCRIERE:\n" + desc})
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
+        "TAGURI:\nDakar 2027, Dakar Rally, Dakar 2027 explained, Dakar route, Dakar Morocco, Dakar Portugal, "
+        "rally raid, Dakar marathon stage, Benavides, Brabec, Al-Attiyah, Fernando Alonso Dakar, Aston Martin "
+        "Dreadnought, Sebastien Loeb, KTM, Honda HRC, Ford Raptor, W2RC, motorsport"})
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
+        "COMENTARIU FIXAT (îl pui tu după publicare și îl fixezi):\n\n"
+        "🏍️ Bikes: Benavides again, or Brabec's revenge?\n🚗 Cars: Al-Attiyah with Ford, or Alonso with Aston "
+        "Martin?\n\n👇 Drop your picks below!"})
+    with open(tr, "rb") as fh:
+        T._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "supports_streaming": "true", "width": 1080,
+                                  "height": 1920, "duration": int(ti["duration"]),
+                                  "caption": f"2️⃣ TRAILER VERTICAL ({ti['duration']:.0f} s) – Instagram Reels + "
+                                             "YouTube Shorts, tot pe 6 ianuarie, după ce e publicat videoclipul lung"},
+               files={"video": ("dakar_2027_trailer.mp4", fh, "video/mp4")}, timeout=(20, 600))
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
+        "DESCRIERE INSTAGRAM (Reel):\n\n🏜️ The Dakar goes back to Africa for the first time in 20 years\n\n"
+        "📍 Portugal → Morocco, 9–23 January\n🛣️ 7,824 km, 4,341 km against the clock\n🔧 Marathon stages: "
+        "no mechanics at the refuge\n⏱️ Last year's bikes title: decided by 2 seconds\n\n▶️ Full episode on "
+        "YouTube, link in bio\n\n#Dakar #Dakar2027 #DakarRally #RallyRaid #motorsport"})
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
+        "TITLU YOUTUBE SHORT (trailerul):\nDakar 2027 goes back to Africa 🏜️ #shorts\n\nÎn descrierea Shortului "
+        "pune linkul videoclipului lung, iar în YouTube Studio leagă Shortul de el (Related video)."})
+    T._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True, "text":
+        "3️⃣ CANAL TELEGRAM (după publicare; înlocuiește LINK cu adresa videoclipului de pe YouTube):\n\n"
+        "🎬 NEW EPISODE: Dakar 2027 Explained\n\nThe route from Portugal to Morocco on a 3D map, the marathon "
+        "stages, the machines, last year's 2-second finish and the favourites, including Fernando Alonso with "
+        "Aston Martin.\n\n▶️ LINK\n\n#Dakar #Dakar2027"})
 
 
 def cmd_static_reels(args):
@@ -1135,6 +1191,7 @@ if __name__ == "__main__":
     sub.add_parser("episode").set_defaults(f=cmd_episode, cmd_part="all")
     sub.add_parser("episode-render").set_defaults(f=cmd_episode, cmd_part="render")
     sub.add_parser("episode-send").set_defaults(f=cmd_episode, cmd_part="send")
+    sub.add_parser("episode-package").set_defaults(f=cmd_episode_package)
     sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
     pe = sub.add_parser("explained")
     pe.add_argument("id")

@@ -27,5 +27,7 @@ jobs:
       - name: Randare + trimitere
         run: |
           python main.py episode-render
-          gh release create "$TAG" output/episode/dakar_2027_explained.mp4 output/episode/thumbnail.jpg output/episode/description.txt --title "Dakar 2027 Explained (episod)" --notes "Video 1080p pentru YouTube + copertă + descriere."
+          gh release create "$TAG" output/episode/dakar_2027_explained.mp4 output/episode/thumbnail.jpg output/episode/description.txt output/episode/info.json --title "Dakar 2027 Explained (episod)" --notes "Video 1080p pentru YouTube + copertă + descriere."
           python main.py episode-send
+          python main.py episode-package
+          gh release upload "$TAG" output/episode/trailer_vertical.mp4

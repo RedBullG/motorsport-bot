@@ -655,7 +655,8 @@ def make(out_path, preview_path=None, stills=None, seed=11):
             cv2.imwrite(f"/tmp/ep_{tt:06.1f}.jpg", cv2.cvtColor(cv2.resize(fr, (960, 540)), cv2.COLOR_RGB2BGR))
             continue
         proc.stdin.write(fr.tobytes())
-    info = {"duration": round(total, 1), "chapters": chapters, "scenes": [(s[0], round(s[1], 1)) for s in scenes]}
+    info = {"duration": round(total, 1), "chapters": chapters, "scenes": [(s[0], round(s[1], 1)) for s in scenes],
+            "seg": {k: (round(v[0], 2), round(v[1], 2)) for k, v in seg.items()}}
     if stills:
         return info
     proc.stdin.close()
