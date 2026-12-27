@@ -466,8 +466,21 @@ def run_specials(conn):
                 log(f"Explainer {i + k} sărit: {e}")
         storage.kv_set(conn, "explainer_next", i + 3)
         return False
-    # 3b) Seria EXPLAINED: fiecare episod la data și ora din fișierul lui (data/explained/*.json)
     import json as _json
+    # 3a) Postări programate pe canalul de Telegram (data/channel_posts/*.json), de ex. linkul unui episod YouTube
+    from bot import channel as _ch
+    for f in sorted((config.ROOT / "data" / "channel_posts").glob("*.json")):
+        cp = _json.load(open(f))
+        key = f"channelpost:{cp['id']}"
+        if now.replace(tzinfo=None).isoformat(timespec="minutes") >= cp["publish_at"] and not _special_sent(conn, key):
+            _special_done(conn, key)
+            if _ch.enabled():
+                telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHANNEL_ID, "text": cp["text"]})
+                if cp.get("notify"):
+                    telegram.notify(cp["notify"])
+                log(f"Postare programată pe canal: {cp['id']}")
+            return True
+    # 3b) Seria EXPLAINED: fiecare episod la data și ora din fișierul lui (data/explained/*.json)
     for f in sorted((config.ROOT / "data" / "explained").glob("*.json")):
         ep = _json.load(open(f))
         at = ep.get("publish_at")
