@@ -1,0 +1,32 @@
+name: Episod lung – Monte Carlo
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PYTHONUNBUFFERED: "1"
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_CHANNEL_ID: "-"
+      GH_TOKEN: ${{ github.token }}
+      SHOW: mc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q -r requirements.txt piper-tts
+      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Episodul
+        run: |
+          TAG="episode-montecarlo-2027-r${{ github.run_number }}"
+          echo "EPISODE_URL=https://github.com/${{ github.repository }}/releases/download/$TAG/monte_carlo_2027_explained.mp4" >> $GITHUB_ENV
+          echo "TAG=$TAG" >> $GITHUB_ENV
+      - name: Randare + trimitere
+        run: |
+          python main.py episode-render
+          gh release create "$TAG" output/episode/monte_carlo_2027_explained.mp4 output/episode/thumbnail.jpg output/episode/description.txt output/episode/info.json --title "Monte Carlo 2027 Explained (episod)" --notes "Video 1080p pentru YouTube + copertă + descriere."
+          python main.py episode-send

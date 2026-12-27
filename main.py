@@ -783,15 +783,20 @@ def cmd_episode(args):
     import os
     from pathlib import Path
     from bot import episode, telegram
+    show = os.environ.get("SHOW", "dakar")
+    if show == "mc":
+        from bot import episode_mc as episode
     out = Path("output") / "episode"
     out.mkdir(parents=True, exist_ok=True)
-    full, prev = out / "dakar_2027_explained.mp4", out / "preview_720p.mp4"
+    fname = "monte_carlo_2027_explained.mp4" if show == "mc" else "dakar_2027_explained.mp4"
+    full, prev = out / fname, out / "preview_720p.mp4"
     import json as _json
     if args.cmd_part in ("all", "render"):
         info = episode.make(full, prev)
-        info.pop("credits", None)
         th = episode.thumbnail(out / "thumbnail.jpg")
-        desc = episode.description(info | {"credits": episode.json.load(open(episode.PH / "credits.json"))})
+        desc = episode.description(info if show == "mc" else
+                                   info | {"credits": episode.json.load(open(episode.PH / "credits.json"))})
+        info.pop("credits", None)
         (out / "description.txt").write_text(desc)
         _json.dump(info, open(out / "info.json", "w"))
         log(f"Episod: {info['duration']}s, {full.stat().st_size / 1e6:.0f} MB, preview {prev.stat().st_size / 1e6:.0f} MB")
@@ -813,7 +818,14 @@ def cmd_episode(args):
     th = out / "thumbnail.jpg"
     desc = (out / "description.txt").read_text()
     url = os.environ.get("EPISODE_URL", "")
-    telegram.notify("🎬 EPISOD COMPLET pentru YouTube – Dakar 2027 Explained "
+    if show == "mc":
+        telegram.notify("🎬 EPISOD COMPLET pentru YouTube – Monte Carlo 2027 Explained "
+                        f"({int(info['duration']) // 60}:{int(info['duration']) % 60:02d}). Mai jos: previzualizare 720p, "
+                        "coperta, titlul și descrierea." + (f"\n\n⬇️ Varianta 1080p (pentru YouTube): {url}" if url else ""))
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True,
+                                           "text": "TITLU:\n" + episode.TITLE + "\n\nDESCRIERE:\n" + desc})
+    else:
+      telegram.notify("🎬 EPISOD COMPLET pentru YouTube – Dakar 2027 Explained "
                     f"({int(info['duration']) // 60}:{int(info['duration']) % 60:02d}). Mai jos: previzualizare 720p, "
                     "coperta și descrierea cu capitole." + (f"\n\n⬇️ Varianta întreagă 1080p (pentru YouTube): {url}" if url else ""))
     with open(prev, "rb") as fh:

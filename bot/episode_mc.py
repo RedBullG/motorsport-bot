@@ -38,13 +38,13 @@ MAP = [
     {"name": "CLUMANC", "lat": 44.03, "lon": 6.39, "label": "SS2", "side": "left"},
     {"name": "SEYNE", "lat": 44.35, "lon": 6.36, "label": "SS3 · NIGHT", "side": "right", "col": ICE},
     {"name": "GAP", "lat": 44.56, "lon": 6.08, "label": "THE HUB", "side": "right"},
-    {"name": "DÉVOLUY", "lat": 44.70, "lon": 5.90, "label": "FRIDAY", "side": "left"},
-    {"name": "LA SALLE-EN-BEAUMONT", "lat": 44.86, "lon": 5.85, "side": "left"},
+    {"name": "DÉVOLUY", "lat": 44.70, "lon": 5.90, "label": "FRIDAY", "side": "right"},
+    {"name": "LA SALLE", "lat": 44.86, "lon": 5.85, "side": "left"},
     {"name": "SAINT-MAURICE", "lat": 44.80, "lon": 6.07, "side": "right"},
     {"name": "GAP", "lat": 44.56, "lon": 6.08, "skip_label": True},
     {"name": "LABOREL", "lat": 44.29, "lon": 5.59, "label": "SATURDAY", "side": "left"},
     {"name": "SAINT-NAZAIRE", "lat": 44.57, "lon": 5.27, "side": "left"},
-    {"name": "LA BÂTIE-DES-FONTS", "lat": 44.54, "lon": 5.65, "side": "right"},
+    {"name": "LA BÂTIE", "lat": 44.54, "lon": 5.65, "side": "left"},
     {"name": "GAP", "lat": 44.56, "lon": 6.08, "skip_label": True},
     {"name": "CLUMANC", "lat": 44.03, "lon": 6.39, "skip_label": True},
     {"name": "COL DE BLEINE", "lat": 43.865, "lon": 6.805, "skip_label": True},
@@ -202,7 +202,7 @@ def days_frame(t, base, cues):
         y = 230 + i * 200
         a = int(255 * min(1, p * 1.5))
         d.text((150, y + 10), day, font=font("display", 76), fill=(255, 255, 255, a))
-        wbar = 700 * km / mx * p
+        wbar = 560 * km / mx * p
         night = i == 0 and t > cues["longest"]
         d.rectangle([420, y + 22, 420 + wbar, y + 92], fill=ACC + (a,))
         d.text((420 + wbar + 20, y + 30), f"{km:.2f} KM", font=font("cond", 50), fill=(255, 255, 255, a))
@@ -233,7 +233,7 @@ def teams_frame(t, base, cues):
     for i, (team, car, drivers, col) in enumerate(TEAMS):
         tc = cues[i]
         p = ease((t - tc) / 0.45)
-        h = 120 + 56 * len(drivers) if i < 2 else 150
+        h = 110 + 48 * len(drivers) if i < 2 else 130
         if p > 0:
             a = int(255 * p)
             x = 150 + 60 * (1 - p)
@@ -243,9 +243,9 @@ def teams_frame(t, base, cues):
             d.text((x + 1580, y + 26), car, font=font("cond", 50), fill=col + (a,), anchor="ra")
             if i < 2:
                 for k, dr in enumerate(drivers):
-                    d.text((x + 54, y + 100 + k * 56), dr, font=font("cond", 44), fill=(220, 216, 210, a))
+                    d.text((x + 54, y + 92 + k * 48), dr, font=font("cond", 40), fill=(220, 216, 210, a))
             else:
-                d.text((x + 54, y + 90), " · ".join(drivers), font=font("cond", 40), fill=(220, 216, 210, a))
+                d.text((x + 54, y + 82), " · ".join(drivers), font=font("cond", 38), fill=(220, 216, 210, a))
         y += h
     blit(fr, np.asarray(img), 0, 0)
     return fr
@@ -488,10 +488,10 @@ def make(out_path, preview_path=None, stills=None, seed=21):
             p = lt / (s1 - s0)
             Hm, fwd = terrain.camera(wide_c, 2100 - 200 * p, 0.25, 0.0)
             fr = (terrain.render(Hm, fwd).astype(np.float32) * 0.5).astype(np.uint8)
-            slam(fr, S["t1"], W / 2, H / 2 - 150, lt, s1 - s0)
-            slam(fr, S["t1b"], W / 2, H / 2 + 60, max(0, lt - 0.15), s1 - s0 - 0.15)
+            slam(fr, S["t1"], W / 2, H / 2 - 175, lt, s1 - s0)
+            slam(fr, S["t1b"], W / 2, H / 2 + 75, max(0, lt - 0.15), s1 - s0 - 0.15)
             if lt > 0.4:
-                center_blit(fr, S["t2"], W / 2, H / 2 + 230, ease((lt - 0.4) / 0.4) * (1 - ease((tt - s1 + 0.4) / 0.4)))
+                center_blit(fr, S["t2"], W / 2, H / 2 + 250, ease((lt - 0.4) / 0.4) * (1 - ease((tt - s1 + 0.4) / 0.4)))
             if lt < 0.12:
                 fr = cv2.addWeighted(fr, 0.4, np.full_like(fr, 255), 0.6, 0)
         elif name == "menu":
@@ -517,12 +517,12 @@ def make(out_path, preview_path=None, stills=None, seed=21):
             fr = ms.draw(tt, s_at(tt), map_cam(tt))
             if tt > seg["r4"][0]:
                 p1 = ease((tt - seg["r4"][0]) / 1.2)
-                blit(fr, wv.counter_panel(f"{int(18 * p1)}", "SPECIAL STAGES", accent=ICE), 60, 120,
+                blit(fr, wv.counter_panel(f"{int(18 * p1)}", "SPECIAL STAGES", accent=ICE), 60, H - 560,
                      ease((tt - seg["r4"][0]) / 0.3))
                 tc2 = at("r4", "three hundred")
                 if tt > tc2:
                     p2 = ease((tt - tc2) / 1.4)
-                    blit(fr, wv.counter_panel(f"{345.53 * p2:.2f} KM", "AGAINST THE CLOCK"), 60, 380,
+                    blit(fr, wv.counter_panel(f"{345.53 * p2:.2f} KM", "AGAINST THE CLOCK"), 60, H - 300,
                          ease((tt - tc2) / 0.3))
         elif name == "hard":
             fr = hard_frame(tt, base, hard_cues, dust, photos.get("mc_hard"))
