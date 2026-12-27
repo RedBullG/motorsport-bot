@@ -37,9 +37,12 @@ def photos():
                "bivouac": "Dakar Rally bivouac"}
     meta = {}
     for key, q in queries.items():
+        import time; time.sleep(3)
         r = requests.get("https://commons.wikimedia.org/w/api.php", headers=UA, timeout=30, params={
             "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6, "gsrsearch": q,
             "gsrlimit": 30, "prop": "imageinfo", "iiprop": "url|extmetadata|size|mime", "iiurlwidth": 1920}).json()
+        if "query" not in r:
+            print("   API:", str(r)[:300])
         pages = sorted(r.get("query", {}).get("pages", {}).values(), key=lambda p: p.get("index", 99))
         n = 0
         for p in pages:
