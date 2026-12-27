@@ -689,7 +689,8 @@ def make(out_path, preview_path=None, stills=None, seed=11):
         if 0 <= a < n:
             fx[a:a + len(s)] += s[:n - a] * (0.6 if kind == "tick" else 1.0)
     a, b = int(m0 * SR), int(m1 * SR)
-    fx[a:b] += wv.sfx_drone((b - a) / SR)[:b - a]
+    dr = wv.sfx_drone((b - a) / SR + 0.1)
+    fx[a:b] += dr[:b - a]
     mix = np.tanh((music_t + voice + fx * 0.7) * 1.05)
     wav = tmp / "mix.wav"
     audio.write_wav(wav, mix)

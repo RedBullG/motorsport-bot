@@ -735,7 +735,8 @@ def make(out_path, seed=7, stills=None):
         if a < n:
             fx[a:a + len(s)] += s[:n - a] * (1.0 if kind != "tick" else 0.6)
     a, b = int((prof_cues["marathon"] - 0.3) * SR), int(T_comp * SR)
-    fx[a:b] += sfx_drone((b - a) / SR)[:b - a]
+    dr = sfx_drone((b - a) / SR + 0.1)
+    fx[a:b] += dr[:b - a]
     mix = np.tanh((music_t + voice + fx * 0.7) * 1.05)
     wav = tmp / "mix.wav"
     audio.write_wav(wav, mix)
