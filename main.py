@@ -303,8 +303,8 @@ def send_static_reel(files, caption, series, title, test=False, cta="SAVE IT FOR
         info = slideshow.make_slideshow(files, p, accent, cta=cta, seed=random.randint(0, 10**6))
         _send_video_only(p, ("🧪 TEST – " if test else "") + f"🎬 REEL – {title} ({info['duration']}s), "
                          "pentru Instagram Reels + YouTube Shorts. Descrierea e cea de la imagini.", info)
-        if not test:
-            channel.publish_video(p, caption, info)
+        # Canalul de Telegram primește o singură postare: caruselul (publicat de cel care cheamă funcția).
+        # Reel-ul e doar pentru Instagram Reels + YouTube Shorts.
         return p
     except Exception as e:
         log(f"  Reel din imagini nereușit: {e}")
