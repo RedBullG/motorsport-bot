@@ -549,6 +549,9 @@ def make(out_path, preview_path=None, stills=None, seed=11):
                                  "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
                                  "-crf", "21", "-pix_fmt", "yuv420p", str(vid)], stdin=subprocess.PIPE)
     frames = [int(x * FPS) for x in stills] if stills else range(int(total * FPS))
+    import os
+    if os.environ.get("EP_FAST"):                    # test rapid: un cadru din 40
+        frames = range(0, int(total * FPS), 40)
     chapters = []
     for sc in scenes:
         if sc[0].startswith("card:"):
@@ -697,7 +700,7 @@ def make(out_path, preview_path=None, stills=None, seed=11):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(vid), "-i", str(wav), "-c:v", "copy",
                     "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(out_path)], check=True)
     if preview_path:                                   # variantă mai mică pentru Telegram (limita de 50 MB)
-        kbps = int(46e6 * 8 / total / 1000) - 130
+        kbps = int(38e6 * 8 / total / 1000) - 130
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(out_path), "-vf", "scale=1280:720",
                         "-c:v", "libx264", "-preset", "veryfast", "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps * 1.3)}k",
                         "-bufsize", f"{kbps * 2}k", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",

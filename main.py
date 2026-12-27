@@ -784,7 +784,19 @@ def cmd_episode(args):
         log(f"Episod: {info['duration']}s, {full.stat().st_size / 1e6:.0f} MB, preview {prev.stat().st_size / 1e6:.0f} MB")
         if args.cmd_part == "render":
             return
-    info = _json.load(open(out / "info.json"))
+    if (out / "info.json").exists():
+        info = _json.load(open(out / "info.json"))
+    else:                                              # trimitere separată: durata din fișier
+        import subprocess as _sp
+        d = float(_sp.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(full)],
+                          capture_output=True, text=True).stdout.strip())
+        info = {"duration": d}
+    if not prev.exists():
+        kbps = int(38e6 * 8 / info["duration"] / 1000) - 130
+        import subprocess as _sp
+        _sp.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(full), "-vf", "scale=1280:720", "-c:v", "libx264",
+                 "-preset", "veryfast", "-b:v", f"{kbps}k", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
+                 str(prev)], check=True)
     th = out / "thumbnail.jpg"
     desc = (out / "description.txt").read_text()
     url = os.environ.get("EPISODE_URL", "")
@@ -795,7 +807,7 @@ def cmd_episode(args):
         telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "supports_streaming": "true",
                                          "width": 1280, "height": 720, "duration": int(info["duration"]),
                                          "caption": "Previzualizare 720p (pentru YouTube folosește varianta 1080p)"},
-                      files={"video": ("preview_720p.mp4", fh, "video/mp4")})
+                      files={"video": ("preview_720p.mp4", fh, "video/mp4")}, timeout=(20, 900))
     with open(th, "rb") as fh:
         telegram._api("sendPhoto", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "Coperta YouTube (1280x720)"},
                       files={"photo": ("thumbnail.jpg", fh, "image/jpeg")})

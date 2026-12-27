@@ -1,0 +1,29 @@
+name: Episod lung – retrimite în Telegram
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag-ul release-ului"
+        required: true
+permissions:
+  contents: read
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_CHANNEL_ID: "-"
+      GH_TOKEN: ${{ github.token }}
+      EPISODE_URL: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/dakar_2027_explained.mp4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q -r requirements.txt
+      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: |
+          mkdir -p output/episode
+          gh release download "${{ inputs.tag }}" -D output/episode
+          python main.py episode-send

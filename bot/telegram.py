@@ -19,9 +19,10 @@ def _api(method, **kw):
     if not config.TELEGRAM_BOT_TOKEN:
         raise TGError("Lipsește TELEGRAM_BOT_TOKEN")
     url = f"https://api.telegram.org/bot{config.TELEGRAM_BOT_TOKEN}/{method}"
+    timeout = kw.pop("timeout", (15, 180))
     for attempt in range(3):          # conexiunea la Telegram mai pică uneori la încărcarea video
         try:
-            r = requests.post(url, timeout=(15, 180), **kw)
+            r = requests.post(url, timeout=timeout, **kw)
             break
         except (requests.ConnectionError, requests.Timeout) as e:
             if attempt == 2:
