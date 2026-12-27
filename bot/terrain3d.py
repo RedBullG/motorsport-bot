@@ -13,18 +13,28 @@ ASSET = config.ROOT / "assets" / "longform"
 UP = 2                     # textura e de 2x rezoluția datelor de relief
 
 
+PALETTES = {
+    "desert": [(0, (196, 150, 98)), (300, (214, 170, 112)), (900, (182, 128, 80)), (1600, (150, 98, 64)),
+               (2400, (122, 86, 66)), (3200, (170, 160, 156)), (4000, (238, 236, 232))],
+    # Alpi în ianuarie: văi verzi-maronii, stâncă, zăpadă de la ~1600 m
+    "alps": [(0, (86, 100, 66)), (400, (104, 110, 74)), (900, (122, 116, 86)), (1300, (136, 128, 112)),
+             (1600, (176, 176, 176)), (1900, (226, 228, 232)), (4000, (250, 251, 253))],
+}
+
+
 class Terrain:
-    def __init__(self, exaggeration=7.0):
-        meta = json.load(open(ASSET / "dem_morocco.json"))
+    def __init__(self, exaggeration=7.0, name="dem_morocco", palette="desert", k=None):
+        meta = json.load(open(ASSET / f"{name}.json"))
         self.meta = meta
-        h = np.asarray(Image.open(ASSET / "dem_morocco.png")).astype(np.float32) - meta["offset"]
+        self.palette = PALETTES[palette]
+        h = np.asarray(Image.open(ASSET / f"{name}.png")).astype(np.float32) - meta["offset"]
         h = cv2.resize(h, None, fx=UP, fy=UP, interpolation=cv2.INTER_CUBIC)
         self.h = h
         self.land = (h > 0.5).astype(np.float32)
         self.H, self.W = h.shape
         self.tex = self._texture(h)
         # deplasare (pixeli de textură) pe metru de altitudine
-        self.k = exaggeration * UP / 1200.0
+        self.k = k if k is not None else exaggeration * UP / 1200.0
         self.hpos = np.clip(h, 0, None)
 
     # ---- coordonate ----
@@ -49,8 +59,7 @@ class Terrain:
         aspect = np.arctan2(-sx, sy)
         shade = np.sin(alt) * np.cos(slope) + np.cos(alt) * np.sin(slope) * np.cos(az - aspect)
         shade = np.clip(shade, 0, 1)
-        stops = [(0, (196, 150, 98)), (300, (214, 170, 112)), (900, (182, 128, 80)), (1600, (150, 98, 64)),
-                 (2400, (122, 86, 66)), (3200, (170, 160, 156)), (4000, (238, 236, 232))]
+        stops = self.palette
         hh = np.clip(h, 0, 4000)
         col = np.zeros(h.shape + (3,), np.float32)
         for (h0, c0), (h1, c1) in zip(stops[:-1], stops[1:]):

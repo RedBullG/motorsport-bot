@@ -7,14 +7,12 @@ fa = importlib.util.module_from_spec(spec); spec.loader.exec_module(fa)
 import json, shutil
 from pathlib import Path
 out = Path("assets/longform")
-fa.dem(z=9, lon0=4.6, lon1=8.0, lat0=43.35, lat1=45.35)
-shutil.move(out / "dem_morocco.png", out / "dem_alps.png")
-shutil.move(out / "dem_morocco.json", out / "dem_alps.json")
 # candidați foto (fără căutare: categorii)
 subprocess.run([sys.executable, "scripts/fetch_photo_candidates.py",
-                "Category:Rallye Monte-Carlo 2023", "Category:Rallye Monte-Carlo 2024", "Category:Rallye Monte-Carlo 2025",
-                "Category:Rallye Monte-Carlo 2022", "Category:Col de Turini", "Category:Rallye Monte-Carlo 2019"], check=True)
+                "Category:2024 Monte Carlo Rally", "Category:2023 Monte Carlo Rally", "Category:2025 Monte Carlo Rally",
+                "Category:2022 Monte Carlo Rally", "Category:2019 Monte Carlo Rally", "Category:2018 Monte Carlo Rally",
+                "Category:Monte Carlo Rally"], check=True)
 c = Path("assets/longform/candidates")
 if c.exists():
-    shutil.rmtree(out / "candidates_mc", ignore_errors=True)
-    shutil.move(str(c), out / "candidates_mc")
+    shutil.rmtree(out / "candidates_mc2", ignore_errors=True)
+    shutil.move(str(c), out / "candidates_mc2")

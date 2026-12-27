@@ -192,13 +192,16 @@ def ken_burns(img, t, dur, z0=1.0, z1=1.14, dx=-60):
     return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
 
 
+DAKAR_SEA = [{"name": "", "lat": 36.75, "lon": -7.6, "sea": True, "skip_label": True, "via": True},
+             {"name": "", "lat": 35.95, "lon": -5.75, "sea": True, "skip_label": True, "via": True},
+             {"name": "", "lat": 35.75, "lon": -4.3, "sea": True, "skip_label": True, "via": True}]
+
+
 class MapScene:
-    def __init__(self, terrain, ep):
+    def __init__(self, terrain, ep, sea_path=None, label_scale=1.0):
         self.T = terrain
         stops = list(ep["map"])
-        sea_path = [{"name": "", "lat": 36.75, "lon": -7.6, "sea": True, "skip_label": True, "via": True},
-                    {"name": "", "lat": 35.95, "lon": -5.75, "sea": True, "skip_label": True, "via": True},
-                    {"name": "", "lat": 35.75, "lon": -4.3, "sea": True, "skip_label": True, "via": True}]
+        sea_path = DAKAR_SEA if sea_path is None else sea_path
         stops = stops[:1] + sea_path + stops[1:]
         self.stops = stops
         pts = [terrain.px(s["lon"], s["lat"]) for s in stops]
@@ -234,8 +237,9 @@ class MapScene:
             if s.get("skip_label"):
                 self.labels.append(None)
                 continue
-            a, pad = text_sprite(s["name"], font("cond", 46), stroke=4, stroke_fill=(20, 16, 12))
-            b = text_sprite(s["label"], font("cond", 32), fill=ACC, stroke=3, stroke_fill=(20, 16, 12))[0] \
+            a, pad = text_sprite(s["name"], font("cond", int(46 * label_scale)), stroke=4, stroke_fill=(20, 16, 12))
+            b = text_sprite(s["label"], font("cond", int(32 * label_scale)), fill=s.get("col", ACC), stroke=3,
+                            stroke_fill=(20, 16, 12))[0] \
                 if s.get("label") else None
             self.labels.append((a, b, s.get("side", "right")))
         self.cam = None
