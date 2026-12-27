@@ -23,10 +23,11 @@ PALETTES = {
 
 
 class Terrain:
-    def __init__(self, exaggeration=7.0, name="dem_morocco", palette="desert", k=None):
+    def __init__(self, exaggeration=7.0, name="dem_morocco", palette="desert", k=None, slope_gain=6.0):
         meta = json.load(open(ASSET / f"{name}.json"))
         self.meta = meta
         self.palette = PALETTES[palette]
+        self.slope_gain = slope_gain
         h = np.asarray(Image.open(ASSET / f"{name}.png")).astype(np.float32) - meta["offset"]
         h = cv2.resize(h, None, fx=UP, fy=UP, interpolation=cv2.INTER_CUBIC)
         self.h = h
@@ -55,7 +56,7 @@ class Terrain:
         gy, gx = np.gradient(cv2.GaussianBlur(h, (0, 0), 1.2))
         az, alt = math.radians(315), math.radians(38)
         sx, sy = gx / (110.0), gy / (110.0)                     # ~ metri pe pixel la zoom 7 x2
-        slope = np.arctan(np.hypot(sx, sy) * 6)
+        slope = np.arctan(np.hypot(sx, sy) * self.slope_gain)
         aspect = np.arctan2(-sx, sy)
         shade = np.sin(alt) * np.cos(slope) + np.cos(alt) * np.sin(slope) * np.cos(az - aspect)
         shade = np.clip(shade, 0, 1)

@@ -37,6 +37,15 @@ def walk(cat, depth):
         meta[k] = {"title": p["title"], "cat": cat, "author": re.sub("<[^>]+>", "", em.get("Artist", {}).get("value", "")).strip(),
                    "license": lic, "page": ii.get("descriptionurl"), "url": ii["url"], "w": ii["width"], "h": ii["height"]}
     time.sleep(1)
-for c in ROOTS:
-    walk(c, 1); print(c, len(meta))
+def expand(root):
+    """'prefix:Text' -> toate categoriile care încep cu Text (list=allcategories, fără căutare)."""
+    if not root.startswith("prefix:"):
+        return [root]
+    r = get(list="allcategories", acprefix=root[7:], aclimit=100)
+    cats = ["Category:" + c["*"] for c in r.get("query", {}).get("allcategories", [])]
+    print(root, "->", cats[:30])
+    return cats
+for root in ROOTS:
+    for c in expand(root):
+        walk(c, 1); print(c, len(meta))
 json.dump(meta, open(OUT / "meta.json", "w"), indent=1, ensure_ascii=False)

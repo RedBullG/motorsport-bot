@@ -9,9 +9,7 @@ from pathlib import Path
 out = Path("assets/longform")
 # candidați foto (fără căutare: categorii)
 subprocess.run([sys.executable, "scripts/fetch_photo_candidates.py",
-                "Category:2024 Monte Carlo Rally", "Category:2023 Monte Carlo Rally", "Category:2025 Monte Carlo Rally",
-                "Category:2022 Monte Carlo Rally", "Category:2019 Monte Carlo Rally", "Category:2018 Monte Carlo Rally",
-                "Category:Monte Carlo Rally"], check=True)
+                "prefix:Rallye Automobile Monte-Carlo", "prefix:Rallye Monte-Carlo", "prefix:Monte Carlo Rally", "prefix:Monte-Carlo Rally", "prefix:Rallye Monte Carlo"], check=True)
 c = Path("assets/longform/candidates")
 if c.exists():
     shutil.rmtree(out / "candidates_mc2", ignore_errors=True)
