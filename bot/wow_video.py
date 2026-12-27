@@ -219,8 +219,16 @@ class MapScene:
         self.sea = np.array(seg_sea)
         self.cum = np.array(cum)
         self.stop_s = []
-        for p in pts:
-            self.stop_s.append(float(self.cum[np.argmin(np.linalg.norm(self.dense - p, axis=1))]))
+        start = 0
+        for p in pts:                                   # căutare în ordine (Smara apare de două ori)
+            d = np.linalg.norm(self.dense[start:] - p, axis=1)
+            j = start + int(np.argmin(d[:max(1, len(d))]))
+            if self.stop_s and len(d) > 1:
+                near = np.nonzero(d < 6)[0]
+                if len(near):
+                    j = start + int(near[0])
+            self.stop_s.append(float(self.cum[j]))
+            start = j + 1 if j + 1 < len(self.dense) else j
         self.labels = []
         for s in stops:
             if s.get("skip_label"):

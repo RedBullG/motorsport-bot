@@ -765,6 +765,45 @@ def cmd_wow_sample(args):
                       files={"video": ("dakar_2027_sample.mp4", fh, "video/mp4")})
 
 
+def cmd_episode(args):
+    """Episodul lung (YouTube 16:9): video întreg + previzualizare pentru Telegram + copertă + descriere."""
+    import os
+    from pathlib import Path
+    from bot import episode, telegram
+    out = Path("output") / "episode"
+    out.mkdir(parents=True, exist_ok=True)
+    full, prev = out / "dakar_2027_explained.mp4", out / "preview_720p.mp4"
+    import json as _json
+    if args.cmd_part in ("all", "render"):
+        info = episode.make(full, prev)
+        info.pop("credits", None)
+        th = episode.thumbnail(out / "thumbnail.jpg")
+        desc = episode.description(info | {"credits": episode.json.load(open(episode.PH / "credits.json"))})
+        (out / "description.txt").write_text(desc)
+        _json.dump(info, open(out / "info.json", "w"))
+        log(f"Episod: {info['duration']}s, {full.stat().st_size / 1e6:.0f} MB, preview {prev.stat().st_size / 1e6:.0f} MB")
+        if args.cmd_part == "render":
+            return
+    info = _json.load(open(out / "info.json"))
+    th = out / "thumbnail.jpg"
+    desc = (out / "description.txt").read_text()
+    url = os.environ.get("EPISODE_URL", "")
+    telegram.notify("🎬 EPISOD COMPLET pentru YouTube – Dakar 2027 Explained "
+                    f"({int(info['duration']) // 60}:{int(info['duration']) % 60:02d}). Mai jos: previzualizare 720p, "
+                    "coperta și descrierea cu capitole." + (f"\n\n⬇️ Varianta întreagă 1080p (pentru YouTube): {url}" if url else ""))
+    with open(prev, "rb") as fh:
+        telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "supports_streaming": "true",
+                                         "width": 1280, "height": 720, "duration": int(info["duration"]),
+                                         "caption": "Previzualizare 720p (pentru YouTube folosește varianta 1080p)"},
+                      files={"video": ("preview_720p.mp4", fh, "video/mp4")})
+    with open(th, "rb") as fh:
+        telegram._api("sendPhoto", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "Coperta YouTube (1280x720)"},
+                      files={"photo": ("thumbnail.jpg", fh, "image/jpeg")})
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True,
+                                       "text": "Titlu: Dakar 2027 Explained: Back to Africa | Route, Marathon, "
+                                               "Machines & Favourites\n\n" + desc})
+
+
 def cmd_static_reels(args):
     """Test: Reels din postările statice (tracker, grilă, rezumat) în grupul de teste."""
     conn = storage.connect()
@@ -1081,6 +1120,9 @@ if __name__ == "__main__":
     sub.add_parser("static-reels").set_defaults(f=cmd_static_reels)
     sub.add_parser("longform-sample").set_defaults(f=cmd_longform_sample)
     sub.add_parser("wow-sample").set_defaults(f=cmd_wow_sample)
+    sub.add_parser("episode").set_defaults(f=cmd_episode, cmd_part="all")
+    sub.add_parser("episode-render").set_defaults(f=cmd_episode, cmd_part="render")
+    sub.add_parser("episode-send").set_defaults(f=cmd_episode, cmd_part="send")
     sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
     pe = sub.add_parser("explained")
     pe.add_argument("id")
