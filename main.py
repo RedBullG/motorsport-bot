@@ -746,6 +746,25 @@ def cmd_longform_sample(args):
                       files={"video": ("sample.mp4", fh, "video/mp4")})
 
 
+def cmd_wow_sample(args):
+    """Test: exemplul „WOW” pentru videoclipul lung (16:9, ~100 s), în grupul de teste."""
+    from pathlib import Path
+    from bot import telegram, wow_video
+    out = Path("output") / "longform"
+    out.mkdir(parents=True, exist_ok=True)
+    p = out / "wow_sample.mp4"
+    info = wow_video.make(p)
+    mb = p.stat().st_size / 1e6
+    log(f"WOW sample: {info['duration']}s, {mb:.1f} MB")
+    telegram.notify("🧪 TEST – EXEMPLU „WOW” pentru videoclipul lung de pe YouTube (16:9): intro cu poveste, hartă 3D "
+                    "cu relief, cifre animate, profilul etapelor, comparația 2026 și sunet lucrat. Vocea 1.")
+    with open(p, "rb") as fh:
+        telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "supports_streaming": "true",
+                                         "width": 1920, "height": 1080, "duration": int(info["duration"]),
+                                         "caption": f"Dakar 2027 – exemplu ({info['duration']:.0f} s, {mb:.0f} MB)"},
+                      files={"video": ("dakar_2027_sample.mp4", fh, "video/mp4")})
+
+
 def cmd_static_reels(args):
     """Test: Reels din postările statice (tracker, grilă, rezumat) în grupul de teste."""
     conn = storage.connect()
@@ -1061,6 +1080,7 @@ if __name__ == "__main__":
     sub.add_parser("grid").set_defaults(f=cmd_grid)
     sub.add_parser("static-reels").set_defaults(f=cmd_static_reels)
     sub.add_parser("longform-sample").set_defaults(f=cmd_longform_sample)
+    sub.add_parser("wow-sample").set_defaults(f=cmd_wow_sample)
     sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
     pe = sub.add_parser("explained")
     pe.add_argument("id")
