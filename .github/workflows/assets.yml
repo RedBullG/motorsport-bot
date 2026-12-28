@@ -11,7 +11,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: pip install -q requests numpy Pillow
-      - run: bash scripts/fetch_spa2.sh
+      - run: python scripts/fetch_selected.py --spa2
       - run: |
           git config user.name "motorsport-bot"; git config user.email "bot@users.noreply.github.com"
           git add assets/longform && git commit -qm "Materiale video lung (relief + fotografii libere)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nimic nou"
