@@ -63,7 +63,7 @@ jobs:
             launches)     python main.py launches ;;
             grid)         python main.py grid ;;
             static-reels) python main.py static-reels ;;
-            voice-samples) sudo apt-get install -y -qq espeak-ng >/dev/null; pip install -q piper-tts "kokoro>=0.9.4" soundfile && python main.py voice-samples ;;
+            voice-samples) sudo apt-get install -y -qq espeak-ng >/dev/null; pip install -q "torch==2.5.1" --index-url https://download.pytorch.org/whl/cpu && pip install -q piper-tts "kokoro>=0.9.4" soundfile && python main.py voice-samples ;;
             wow-sample) pip install -q piper-tts && python main.py wow-sample ;;
             longform-sample) pip install -q piper-tts && python main.py longform-sample ;;
             engage-test)  python main.py engage-test ;;

@@ -43,12 +43,16 @@ def kokoro_speak(text, out_wav, voice="am_michael", speed=1.0):
         print(f"  [kokoro] indisponibil: {e}")
         return None
     lang = "b" if voice.startswith("b") else "a"
-    if lang not in _PIPE:
-        _PIPE[lang] = KPipeline(lang_code=lang)
     chunks = []
-    for _, _, audio in _PIPE[lang](normalize(text), voice=voice, speed=speed):
-        a = audio.numpy() if hasattr(audio, "numpy") else np.asarray(audio)
-        chunks.append(a.astype(np.float32))
+    try:
+        if lang not in _PIPE:
+            _PIPE[lang] = KPipeline(lang_code=lang)
+        for _, _, audio in _PIPE[lang](normalize(text), voice=voice, speed=speed):
+            a = audio.numpy() if hasattr(audio, "numpy") else np.asarray(audio)
+            chunks.append(a.astype(np.float32))
+    except Exception as e:
+        print(f"  [kokoro] eroare: {e}")
+        return None
     if not chunks:
         return None
     a = np.concatenate(chunks)
