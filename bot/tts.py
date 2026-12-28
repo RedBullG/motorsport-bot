@@ -51,7 +51,9 @@ def kokoro_speak(text, out_wav, voice="am_michael", speed=1.0):
             a = audio.numpy() if hasattr(audio, "numpy") else np.asarray(audio)
             chunks.append(a.astype(np.float32))
     except Exception as e:
-        print(f"  [kokoro] eroare: {e}")
+        import traceback
+        print(f"  [kokoro] eroare: {e!r}")
+        traceback.print_exc()
         return None
     if not chunks:
         return None

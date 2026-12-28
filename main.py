@@ -970,10 +970,11 @@ def cmd_voice_samples(args):
               ("kokoro:bm_george", "Kokoro C – bărbat, britanic"),
               ("kokoro:bm_lewis", "Kokoro D – bărbat, britanic (grav)"),
               ("kokoro:am_puck", "Kokoro E – bărbat, american (tânăr)")]
-    telegram.notify("🎙️ TEST VOCI pentru videoclipurile lungi – același text, 6 variante. Spune-mi care îți place.")
+    telegram.notify("🎙️ TEST VOCI (încercarea 2) – același text, variante diferite. Spune-mi care îți place. "
+                    "(Mostrele de la încercarea anterioară au ieșit toate cu vocea veche – le poți ignora.)")
     for v, label in voices:
         wav, mp3 = out / (v.replace(":", "_") + ".wav"), out / (v.replace(":", "_") + ".mp3")
-        d = tts.speak(text, wav, v)
+        d = tts.kokoro_speak(text, wav, v.split(":")[1]) if v.startswith("kokoro:") else tts.speak(text, wav, v)
         if not d:
             log(f"Voce indisponibilă: {v}")
             continue
