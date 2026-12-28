@@ -172,8 +172,10 @@ WRITE_SCHEMA = {
         "point_big": {"type": "array", "minItems": 3, "maxItems": 3,
                       "items": {"type": "object", "properties": {
                           "label": {"type": "string", "description": "1-3 words, e.g. 'Sensors', 'Every second', 'Contract'"},
-                          "big": {"type": "string", "description": "The key number or ONE word for that video point, "
-                                                                   "max 8 characters, e.g. '240+', '1.1M', '2028', 'HEAT', 'P3'"}},
+                          "big": {"type": "string", "description": "The key NUMBER for that video point (it must "
+                                                                   "contain digits), max 8 characters, e.g. '240+', '1.1M', "
+                                                                   "'2028', 'P3', '10'. Never a name or an ordinary word. "
+                                                                   "Empty string if the point has no number."}},
                           "required": ["label", "big"]},
                       "description": "For each of the 3 video_points (same order): the giant keyword/number shown "
                                      "above it, with a small label. Must be a fact from that point."},
@@ -258,6 +260,22 @@ WRITE_SCHEMA = {
                  "question", "poll", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
+def _clean_tease(t, n=40):
+    """Teaserul apare uriaș în prima secundă: niciodată tăiat în mijlocul unui cuvânt. Prea lung -> fără teaser."""
+    t = " ".join(str(t or "").split())
+    return t if len(t) <= n else ""
+
+
+def _clean_big(x):
+    """Cifra uriașă de deasupra unei idei: doar numere (cu cifre). Cuvintele simple ('SMALL', un nume) nu spun nimic
+    singure pe ecran, așa că le scoatem și ideea rămâne doar cu textul ei."""
+    big = str(x.get("big", "") or "").strip()[:10]
+    lab = str(x.get("label", "") or "").strip()[:24]
+    if not any(ch.isdigit() for ch in big):
+        return {"label": "", "big": ""}
+    return {"label": lab, "big": big}
+
+
 WRITE_SYSTEM = """You write Instagram carousel posts for an international motorsport news account.
 Rules:
 - Write ORIGINAL text in your own words. Never copy sentences from the sources.
@@ -304,10 +322,9 @@ def _normalize(data, story):
     pts = [str(x).strip() for x in (data.get("video_points") or []) if str(x).strip()]
     data["video_points"] = [x if len(x) <= 150 else x[:147].rsplit(" ", 1)[0] + "…" for x in pts][:3]
     data["yt_title"] = str(data.get("yt_title") or "").strip()
-    data["tease"] = str(data.get("tease") or "").strip()[:30]
+    data["tease"] = _clean_tease(data.get("tease"))
     data["facts"] = [str(x).strip() for x in (data.get("facts") or []) if str(x).strip()][:3]
-    data["point_big"] = [{"label": str(x.get("label", "")).strip()[:24], "big": str(x.get("big", "")).strip()[:10]}
-                         for x in (data.get("point_big") or []) if isinstance(x, dict)][:3]
+    data["point_big"] = [_clean_big(x) for x in (data.get("point_big") or []) if isinstance(x, dict)][:3]
     data["place"] = str(data.get("place") or "").strip()
     data["circuit"] = str(data.get("circuit") or "").strip()
     if not isinstance(data["stat"], dict):
