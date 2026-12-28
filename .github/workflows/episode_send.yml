@@ -5,6 +5,12 @@ on:
       tag:
         description: "Tag-ul release-ului"
         required: true
+      show:
+        description: "dakar | mc | spa"
+        default: "dakar"
+      file:
+        description: "numele fișierului video din release"
+        default: "dakar_2027_explained.mp4"
 permissions:
   contents: write
 jobs:
@@ -16,7 +22,8 @@ jobs:
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
       TELEGRAM_CHANNEL_ID: "-"
       GH_TOKEN: ${{ github.token }}
-      EPISODE_URL: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/dakar_2027_explained.mp4
+      SHOW: ${{ inputs.show }}
+      EPISODE_URL: https://github.com/${{ github.repository }}/releases/download/${{ inputs.tag }}/${{ inputs.file }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,4 +35,4 @@ jobs:
           gh release download "${{ inputs.tag }}" -D output/episode
           python main.py episode-send
           python main.py episode-package
-          gh release upload "${{ inputs.tag }}" output/episode/trailer_vertical.mp4 --clobber
+          gh release upload "${{ inputs.tag }}" output/episode/trailer_vertical.mp4 output/episode/*.srt --clobber

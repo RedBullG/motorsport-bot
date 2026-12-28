@@ -825,8 +825,9 @@ def cmd_episode(args):
         telegram.notify(f"🎬 EPISOD COMPLET pentru YouTube – {nm} "
                         f"({int(info['duration']) // 60}:{int(info['duration']) % 60:02d}). Mai jos: previzualizare 720p, "
                         "coperta, titlul și descrierea." + (f"\n\n⬇️ Varianta 1080p (pentru YouTube): {url}" if url else ""))
-        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True,
-                                           "text": "TITLU:\n" + episode.TITLE + "\n\nDESCRIERE:\n" + desc})
+        for part in _chunks("TITLU:\n" + episode.TITLE + "\n\nDESCRIERE:\n" + desc):
+            telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True,
+                                               "text": part})
     else:
       telegram.notify("🎬 EPISOD COMPLET pentru YouTube – Dakar 2027 Explained "
                     f"({int(info['duration']) // 60}:{int(info['duration']) % 60:02d}). Mai jos: previzualizare 720p, "
@@ -897,6 +898,17 @@ def _package_mc(out):
     msg("3️⃣ CANAL TELEGRAM: trimite-mi linkul videoclipului programat și programez postarea automat, ca la Dakar.")
 
 
+def _chunks(text, n=3900):
+    """Împarte un text lung pe rânduri, în bucăți sub limita Telegram (4096)."""
+    out, cur = [], ""
+    for line in text.split("\n"):
+        if len(cur) + len(line) + 1 > n and cur:
+            out.append(cur)
+            cur = ""
+        cur += line + "\n"
+    return out + ([cur] if cur.strip() else [])
+
+
 def _package_spa(out):
     """Pachetul Circuit Stories #1 – Spa: trailer vertical + texte + subtitrări .srt."""
     import json as _json
@@ -915,7 +927,8 @@ def _package_spa(out):
     chat = config.TELEGRAM_CHAT_ID
 
     def msg(text):
-        T._api("sendMessage", data={"chat_id": chat, "disable_web_page_preview": True, "text": text})
+        for part in _chunks(text):
+            T._api("sendMessage", data={"chat_id": chat, "disable_web_page_preview": True, "text": part})
     T.notify("📦 PACHETUL – Circuit Stories #1: Spa-Francorchamps (propunere: marți 12 ianuarie, 07:15).")
     msg("1️⃣ YOUTUBE – VIDEOCLIPUL LUNG\n\n"
         f"⬇️ Fișierul 1080p: {url}\n\nSubtitrările sunt deja în imagine; fișierul .srt de mai jos îl poți încărca "
