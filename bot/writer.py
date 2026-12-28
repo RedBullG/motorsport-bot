@@ -128,7 +128,7 @@ def pick_story(stories, recent_headlines, feedback, topics=None):
         return -1, "nimic nou relevant"
     if config.TEXT_AI != "none":
         lines = []
-        for i in candidates[:25]:
+        for i in candidates[:40]:
             s = stories[i]
             srcs = ", ".join(sorted({a.source for a in s.articles}))
             lines.append(f"[{i}] ({s.main.series}; {s.n_sources} source(s): {srcs})\n"

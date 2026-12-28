@@ -15,7 +15,7 @@ jobs:
           import requests, feedparser, sys
           sys.path.insert(0, ".")
           from bot import config
-          UA = {"User-Agent": "Mozilla/5.0 (compatible; motorsport-news-bot)"}
+          from bot.sources import UA
           for name, (url, s) in config.FEEDS.items():
               try:
                   r = requests.get(url, headers=UA, timeout=20)
