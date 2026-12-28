@@ -305,7 +305,12 @@ def scene_layer(s, content, accent, fx=(), stat_value=None):
         text((MX, y + 140), "Follow us on Instagram", font("body_med", 40), (220, 220, 224))
         text((MX, y + 196), f"@{config.INSTAGRAM_USER}", font("cond", 52), WHITE)
 
-    return np.dstack([np.asarray(rgb), np.asarray(mask)])
+    # umbră moale sub text/blocuri: lizibil și pe fundal alb
+    m = np.asarray(mask).astype(np.float32)
+    sh = cv2.GaussianBlur(np.roll(m, 6, axis=0), (0, 0), 9) * 0.6
+    alpha = np.maximum(m, sh)
+    col = np.asarray(rgb).astype(np.float32) * (m / np.maximum(alpha, 1))[:, :, None]
+    return np.dstack([np.clip(col, 0, 255).astype(np.uint8), alpha.astype(np.uint8)])
 
 
 def count_values(value, steps=16):
@@ -457,6 +462,21 @@ class KenBurns:
         return self.frame_at(src, *self.params(t))
 
 
+def text_scrim(img):
+    """Mască de întunecare (VH, VW, 1) pentru zona textului; mai puternică dacă fundalul e luminos."""
+    h, w = img.shape[:2]
+    band = img[int(h * 0.28):int(h * 0.78), : int(w * 0.85)]
+    gray = cv2.cvtColor(np.ascontiguousarray(band), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    lum = float(np.percentile(gray, 70))                  # cât de luminoase sunt zonele deschise
+    strength = float(np.clip((lum - 90) / 120, 0.18, 0.72))
+    ys = np.linspace(0, 1, VH, dtype=np.float32)
+    vy = np.clip(np.minimum((ys - 0.2) / 0.12, (0.86 - ys) / 0.12), 0, 1)       # bandă între ~20% și ~86%
+    xs = np.linspace(0, 1, VW, dtype=np.float32)
+    hx = 0.55 + 0.45 * np.clip((0.95 - xs) / 0.6, 0, 1)                        # mai tare în stânga (text aliniat stânga)
+    m = 1 - strength * vy[:, None] * hx[None, :]
+    return m[:, :, None]
+
+
 def vgrad(stops):
     ys = np.linspace(0, 1, VH)
     v = np.interp(ys, [s[0] for s in stops], [s[1] for s in stops]).astype(np.float32)
@@ -575,6 +595,8 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
     SHARP = ("cover", "tease", "hook", "end", "focus")
     g_cover = vgrad([(0, 0.55), (0.2, 1.0), (0.45, 0.95), (0.7, 0.35), (1, 0.12)])
     g_other = vgrad([(0, 0.75), (0.25, 1.0), (1, 0.85)])
+    # fundal luminos (ex. mașină albă, cer) sub text alb: umbră adaptivă în zona textului (stânga, mijloc)
+    g_cover = g_cover * text_scrim(kb.big)
 
     # 4) Cadre -> ffmpeg
     cmd = ["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{VW}x{VH}",
