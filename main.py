@@ -954,6 +954,36 @@ def cmd_episode_package(args):
         "Aston Martin.\n\n▶️ LINK\n\n#Dakar #Dakar2027"})
 
 
+def cmd_voice_samples(args):
+    """Test: aceeași frază cu vocea de acum și cu vocile Kokoro, cu pronunția corectată."""
+    from pathlib import Path
+    import subprocess as sp
+    from bot import telegram, tts
+    out = Path("output") / "voices"
+    out.mkdir(parents=True, exist_ok=True)
+    text = ("There is no GPS route to follow. Competitors navigate with a roadbook, and they must pass hidden "
+            "waypoints along the way. In the bikes, Luciano Benavides won by two seconds. Now, Kalle Rovanperä and "
+            "Ott Tänak are back, and the Power Stage climbs over the Col de Turini, at sixteen hundred and seven metres.")
+    voices = [("en_US-ryan-high", "ACUM – vocea 1 (Piper), cu pronunția corectată"),
+              ("kokoro:am_michael", "Kokoro A – bărbat, american (calm)"),
+              ("kokoro:am_fenrir", "Kokoro B – bărbat, american (energic)"),
+              ("kokoro:bm_george", "Kokoro C – bărbat, britanic"),
+              ("kokoro:bm_lewis", "Kokoro D – bărbat, britanic (grav)"),
+              ("kokoro:am_puck", "Kokoro E – bărbat, american (tânăr)")]
+    telegram.notify("🎙️ TEST VOCI pentru videoclipurile lungi – același text, 6 variante. Spune-mi care îți place.")
+    for v, label in voices:
+        wav, mp3 = out / (v.replace(":", "_") + ".wav"), out / (v.replace(":", "_") + ".mp3")
+        d = tts.speak(text, wav, v)
+        if not d:
+            log(f"Voce indisponibilă: {v}")
+            continue
+        sp.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(wav), "-b:a", "128k", str(mp3)], check=True)
+        with open(mp3, "rb") as fh:
+            telegram._api("sendAudio", data={"chat_id": config.TELEGRAM_CHAT_ID, "title": label,
+                                             "performer": "Motorsport News", "caption": label},
+                          files={"audio": (mp3.name, fh, "audio/mpeg")})
+
+
 def cmd_static_reels(args):
     """Test: Reels din postările statice (tracker, grilă, rezumat) în grupul de teste."""
     conn = storage.connect()
@@ -1274,6 +1304,7 @@ if __name__ == "__main__":
     sub.add_parser("episode-render").set_defaults(f=cmd_episode, cmd_part="render")
     sub.add_parser("episode-send").set_defaults(f=cmd_episode, cmd_part="send")
     sub.add_parser("episode-package").set_defaults(f=cmd_episode_package)
+    sub.add_parser("voice-samples").set_defaults(f=cmd_voice_samples)
     sub.add_parser("engage-test").set_defaults(f=cmd_engage_test)
     pe = sub.add_parser("explained")
     pe.add_argument("id")

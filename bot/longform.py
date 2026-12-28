@@ -275,6 +275,10 @@ NARRATION = [
 
 
 def _speak(text, out, voice):
+    from . import tts
+    if voice.startswith("kokoro:"):
+        return tts.speak(text, out, voice)
+    text = tts.normalize(text)
     old = config.VOICE_NAME
     config.VOICE_NAME = voice
     audio._VOICE_FAILED = False
