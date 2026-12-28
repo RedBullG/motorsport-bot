@@ -1,6 +1,10 @@
 name: Episod lung – Monte Carlo
 on:
   workflow_dispatch:
+    inputs:
+      voice:
+        description: "Vocea (ex. kokoro:am_michael sau en_US-ryan-high)"
+        default: "en_US-ryan-high"
 permissions:
   contents: write
 jobs:
@@ -14,11 +18,14 @@ jobs:
       TELEGRAM_CHANNEL_ID: "-"
       GH_TOKEN: ${{ github.token }}
       SHOW: mc
+      EP_VOICE: ${{ inputs.voice }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
-      - run: pip install -q -r requirements.txt piper-tts
+      - run: sudo apt-get install -y -qq espeak-ng >/dev/null
+      - run: pip install -q "torch==2.7.1" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q -r requirements.txt piper-tts "kokoro>=0.9.4" soundfile
       - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
       - name: Episodul
         run: |

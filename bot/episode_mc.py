@@ -17,7 +17,7 @@ from .episode import PH, card_frame, photo_bg
 from .render import font
 from .wow_video import (ACC, FPS, H, RED, SR, W, Dust, MapScene, blit, center_blit, ease, ease_io, slam, text_sprite)
 
-VOICE = "en_US-ryan-high"
+VOICE = os.environ.get("EP_VOICE") or "en_US-ryan-high"
 ICE = (150, 205, 255)
 TITLE = "Monte Carlo 2027 Explained: WRC's New Era | Route, Turini, Teams & Favourites"
 
