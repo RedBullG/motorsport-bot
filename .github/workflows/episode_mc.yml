@@ -4,7 +4,7 @@ on:
     inputs:
       voice:
         description: "Vocea (ex. kokoro:am_michael sau en_US-ryan-high)"
-        default: "en_US-ryan-high"
+        default: "kokoro:am_fenrir"
 permissions:
   contents: write
 jobs:
