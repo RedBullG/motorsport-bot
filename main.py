@@ -848,7 +848,7 @@ def _package_mc(out):
     full = out / "monte_carlo_2027_explained.mp4"
     tr = out / "trailer_vertical.mp4"
     ti = trailer.make(full, info, tr, cuts=[("o1", "title_end"), ("n4", "n4"), ("u1", "u2"), ("t3", "t3"),
-                                           ("t5", "t5"), ("w1", "w1")],
+                                           ("t6", "t6"), ("w1", "w1")],
                       title="MONTE CARLO 2027", topics="NEW ERA · ROUTE · TURINI · TEAMS")
     log(f"Trailer MC: {ti['duration']}s")
     texts = {k: t for _, k, t, _ in episode_mc.SCRIPT if k}
@@ -873,7 +873,7 @@ def _package_mc(out):
     msg("DESCRIERE:\n" + (out / "description.txt").read_text())
     msg("TAGURI:\nMonte Carlo Rally 2027, Rallye Monte-Carlo, WRC 2027, WRC new rules, Col de Turini, Power Stage, "
         "Toyota GR Celica, GR Yaris Rally1, Lancia Ypsilon Rally1, Elfyn Evans, Oliver Solberg, Kalle Rovanpera, "
-        "Ott Tanak, Thierry Neuville, rally, WRC")
+        "Ott Tanak, Skoda Fabia RS Rally1, Project Rally One, Thierry Neuville, rally, WRC")
     msg("COMENTARIU FIXAT:\n\n🏆 Who wins Monte Carlo 2027?\n🔴 Evans · ⚪ Solberg · 🔵 Rovanperä · 🟢 Tänak · "
         "or a Lancia surprise?\n\n👇 Drop your pick!")
     for f in files:

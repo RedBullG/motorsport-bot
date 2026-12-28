@@ -26,6 +26,7 @@ SOURCES = [
     "Power Stage via Col de Turini, 2026 winner: Visit Monaco / ACM",
     "WRC27 regulations (€345,000 cost cap, ~300 hp, space frame): FIA / Motorsport.com",
     "Lancia's return to the top class: Autosport (15 Dec 2026)",
+    "2027 top-class line-ups incl. Project Rally One, Skoda/Toksport: Autosport (21 Dec 2026); Hyundai plans: DirtFish",
     "Toyota 2027 line-ups: Toyota Gazoo Racing announcement (3 Nov 2026)",
     "2026 drivers' title (Evans): Toyota Gazoo Racing / Autosport",
     "Monte Carlo records (Ogier 10, Loeb 8): ACM; Ouest-France results list",
@@ -112,10 +113,12 @@ SCRIPT = [
     ("teams", "t2", "The new GR Celica, for world champion Elfyn Evans, Oliver Solberg and Sami Pajari.", 0.3),
     ("teams", "t3", "And the GR Yaris, for Takamoto Katsuta and two returning champions: Kalle Rovanperä and Ott "
                     "Tänak.", 0.4),
-    ("teams", "t4", "Lancia brings two Ypsilons, for Yohan Rossel and Nikolay Gryazin. And M-Sport Ford runs the "
-                    "Fiesta.", 0.3),
+    ("teams", "t4", "Lancia brings two Ypsilons, for Yohan Rossel and Nikolay Gryazin. M-Sport Ford runs the "
+                    "Fiesta, and newcomers Project Rally One bring Stéphane Lefebvre and Léo Rossel.", 0.3),
     ("teams", "t5", "And Hyundai? There's no official Hyundai team this year. Thierry Neuville and Adrien Fourmaux "
-                    "are expected in Rally2 cars, run by private teams.", 0.8),
+                    "are expected in Rally2 cars, run by private teams.", 0.3),
+    ("teams", "t6", "And Skoda returns to the top class too, with Toksport, but its Fabia is only expected later in "
+                    "the season.", 0.8),
 
     ("card:06:THE RECORDS:mc_records", None, None, 2.2),
     ("rec", "x1", "First held in nineteen eleven, this is the ninety-fifth edition of the rally.", 0.3),
@@ -229,8 +232,10 @@ def days_frame(t, base, cues):
 TEAMS = [("TOYOTA RACING", "GR CELICA", ["ELFYN EVANS", "OLIVER SOLBERG", "SAMI PAJARI"], (220, 30, 40)),
          ("GAZOO RACING", "GR YARIS", ["TAKAMOTO KATSUTA", "KALLE ROVANPERÄ", "OTT TÄNAK"], (235, 235, 240)),
          ("LANCIA", "YPSILON", ["YOHAN ROSSEL", "NIKOLAY GRYAZIN"], (30, 90, 200)),
-         ("M-SPORT FORD", "FIESTA", ["ARMSTRONG · MCERLEAN · VIRVES"], (40, 120, 220)),
-         ("HYUNDAI", "NO OFFICIAL TEAM", ["NEUVILLE · FOURMAUX EXPECTED IN RALLY2 CARS"], (150, 150, 160))]
+         ("M-SPORT FORD", "FIESTA", ["MCERLEAN · ARMSTRONG · VIRVES"], (40, 120, 220)),
+         ("PROJECT RALLY ONE", "NEW TEAM", ["LEFEBVRE · L. ROSSEL"], (240, 170, 60)),
+         ("HYUNDAI", "NO OFFICIAL TEAM", ["NEUVILLE · FOURMAUX EXPECTED IN RALLY2 CARS"], (150, 150, 160)),
+         ("SKODA", "LATER IN 2027", ["TOKSPORT · SUNINEN · SARRAZIN"], (80, 190, 110))]
 
 
 def teams_frame(t, base, cues):
@@ -242,7 +247,7 @@ def teams_frame(t, base, cues):
     for i, (team, car, drivers, col) in enumerate(TEAMS):
         tc = cues[i]
         p = ease((t - tc) / 0.45)
-        h = 110 + 48 * len(drivers) if i < 2 else 84
+        h = 100 + 40 * len(drivers) if i < 2 else 64
         if p > 0:
             a = int(255 * p)
             x = 150 + 60 * (1 - p)
@@ -252,14 +257,14 @@ def teams_frame(t, base, cues):
                 d.text((x + 50, y + 18), team, font=font("display", 62), fill=(255, 255, 255, a))
                 d.text((x + 1580, y + 26), car, font=font("cond", 50), fill=col + (a,), anchor="ra")
             else:
-                d.text((x + 50, y + 8), team, font=font("display", 52), fill=(255, 255, 255, a))
-                d.text((x + 1580, y + 16), car, font=font("cond", 42), fill=col + (a,), anchor="ra")
-                x += 420
+                d.text((x + 50, y + 4), team, font=font("display", 44), fill=(255, 255, 255, a))
+                d.text((x + 1580, y + 10), car, font=font("cond", 36), fill=col + (a,), anchor="ra")
+                x += 480
             if i < 2:
                 for k, dr in enumerate(drivers):
-                    d.text((x + 54, y + 92 + k * 48), dr, font=font("cond", 40), fill=(220, 216, 210, a))
+                    d.text((x + 54, y + 86 + k * 40), dr, font=font("cond", 36), fill=(220, 216, 210, a))
             else:
-                d.text((x + 54, y + 34), " · ".join(drivers), font=font("cond", 34), fill=(220, 216, 210, a))
+                d.text((x + 54, y + 14), " · ".join(drivers), font=font("cond", 30), fill=(220, 216, 210, a))
         y += h
     blit(fr, np.asarray(img), 0, 0)
     return fr
@@ -503,7 +508,7 @@ def make(out_path, preview_path=None, stills=None, seed=21):
     hard_cues = {"start": span("hard")[0], "road": at("h1", "dry"), "tyres": at("h2", "tyres"), "night": at("h3", "night")}
     day_cues = {"start": seg["s1"][0], "longest": at("s2", "esclangon"), "power": at("s3", "power")}
     team_cues = [at("t1", "two teams"), at("t3", "gr yaris"), at("t4", "lancia"), at("t4", "m-sport"),
-                 at("t5", "hyundai")]
+                 at("t4", "project"), at("t5", "hyundai"), at("t6", "skoda")]
     team_cues[0] = at("t2", "gr celica")
     rec_cues = {"first": at("x1", "nineteen"), "ed": at("x1", "ninety-fifth"), "ogier": at("x2", "ogier"),
                 "loeb": at("x2", "loeb")}
