@@ -786,15 +786,17 @@ def cmd_episode(args):
     show = os.environ.get("SHOW", "dakar")
     if show == "mc":
         from bot import episode_mc as episode
+    elif show == "spa":
+        from bot import episode_spa as episode
     out = Path("output") / "episode"
     out.mkdir(parents=True, exist_ok=True)
-    fname = "monte_carlo_2027_explained.mp4" if show == "mc" else "dakar_2027_explained.mp4"
+    fname = {"mc": "monte_carlo_2027_explained.mp4", "spa": "spa_circuit_stories.mp4"}.get(show, "dakar_2027_explained.mp4")
     full, prev = out / fname, out / "preview_720p.mp4"
     import json as _json
     if args.cmd_part in ("all", "render"):
         info = episode.make(full, prev)
         th = episode.thumbnail(out / "thumbnail.jpg")
-        desc = episode.description(info if show == "mc" else
+        desc = episode.description(info if show in ("mc", "spa") else
                                    info | {"credits": episode.json.load(open(episode.PH / "credits.json"))})
         info.pop("credits", None)
         (out / "description.txt").write_text(desc)
@@ -818,8 +820,9 @@ def cmd_episode(args):
     th = out / "thumbnail.jpg"
     desc = (out / "description.txt").read_text()
     url = os.environ.get("EPISODE_URL", "")
-    if show == "mc":
-        telegram.notify("🎬 EPISOD COMPLET pentru YouTube – Monte Carlo 2027 Explained "
+    if show in ("mc", "spa"):
+        nm = "Circuit Stories #1: Spa-Francorchamps" if show == "spa" else "Monte Carlo 2027 Explained"
+        telegram.notify(f"🎬 EPISOD COMPLET pentru YouTube – {nm} "
                         f"({int(info['duration']) // 60}:{int(info['duration']) % 60:02d}). Mai jos: previzualizare 720p, "
                         "coperta, titlul și descrierea." + (f"\n\n⬇️ Varianta 1080p (pentru YouTube): {url}" if url else ""))
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "disable_web_page_preview": True,
@@ -894,6 +897,54 @@ def _package_mc(out):
     msg("3️⃣ CANAL TELEGRAM: trimite-mi linkul videoclipului programat și programez postarea automat, ca la Dakar.")
 
 
+def _package_spa(out):
+    """Pachetul Circuit Stories #1 – Spa: trailer vertical + texte + subtitrări .srt."""
+    import json as _json
+    import os
+    from bot import episode_spa, telegram as T, trailer
+    info = _json.load(open(out / "info.json"))
+    full = out / "spa_circuit_stories.mp4"
+    tr = out / "trailer_vertical.mp4"
+    ti = trailer.make(full, info, tr, cuts=[("o1", "title_end"), ("c2", "c2"), ("s2", "s2"), ("n2", "n2"),
+                                           ("e2", "e3"), ("l2", "l2"), ("x2", "x2")],
+                      title="SPA-FRANCORCHAMPS", topics="15 KM OF ROADS · 1966 · EAU ROUGE · LEGENDS")
+    log(f"Trailer Spa: {ti['duration']}s")
+    texts = {k: t for _, k, t, _ in episode_spa.SCRIPT if k}
+    srt = trailer.srt(info, texts, out / "spa_circuit_stories_subtitles_en.srt")
+    url = os.environ.get("EPISODE_URL", "")
+    chat = config.TELEGRAM_CHAT_ID
+
+    def msg(text):
+        T._api("sendMessage", data={"chat_id": chat, "disable_web_page_preview": True, "text": text})
+    T.notify("📦 PACHETUL – Circuit Stories #1: Spa-Francorchamps (propunere: marți 12 ianuarie, 07:15).")
+    msg("1️⃣ YOUTUBE – VIDEOCLIPUL LUNG\n\n"
+        f"⬇️ Fișierul 1080p: {url}\n\nSubtitrările sunt deja în imagine; fișierul .srt de mai jos îl poți încărca "
+        "la Subtitles în YouTube Studio. Setări: Sports · engleză · Not made for kids · ecran final în ultimele "
+        "15 s · playlist nou „Circuit Stories”.")
+    msg("TITLU:\n" + episode_spa.TITLE)
+    msg("DESCRIERE:\n" + (out / "description.txt").read_text())
+    msg("TAGURI:\nSpa-Francorchamps, Spa history, Eau Rouge, Raidillon, Belgian Grand Prix, F1 history, "
+        "Masta Kink, old Spa circuit, Jackie Stewart 1966, Michael Schumacher Spa, Ayrton Senna Spa, "
+        "Spa 1998 crash, Belgian GP 2021, Spa 24 Hours, F1 circuits, Circuit Stories, motorsport history")
+    msg("COMENTARIU FIXAT:\n\n🏁 Which circuit should we tell next?\n🇮🇹 Monza · 🇩🇪 Nordschleife · 🇲🇨 Monaco · "
+        "🇬🇧 Silverstone · 🇮🇲 Isle of Man TT\n\n👇 Vote in the replies!")
+    with open(srt, "rb") as fh:
+        T._api("sendDocument", data={"chat_id": chat, "caption": f"Subtitrări YouTube: {Path(srt).name}"},
+               files={"document": (Path(srt).name, fh, "application/x-subrip")})
+    with open(tr, "rb") as fh:
+        T._api("sendVideo", data={"chat_id": chat, "supports_streaming": "true", "width": 1080, "height": 1920,
+                                  "duration": int(ti["duration"]),
+                                  "caption": f"2️⃣ TRAILER VERTICAL ({ti['duration']:.0f} s) – Reels + Shorts"},
+               files={"video": ("spa_circuit_stories_trailer.mp4", fh, "video/mp4")}, timeout=(600, 900))
+    msg("DESCRIERE INSTAGRAM:\n\n🌲 Spa-Francorchamps: from 15 km of public roads to the most famous corner in the "
+        "world\n\n🛣️ 1921: a triangle of roads through the Ardennes\n🌧️ 1966: the storm at the Masta Kink\n"
+        "⛰️ Eau Rouge & Raidillon: flat out, blind over the crest\n🏆 Schumacher 6 wins · Senna 5\n\n"
+        "▶️ Full episode on YouTube, link in bio\n\n#F1 #SpaFrancorchamps #EauRouge #BelgianGP #F1history")
+    msg("TITLU YOUTUBE SHORT:\nSpa used to be 15 km of public roads 🌲 #shorts\n\nLeagă Shortul de videoclipul "
+        "lung (Related video).")
+    msg("3️⃣ CANAL TELEGRAM: trimite-mi linkul videoclipului programat și programez postarea automat.")
+
+
 def cmd_episode_package(args):
     """Pachetul de postare pentru episod: trailer vertical + toate textele (YouTube, Instagram, Telegram)."""
     import os
@@ -902,6 +953,8 @@ def cmd_episode_package(args):
     out = Path("output") / "episode"
     if os.environ.get("SHOW") == "mc":
         return _package_mc(out)
+    if os.environ.get("SHOW") == "spa":
+        return _package_spa(out)
     full = out / "dakar_2027_explained.mp4"
     import json as _json
     if (out / "info.json").exists():                              # cronologia exactă a randării

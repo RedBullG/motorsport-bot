@@ -16,6 +16,9 @@ UP = 2                     # textura e de 2x rezoluția datelor de relief
 PALETTES = {
     "desert": [(0, (196, 150, 98)), (300, (214, 170, 112)), (900, (182, 128, 80)), (1600, (150, 98, 64)),
                (2400, (122, 86, 66)), (3200, (170, 160, 156)), (4000, (238, 236, 232))],
+    # Ardeni: pădure deasă, poieni
+    "ardennes": [(0, (52, 78, 46)), (250, (56, 84, 48)), (380, (66, 96, 54)), (480, (84, 108, 62)),
+                 (560, (110, 118, 76)), (640, (138, 134, 104)), (4000, (160, 156, 140))],
     # Alpi în ianuarie: văi verzi-maronii, stâncă, zăpadă de la ~1600 m
     "alps": [(0, (86, 100, 66)), (400, (104, 110, 74)), (900, (122, 116, 86)), (1300, (136, 128, 112)),
              (1600, (176, 176, 176)), (1900, (226, 228, 232)), (4000, (250, 251, 253))],
@@ -79,6 +82,17 @@ class Terrain:
         return np.clip(tex, 0, 255).astype(np.uint8)
 
     # ---- camera ----
+    def camera_at(self, center, span, tilt=0.55, rot=0.0, out=(1920, 1080)):
+        """Ca camera(), dar punctul de teren `center` (cu tot cu relieful lui) ajunge chiar în centrul ecranului."""
+        target = np.asarray(center, np.float64)
+        c = target.copy()
+        for _ in range(4):
+            Hm, fwd = self.camera(c, span, tilt, rot, out)
+            q = target + fwd * self.height_at(target) * self.k            # punctul ridicat de relief
+            g = Hm @ np.array([out[0] / 2, out[1] / 2, 1.0])
+            c = c + (q - g[:2] / g[2])
+        return self.camera(c, span, tilt, rot, out)
+
     def camera(self, center, span, tilt=0.55, rot=0.0, out=(1920, 1080)):
         """center = punct de textură în mijlocul ecranului; span = lățimea (px textură) vizibilă jos;
         tilt 0 = de sus, ~0.6 = foarte înclinat. Întoarce omografia ecran -> teren."""

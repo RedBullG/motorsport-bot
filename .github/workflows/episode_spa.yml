@@ -1,0 +1,41 @@
+name: Episod lung – Circuit Stories Spa
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "Vocea (ex. kokoro:am_michael sau en_US-ryan-high)"
+        default: "kokoro:am_fenrir"
+permissions:
+  contents: write
+jobs:
+  episode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PYTHONUNBUFFERED: "1"
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_TEST_CHAT_ID || secrets.TELEGRAM_CHAT_ID }}
+      TELEGRAM_CHANNEL_ID: "-"
+      GH_TOKEN: ${{ github.token }}
+      SHOW: spa
+      EP_VOICE: ${{ inputs.voice }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get install -y -qq espeak-ng >/dev/null
+      - run: pip install -q "torch==2.7.1" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q -r requirements.txt piper-tts "kokoro>=0.9.4" soundfile
+      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Episodul
+        run: |
+          TAG="episode-spa-r${{ github.run_number }}"
+          echo "EPISODE_URL=https://github.com/${{ github.repository }}/releases/download/$TAG/spa_circuit_stories.mp4" >> $GITHUB_ENV
+          echo "TAG=$TAG" >> $GITHUB_ENV
+      - name: Randare + trimitere
+        run: |
+          python main.py episode-render
+          gh release create "$TAG" output/episode/spa_circuit_stories.mp4 output/episode/thumbnail.jpg output/episode/description.txt output/episode/info.json --title "Circuit Stories #1 – Spa-Francorchamps (episod)" --notes "Video 1080p pentru YouTube + copertă + descriere."
+          python main.py episode-send
+          python main.py episode-package
+          gh release upload "$TAG" output/episode/trailer_vertical.mp4 output/episode/*.srt
