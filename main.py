@@ -839,12 +839,69 @@ def cmd_episode(args):
 
 
 
+def _package_mc(out):
+    """Pachetul Monte Carlo: trailer vertical + texte + subtitrări .srt (Monte Carlo și Dakar)."""
+    import json as _json
+    import os
+    from bot import episode, episode_mc, telegram as T, trailer
+    info = _json.load(open(out / "info.json"))
+    full = out / "monte_carlo_2027_explained.mp4"
+    tr = out / "trailer_vertical.mp4"
+    ti = trailer.make(full, info, tr, cuts=[("o1", "title_end"), ("n4", "n4"), ("u1", "u2"), ("t3", "t3"),
+                                           ("t5", "t5"), ("w1", "w1")],
+                      title="MONTE CARLO 2027", topics="NEW ERA · ROUTE · TURINI · TEAMS")
+    log(f"Trailer MC: {ti['duration']}s")
+    texts = {k: t for _, k, t, _ in episode_mc.SCRIPT if k}
+    srt_mc = trailer.srt(info, texts, out / "monte_carlo_2027_subtitles_en.srt")
+    files = [srt_mc]
+    dk = Path("output") / "dakar" / "info.json"
+    if dk.exists():
+        files.append(trailer.srt(_json.load(open(dk)), {k: t for _, k, t, _ in episode.SCRIPT if k},
+                                 out / "dakar_2027_subtitles_en.srt"))
+    url = os.environ.get("EPISODE_URL", "")
+    chat = config.TELEGRAM_CHAT_ID
+
+    def msg(text):
+        T._api("sendMessage", data={"chat_id": chat, "disable_web_page_preview": True, "text": text})
+    T.notify("📦 PACHETUL PENTRU 19 IANUARIE – Monte Carlo 2027 Explained (versiunea nouă: subtitrări, început "
+             "la Col de Turini, zoom 3D la Power Stage, Hyundai, ecran final de 15 s).")
+    msg("1️⃣ YOUTUBE – VIDEOCLIPUL LUNG (draft programat: marți 19 ianuarie)\n\n"
+        f"⬇️ Fișierul 1080p: {url}\n\nSubtitrările sunt deja în imagine. Fișierul .srt de mai jos îl poți încărca "
+        "și la Subtitles în YouTube Studio (ajută la căutare). Setări: Sports · engleză · Not made for kids · "
+        "ecran final în ultimele 15 s · playlist „Explained”.")
+    msg("TITLU:\n" + episode_mc.TITLE)
+    msg("DESCRIERE:\n" + (out / "description.txt").read_text())
+    msg("TAGURI:\nMonte Carlo Rally 2027, Rallye Monte-Carlo, WRC 2027, WRC new rules, Col de Turini, Power Stage, "
+        "Toyota GR Celica, GR Yaris Rally1, Lancia Ypsilon Rally1, Elfyn Evans, Oliver Solberg, Kalle Rovanpera, "
+        "Ott Tanak, Thierry Neuville, rally, WRC")
+    msg("COMENTARIU FIXAT:\n\n🏆 Who wins Monte Carlo 2027?\n🔴 Evans · ⚪ Solberg · 🔵 Rovanperä · 🟢 Tänak · "
+        "or a Lancia surprise?\n\n👇 Drop your pick!")
+    for f in files:
+        with open(f, "rb") as fh:
+            T._api("sendDocument", data={"chat_id": chat, "caption": f"Subtitrări YouTube: {Path(f).name}"},
+                   files={"document": (Path(f).name, fh, "application/x-subrip")})
+    with open(tr, "rb") as fh:
+        T._api("sendVideo", data={"chat_id": chat, "supports_streaming": "true", "width": 1080, "height": 1920,
+                                  "duration": int(ti["duration"]),
+                                  "caption": f"2️⃣ TRAILER VERTICAL ({ti['duration']:.0f} s) – Reels + Shorts, 19 ianuarie"},
+               files={"video": ("monte_carlo_2027_trailer.mp4", fh, "video/mp4")}, timeout=(600, 900))
+    msg("DESCRIERE INSTAGRAM:\n\n❄️ Monte Carlo opens a new era for the WRC\n\n🏔️ Col de Turini, 1,607 m: dry, wet, "
+        "ice and snow in one stage\n🛣️ 18 stages, 345 km against the clock\n🔁 Lancia is back fighting for wins\n"
+        "🏆 Evans, Solberg, Rovanperä, Tänak: who wins?\n\n▶️ Full episode on YouTube, link in bio\n\n"
+        "#WRC #MonteCarlo #WRC2027 #RallyeMonteCarlo #rally")
+    msg("TITLU YOUTUBE SHORT:\nMonte Carlo 2027: WRC's new era starts here ❄️ #shorts\n\nLeagă Shortul de "
+        "videoclipul lung (Related video).")
+    msg("3️⃣ CANAL TELEGRAM: trimite-mi linkul videoclipului programat și programez postarea automat, ca la Dakar.")
+
+
 def cmd_episode_package(args):
     """Pachetul de postare pentru episod: trailer vertical + toate textele (YouTube, Instagram, Telegram)."""
     import os
     from pathlib import Path
     from bot import episode, telegram, trailer
     out = Path("output") / "episode"
+    if os.environ.get("SHOW") == "mc":
+        return _package_mc(out)
     full = out / "dakar_2027_explained.mp4"
     import json as _json
     if (out / "info.json").exists():                              # cronologia exactă a randării

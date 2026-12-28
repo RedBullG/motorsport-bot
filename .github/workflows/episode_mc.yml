@@ -30,3 +30,6 @@ jobs:
           python main.py episode-render
           gh release create "$TAG" output/episode/monte_carlo_2027_explained.mp4 output/episode/thumbnail.jpg output/episode/description.txt output/episode/info.json --title "Monte Carlo 2027 Explained (episod)" --notes "Video 1080p pentru YouTube + copertă + descriere."
           python main.py episode-send
+          mkdir -p output/dakar && gh release download episode-dakar-2027-r3 -p info.json -D output/dakar || true
+          python main.py episode-package
+          gh release upload "$TAG" output/episode/trailer_vertical.mp4 output/episode/*.srt

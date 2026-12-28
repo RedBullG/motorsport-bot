@@ -206,6 +206,7 @@ class MapScene:
         self.stops = stops
         pts = [terrain.px(s["lon"], s["lat"]) for s in stops]
         dense, seg_sea, cum = [], [], [0.0]
+        seg_col = []
         for i in range(len(pts) - 1):
             a, b = pts[i], pts[i + 1]
             n = max(2, int(np.linalg.norm(b - a) / 4))
@@ -215,9 +216,12 @@ class MapScene:
                     cum.append(cum[-1] + float(np.linalg.norm(q - dense[-1])))
                 dense.append(q)
                 seg_sea.append(bool(stops[i + 1].get("sea")))
+                seg_col.append(tuple(stops[i + 1].get("line", ACC)))
         dense.append(pts[-1])
         cum.append(cum[-1] + float(np.linalg.norm(pts[-1] - dense[-2])))
         seg_sea.append(False)
+        seg_col.append(seg_col[-1] if seg_col else ACC)
+        self.segcol = seg_col
         self.dense = np.array(dense)
         self.sea = np.array(seg_sea)
         self.cum = np.array(cum)
@@ -282,8 +286,10 @@ class MapScene:
                     cv2.line(line, p0, p1, SEA, 5, cv2.LINE_AA)
                     cv2.line(glow, (p0[0] // 4, p0[1] // 4), (p1[0] // 4, p1[1] // 4), SEA, 3, cv2.LINE_AA)
             else:
-                cv2.line(line, p0, p1, (255, 190, 80), 7, cv2.LINE_AA)
-                cv2.line(glow, (p0[0] // 4, p0[1] // 4), (p1[0] // 4, p1[1] // 4), ACC, 4, cv2.LINE_AA)
+                col = self.segcol[min(k + 1, len(self.segcol) - 1)]
+                core = tuple(min(255, int(c * 0.5 + 128)) for c in col)
+                cv2.line(line, p0, p1, core, 7, cv2.LINE_AA)
+                cv2.line(glow, (p0[0] // 4, p0[1] // 4), (p1[0] // 4, p1[1] // 4), col, 4, cv2.LINE_AA)
         glow = cv2.resize(cv2.GaussianBlur(glow, (0, 0), 3), (W, H), interpolation=cv2.INTER_LINEAR)
         frame = cv2.add(frame, glow)
         frame = cv2.add(frame, line)
@@ -747,3 +753,57 @@ def make(out_path, seed=7, stills=None):
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(vid), "-i", str(wav), "-c:v", "copy",
                     "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart", str(out_path)], check=True)
     return {"duration": round(total, 1)}
+
+
+# ------------------------------------------------------------------ subtitrări
+SUB_Y = H - 88          # centrul benzii de subtitrare (zona 960–1040 rămâne liberă în scene)
+
+
+def subtitle_cues(seg, max_chars=42):
+    """Din cronologia vocii -> bucăți scurte de text cu început/sfârșit (proporțional cu lungimea)."""
+    cues = []
+    for key, (t0, dur, text) in sorted(seg.items(), key=lambda kv: kv[1][0]):
+        words, chunks, cur = text.split(), [], ""
+        for w in words:
+            nxt = (cur + " " + w).strip()
+            if len(nxt) > max_chars and cur:
+                chunks.append(cur)
+                cur = w
+            else:
+                cur = nxt
+            if (cur.endswith((".", "?", "!", ":")) and len(cur) > 14) or (cur.endswith(",") and len(cur) > 22):
+                chunks.append(cur)
+                cur = ""
+        if cur:
+            chunks.append(cur)
+        total = sum(len(c) for c in chunks) or 1
+        t = t0
+        for c in chunks:
+            d = dur * len(c) / total
+            cues.append((t, t + d, c))
+            t += d
+    return cues
+
+
+_SUB_CACHE = {}
+
+
+def subtitle_sprite(text):
+    if text not in _SUB_CACHE:
+        f = font("cond", 52)
+        d = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
+        tw = int(d.textlength(text, font=f))
+        im = Image.new("RGBA", (tw + 56, 78), (0, 0, 0, 0))
+        dd = ImageDraw.Draw(im)
+        dd.rounded_rectangle([0, 0, tw + 56, 78], 14, fill=(0, 0, 0, 175))
+        dd.text((28, 39), text, font=f, fill=(255, 255, 255, 255), anchor="lm")
+        _SUB_CACHE[text] = np.asarray(im).copy()
+    return _SUB_CACHE[text]
+
+
+def draw_subtitle(frame, cues, t):
+    for a, b, txt in cues:
+        if a <= t < b:
+            spr = subtitle_sprite(txt)
+            blit(frame, spr, W / 2 - spr.shape[1] / 2, SUB_Y - spr.shape[0] / 2)
+            return

@@ -38,17 +38,20 @@ MAP = [
     {"name": "CLUMANC", "lat": 44.03, "lon": 6.39, "label": "SS2", "side": "left"},
     {"name": "SEYNE", "lat": 44.35, "lon": 6.36, "label": "SS3 · NIGHT", "side": "right", "col": ICE},
     {"name": "GAP", "lat": 44.56, "lon": 6.08, "label": "THE HUB", "side": "right"},
-    {"name": "DÉVOLUY", "lat": 44.70, "lon": 5.90, "label": "FRIDAY", "side": "right"},
-    {"name": "LA SALLE", "lat": 44.86, "lon": 5.85, "side": "left"},
-    {"name": "SAINT-MAURICE", "lat": 44.80, "lon": 6.07, "side": "right"},
-    {"name": "GAP", "lat": 44.56, "lon": 6.08, "skip_label": True},
-    {"name": "LABOREL", "lat": 44.29, "lon": 5.59, "label": "SATURDAY", "side": "left"},
-    {"name": "SAINT-NAZAIRE", "lat": 44.57, "lon": 5.27, "side": "left"},
-    {"name": "LA BÂTIE", "lat": 44.54, "lon": 5.65, "side": "left"},
-    {"name": "GAP", "lat": 44.56, "lon": 6.08, "skip_label": True},
+    {"name": "", "lat": 44.70, "lon": 5.90, "skip_label": True, "line": (110, 190, 255)},
+    {"name": "FRIDAY LOOP", "lat": 44.86, "lon": 5.85, "label": "DÉVOLUY", "side": "up", "line": (110, 190, 255),
+     "col": (110, 190, 255)},
+    {"name": "", "lat": 44.80, "lon": 6.07, "skip_label": True, "line": (110, 190, 255)},
+    {"name": "GAP", "lat": 44.56, "lon": 6.08, "skip_label": True, "line": (110, 190, 255)},
+    {"name": "", "lat": 44.29, "lon": 5.59, "skip_label": True, "line": (255, 140, 60)},
+    {"name": "SATURDAY LOOP", "lat": 44.57, "lon": 5.27, "label": "DRÔME", "side": "left", "line": (255, 140, 60),
+     "col": (255, 140, 60)},
+    {"name": "", "lat": 44.54, "lon": 5.65, "skip_label": True, "line": (255, 140, 60)},
+    {"name": "GAP", "lat": 44.56, "lon": 6.08, "skip_label": True, "line": (255, 140, 60)},
     {"name": "CLUMANC", "lat": 44.03, "lon": 6.39, "skip_label": True},
     {"name": "COL DE BLEINE", "lat": 43.865, "lon": 6.805, "skip_label": True},
-    {"name": "COL DE TURINI", "lat": 43.978, "lon": 7.39, "label": "POWER STAGE", "side": "right", "col": RED},
+    {"name": "COL DE TURINI", "lat": 43.978, "lon": 7.39, "label": "POWER STAGE", "side": "right", "col": RED,
+     "line": RED},
     {"name": "MONACO", "lat": 43.738, "lon": 7.425, "label": "FINISH · 24 JAN", "side": "left", "skip_label": True},
 ]
 
@@ -62,10 +65,10 @@ DAYS = [("THU 21", 66.19, ["COL DE BLEINE / AIGLUN · 21.41", "CLUMANC / LAMBRUI
                            "LA BOLLÈNE / MOULINET · 23.45 · POWER STAGE"])]
 
 SCRIPT = [
-    ("open", "o1", "January, twenty twenty-six. Oliver Solberg wins the Monte Carlo Rally.", 0.4),
-    ("open", "o2", "The first Swedish winner there since nineteen seventy-one.", 0.6),
-    ("open", "o3", "Now, the World Rally Championship enters a new era. New cars, new rules, and a legendary name "
-                   "returns.", 0.3),
+    ("open", "o1", "Col de Turini. Sixteen hundred metres up, in the mountains above Monaco.", 0.5),
+    ("open", "o2", "In January, this road can be dry in one corner, and covered in ice in the next.", 0.6),
+    ("open", "o3", "This is the Monte Carlo Rally, the oldest rally in the championship. And this year, it opens a "
+                   "whole new era.", 0.3),
     ("title", None, None, 2.6),
     ("menu", "i1", "In the next few minutes: the new era, the route, why Monte Carlo is so hard, the teams, and who "
                    "can win.", 0.6),
@@ -99,7 +102,10 @@ SCRIPT = [
     ("days", "s1", "Thursday: three stages, sixty-six kilometres. Friday and Saturday: two loops each, more than a "
                    "hundred kilometres a day.", 0.3),
     ("days", "s2", "The longest stage is Esclangon to Seyne-les-Alpes, almost twenty-four kilometres, at night.", 0.3),
-    ("days", "s3", "And on Sunday, it all ends with the Power Stage, where extra points are on offer.", 0.8),
+    ("days", "s3", "And on Sunday, it all ends with the Power Stage, where extra points are on offer.", 0.5),
+    ("turini", "u1", "The Power Stage climbs from La Bollène over the Col de Turini, at sixteen hundred and seven "
+                     "metres, and drops down to Moulinet.", 0.3),
+    ("turini", "u2", "Hairpin after hairpin, with the first bonus points of the season on the line.", 0.8),
 
     ("card:05:THE TEAMS:mc_teams", None, None, 2.2),
     ("teams", "t1", "Toyota arrives with two teams and two different cars.", 0.2),
@@ -107,15 +113,17 @@ SCRIPT = [
     ("teams", "t3", "And the GR Yaris, for Takamoto Katsuta and two returning champions: Kalle Rovanperä and Ott "
                     "Tänak.", 0.4),
     ("teams", "t4", "Lancia brings two Ypsilons, for Yohan Rossel and Nikolay Gryazin. And M-Sport Ford runs the "
-                    "Fiesta.", 0.8),
+                    "Fiesta.", 0.3),
+    ("teams", "t5", "And Hyundai? There's no official Hyundai team this year. Thierry Neuville and Adrien Fourmaux "
+                    "are expected in Rally2 cars, run by private teams.", 0.8),
 
     ("card:06:THE RECORDS:mc_records", None, None, 2.2),
     ("rec", "x1", "First held in nineteen eleven, this is the ninety-fifth edition of the rally.", 0.3),
     ("rec", "x2", "The king of Monte Carlo is Sébastien Ogier, with ten wins. Sébastien Loeb has eight.", 0.8),
 
     ("card:07:WHO CAN WIN:mc_win", None, None, 2.2),
-    ("win", "w1", "So, who wins? Elfyn Evans starts as world champion, and Oliver Solberg defends his Monte Carlo "
-                  "win.", 0.3),
+    ("win", "w1", "So, who wins? Elfyn Evans starts as world champion. Oliver Solberg won here last year, the "
+                  "first Swede to do it since nineteen seventy-one.", 0.3),
     ("win", "w2", "Rovanperä and Tänak are back. And with new cars, it's a blank page for everyone.", 0.8),
 
     ("end", "e1", "The Monte Carlo Rally starts on the twenty-first of January. Who's your pick? Tell us in the "
@@ -144,10 +152,10 @@ def era_frame(t, base, cues):
     if t > cues["lancia"]:
         p = ease((t - cues["lancia"]) / 0.5)
         a = int(255 * p)
-        d.rounded_rectangle([150, 790, 1770, 990], 24, fill=(110, 16, 24, int(230 * p)))
-        d.text((200, 812), "LANCIA IS BACK", font=font("display", 100), fill=(255, 255, 255, a))
-        d.text((1720, 830), "FIGHTING FOR WINS", font=font("cond", 46), fill=(255, 220, 200, a), anchor="ra")
-        d.text((1720, 895), "FIRST TIME SINCE 1993", font=font("cond", 46), fill=(255, 220, 200, a), anchor="ra")
+        d.rounded_rectangle([150, 760, 1770, 930], 24, fill=(110, 16, 24, int(230 * p)))
+        d.text((200, 772), "LANCIA IS BACK", font=font("display", 100), fill=(255, 255, 255, a))
+        d.text((1720, 790), "FIGHTING FOR WINS", font=font("cond", 46), fill=(255, 220, 200, a), anchor="ra")
+        d.text((1720, 852), "FIRST TIME SINCE 1993", font=font("cond", 46), fill=(255, 220, 200, a), anchor="ra")
     blit(fr, np.asarray(img), 0, 0)
     return fr
 
@@ -175,13 +183,13 @@ def hard_frame(t, base, cues, dust, photo):
         d.ellipse([cx - 20, y + 25, cx + 20, y + 65], fill=(255, 255, 255, 255))
     if t > cues["tyres"]:
         a = int(255 * ease((t - cues["tyres"]) / 0.4))
-        d.text((150, 680), "THE TYRE GAMBLE", font=font("display", 90), fill=(255, 255, 255, a))
-        d.text((150, 790), "Chosen long before the stage. The wrong pick can cost minutes.",
+        d.text((150, 620), "THE TYRE GAMBLE", font=font("display", 90), fill=(255, 255, 255, a))
+        d.text((150, 730), "Chosen long before the stage. The wrong pick can cost minutes.",
                font=font("body_med", 44), fill=(225, 222, 216, a))
     if t > cues["night"]:
         a = int(255 * ease((t - cues["night"]) / 0.4))
-        d.rounded_rectangle([150, 880, 980, 980], 20, fill=(10, 16, 30, int(a * 0.9)), outline=ICE + (a,), width=3)
-        d.text((190, 900), "NIGHT STAGES · HIDDEN ICE", font=font("cond", 52), fill=ICE + (a,))
+        d.rounded_rectangle([150, 840, 980, 930], 20, fill=(10, 16, 30, int(a * 0.9)), outline=ICE + (a,), width=3)
+        d.text((190, 855), "NIGHT STAGES · HIDDEN ICE", font=font("cond", 52), fill=ICE + (a,))
     blit(fr, np.asarray(img), 0, 0)
     if t > cues["night"]:
         dust.draw(fr, t, 0.9)                         # ca o ninsoare ușoară
@@ -199,7 +207,7 @@ def days_frame(t, base, cues):
         p = ease((t - tc) / 0.8)
         if p <= 0:
             continue
-        y = 230 + i * 200
+        y = 210 + i * 170
         a = int(255 * min(1, p * 1.5))
         d.text((150, y + 10), day, font=font("display", 76), fill=(255, 255, 255, a))
         wbar = 560 * km / mx * p
@@ -212,7 +220,7 @@ def days_frame(t, base, cues):
             d.text((1270, y + 4 + k * 40), st, font=font("cond", 32 if not hl else 34), fill=col + (a,))
     if t > cues["power"]:
         a = int(255 * ease((t - cues["power"]) / 0.4))
-        d.text((150, 1010), "POWER STAGE: BONUS POINTS FOR THE FASTEST · VIA COL DE TURINI", font=font("cond", 40),
+        d.text((150, 880), "POWER STAGE: BONUS POINTS FOR THE FASTEST · VIA COL DE TURINI", font=font("cond", 40),
                fill=RED + (a,))
     blit(fr, np.asarray(img), 0, 0)
     return fr
@@ -221,7 +229,8 @@ def days_frame(t, base, cues):
 TEAMS = [("TOYOTA RACING", "GR CELICA", ["ELFYN EVANS", "OLIVER SOLBERG", "SAMI PAJARI"], (220, 30, 40)),
          ("GAZOO RACING", "GR YARIS", ["TAKAMOTO KATSUTA", "KALLE ROVANPERÄ", "OTT TÄNAK"], (235, 235, 240)),
          ("LANCIA", "YPSILON", ["YOHAN ROSSEL", "NIKOLAY GRYAZIN"], (30, 90, 200)),
-         ("M-SPORT FORD", "FIESTA", ["ARMSTRONG · MCERLEAN · VIRVES"], (40, 120, 220))]
+         ("M-SPORT FORD", "FIESTA", ["ARMSTRONG · MCERLEAN · VIRVES"], (40, 120, 220)),
+         ("HYUNDAI", "NO OFFICIAL TEAM", ["NEUVILLE · FOURMAUX EXPECTED IN RALLY2 CARS"], (150, 150, 160))]
 
 
 def teams_frame(t, base, cues):
@@ -233,19 +242,24 @@ def teams_frame(t, base, cues):
     for i, (team, car, drivers, col) in enumerate(TEAMS):
         tc = cues[i]
         p = ease((t - tc) / 0.45)
-        h = 110 + 48 * len(drivers) if i < 2 else 130
+        h = 110 + 48 * len(drivers) if i < 2 else 84
         if p > 0:
             a = int(255 * p)
             x = 150 + 60 * (1 - p)
-            d.rounded_rectangle([x, y, x + 1620, y + h - 20], 20, fill=(14, 14, 16, int(215 * p)))
-            d.rectangle([x, y, x + 14, y + h - 20], fill=col + (a,))
-            d.text((x + 50, y + 18), team, font=font("display", 62), fill=(255, 255, 255, a))
-            d.text((x + 1580, y + 26), car, font=font("cond", 50), fill=col + (a,), anchor="ra")
+            d.rounded_rectangle([x, y, x + 1620, y + h - 14], 20, fill=(14, 14, 16, int(215 * p)))
+            d.rectangle([x, y, x + 14, y + h - 14], fill=col + (a,))
+            if i < 2:
+                d.text((x + 50, y + 18), team, font=font("display", 62), fill=(255, 255, 255, a))
+                d.text((x + 1580, y + 26), car, font=font("cond", 50), fill=col + (a,), anchor="ra")
+            else:
+                d.text((x + 50, y + 8), team, font=font("display", 52), fill=(255, 255, 255, a))
+                d.text((x + 1580, y + 16), car, font=font("cond", 42), fill=col + (a,), anchor="ra")
+                x += 420
             if i < 2:
                 for k, dr in enumerate(drivers):
                     d.text((x + 54, y + 92 + k * 48), dr, font=font("cond", 40), fill=(220, 216, 210, a))
             else:
-                d.text((x + 54, y + 82), " · ".join(drivers), font=font("cond", 38), fill=(220, 216, 210, a))
+                d.text((x + 54, y + 34), " · ".join(drivers), font=font("cond", 34), fill=(220, 216, 210, a))
         y += h
     blit(fr, np.asarray(img), 0, 0)
     return fr
@@ -284,22 +298,72 @@ def win_frame(t, base, cues):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.text((150, 110), "WHO CAN WIN", font=font("cond", 56), fill=ACC + (255,))
-    y = 220
+    y = 200
     for i, (name, team, note, col) in enumerate(WINNERS):
         p = ease((t - cues[i]) / 0.45)
         if p > 0:
             a = int(255 * p)
             x = 150 + 80 * (1 - p)
-            d.rounded_rectangle([x, y, x + 1620, y + 150], 18, fill=(14, 14, 16, int(215 * p)))
-            d.rectangle([x, y, x + 14, y + 150], fill=col + (a,))
+            d.rounded_rectangle([x, y, x + 1620, y + 140], 18, fill=(14, 14, 16, int(215 * p)))
+            d.rectangle([x, y, x + 14, y + 140], fill=col + (a,))
             d.text((x + 50, y + 22), name, font=font("display", 78), fill=(255, 255, 255, a))
             d.text((x + 1580, y + 28), team, font=font("cond", 44), fill=col + (a,), anchor="ra")
             d.text((x + 1580, y + 88), note, font=font("cond", 34), fill=(205, 200, 195, a), anchor="ra")
-        y += 175
+        y += 160
     if t > cues[4]:
         a = int(255 * ease((t - cues[4]) / 0.4))
-        d.text((W / 2, 975), "NEW CARS · A BLANK PAGE FOR EVERYONE", font=font("cond", 50), fill=ACC + (a,), anchor="mm")
+        d.text((W / 2, 905), "NEW CARS · A BLANK PAGE FOR EVERYONE", font=font("cond", 50), fill=ACC + (a,), anchor="mm")
     blit(fr, np.asarray(img), 0, 0)
+    return fr
+
+
+TURINI = [(7.336, 43.994, "LA BOLLÈNE"), (7.362, 43.986, None), (7.392, 43.978, "COL DE TURINI"),
+          (7.405, 43.962, None), (7.415, 43.944, "MOULINET")]
+
+
+def turini_frame(t, terrain, cues, cache):
+    c = terrain.px(7.37, 44.005)
+    cam = (c, 215 - 25 * ease_io(t / 14), 0.6, -0.45 + 0.05 * t)
+    Hm, fwd = terrain.camera(*cam)
+    fr = terrain.render(Hm, fwd)
+    pts = [terrain.px(lo, la) for lo, la, _ in TURINI]
+    dense = []
+    for a, b in zip(pts[:-1], pts[1:]):
+        for k in range(20):
+            dense.append(a + (b - a) * k / 20)
+    dense.append(pts[-1])
+    p = ease_io((t - cues["draw"]) / 4.0)
+    n = max(1, int(len(dense) * p))
+    S = [terrain.to_screen(q, Hm, fwd) for q in dense[:n]]
+    glow = np.zeros((H // 4, W // 4, 3), np.uint8)
+    for a, b in zip(S[:-1], S[1:]):
+        cv2.line(fr, tuple(map(int, a)), tuple(map(int, b)), (255, 120, 110), 8, cv2.LINE_AA)
+        cv2.line(glow, (int(a[0]) // 4, int(a[1]) // 4), (int(b[0]) // 4, int(b[1]) // 4), RED, 4, cv2.LINE_AA)
+    fr = cv2.add(fr, cv2.resize(cv2.GaussianBlur(glow, (0, 0), 3), (W, H)))
+    for j, ((lo, la, nm), q) in enumerate(zip(TURINI, pts)):
+        if not nm:
+            continue
+        x, y = terrain.to_screen(q, Hm, fwd)
+        idx = j * 20
+        if idx > n:
+            continue
+        cv2.circle(fr, (int(x), int(y)), 12, (255, 255, 255), -1, cv2.LINE_AA)
+        if nm not in cache:
+            cache[nm] = text_sprite(nm, font("cond", 50), stroke=4, stroke_fill=(20, 16, 12))[0]
+        spr = cache[nm]
+        if nm == "LA BOLLÈNE":
+            blit(fr, spr, x - spr.shape[1] + 6, y - spr.shape[0] / 2 - 14)
+        elif nm == "COL DE TURINI":
+            blit(fr, spr, x - spr.shape[1] / 2, y - spr.shape[0] - 6)
+        else:
+            blit(fr, spr, x + 10, y - spr.shape[0] / 2 - 14)
+    if t > cues["alt"]:
+        q = ease((t - cues["alt"]) / 1.3)
+        blit(fr, wv.counter_panel(f"{int(1607 * q):,} M", "COL DE TURINI", accent=ICE), 60, H - 370,
+             ease((t - cues["alt"]) / 0.3))
+    if t > cues["ps"]:
+        blit(fr, wv.counter_panel("23.45 KM", "POWER STAGE · SUNDAY", accent=RED), 60, H - 620,
+             ease((t - cues["ps"]) / 0.3))
     return fr
 
 
@@ -332,8 +396,9 @@ def make(out_path, preview_path=None, stills=None, seed=21):
             t += dur + gap
         else:
             t += gap
-    cur[2] = t + 5.0
+    cur[2] = max(t + 6.0, seg["e1"][0] + 15.0)      # ecran final de ~15 s (loc pentru elementele YouTube)
     total = cur[2]
+    subs = wv.subtitle_cues(seg)
 
     def at(key, word=None, frac=0.0):
         s0, d0, tx = seg[key]
@@ -369,17 +434,18 @@ def make(out_path, preview_path=None, stills=None, seed=21):
         pass
 
     S = {
-        "jan": text_sprite("JANUARY 2026", font("display", 150), tracking=6)[0],
-        "solberg": text_sprite("OLIVER SOLBERG WINS", font("cond", 64), fill=ACC)[0],
-        "swede": text_sprite("FIRST SWEDISH WINNER SINCE 1971", font("display", 110), fill=(255, 255, 255))[0],
+        "turini": text_sprite("COL DE TURINI", font("display", 170), tracking=6)[0],
+        "alt": text_sprite("1,607 M · ABOVE MONACO", font("cond", 64), fill=ICE)[0],
+        "dry": text_sprite("DRY", font("display", 150), fill=(230, 230, 230))[0],
+        "ice": text_sprite("ICE", font("display", 150), fill=ICE)[0],
+        "oldest": text_sprite("THE OLDEST RALLY IN THE CHAMPIONSHIP", font("cond", 60), fill=ACC)[0],
         "era": text_sprite("A NEW ERA", font("display", 200), fill=ICE, tracking=8)[0],
         "t1": text_sprite("MONTE CARLO", font("display", 220), tracking=6)[0],
         "t1b": text_sprite("2027", font("display", 220), fill=ICE, tracking=6)[0],
         "t2": text_sprite("E X P L A I N E D", font("cond", 70), fill=ACC)[0],
-        "start": text_sprite("21 JANUARY · MONACO", font("display", 130))[0],
-        "pick": text_sprite("WHO'S YOUR PICK? COMMENT BELOW", font("cond", 64), fill=ACC)[0],
-        "sub": text_sprite("SUBSCRIBE FOR THE NEW WRC SEASON  ·  " + config.HANDLE.upper(), font("cond", 44),
-                           fill=(220, 220, 225))[0],
+        "start": text_sprite("21 JANUARY · MONACO", font("display", 120), shadow=True)[0],
+        "pick": text_sprite("WHO'S YOUR PICK? COMMENT BELOW", font("cond", 60), fill=ACC)[0],
+        "sub": text_sprite("SUBSCRIBE FOR THE NEW WRC SEASON", font("cond", 46), fill=(220, 220, 225))[0],
     }
     brand = text_sprite(config.HANDLE.upper(), font("cond", 30), fill=(230, 230, 235))[0]
     credit_spr = {nm: text_sprite(f"PHOTO: {c['author'][:40].upper()} / {c['license']}", font("cond", 24),
@@ -436,11 +502,16 @@ def make(out_path, preview_path=None, stills=None, seed=21):
                 "lancia": at("n4", "lancia")}
     hard_cues = {"start": span("hard")[0], "road": at("h1", "dry"), "tyres": at("h2", "tyres"), "night": at("h3", "night")}
     day_cues = {"start": seg["s1"][0], "longest": at("s2", "esclangon"), "power": at("s3", "power")}
-    team_cues = [at("t1", "two teams"), at("t3", "gr yaris"), at("t4", "lancia"), at("t4", "m-sport")]
+    team_cues = [at("t1", "two teams"), at("t3", "gr yaris"), at("t4", "lancia"), at("t4", "m-sport"),
+                 at("t5", "hyundai")]
     team_cues[0] = at("t2", "gr celica")
     rec_cues = {"first": at("x1", "nineteen"), "ed": at("x1", "ninety-fifth"), "ogier": at("x2", "ogier"),
                 "loeb": at("x2", "loeb")}
-    win_cues = [at("w1", "evans"), at("w1", "solberg"), at("w2", "rovanper"), at("w2", "tänak"), at("w2", "new cars")]
+    win_cues = [at("w1", "evans"), at("w1", "oliver"), at("w2", "rovanper"), at("w2", "tänak"), at("w2", "new cars")]
+    tur0 = span("turini")[0]
+    tur_cues = {"draw": at("u1", "la boll") - tur0, "alt": at("u1", "sixteen") - tur0, "ps": at("u2") - tur0}
+    tur_cache = {}
+    hard_photo = photos.get("mc_hard") if photos.get("mc_hard") is not None else photo_bg("mc_hard")
 
     sfx = [(at("o3", "new era"), "impact")]
     T_title, _ = span("title")
@@ -450,7 +521,8 @@ def make(out_path, preview_path=None, stills=None, seed=21):
             sfx += [(sc[1] - 0.25, "whoosh"), (sc[1] + 0.05, "impact")]
     for k in range(4):
         sfx.append((list(era_cues.values())[k], "tick"))
-    sfx += [(era_cues["lancia"], "impact"), (rec_cues["ogier"], "impact")]
+    sfx += [(era_cues["lancia"], "impact"), (rec_cues["ogier"], "impact"), (tur0 - 0.25, "whoosh"),
+            (at("o2", "covered"), "impact"), (at("o1"), "whoosh")]
 
     vid = tmp / "v.mp4"
     proc = None
@@ -469,21 +541,36 @@ def make(out_path, preview_path=None, stills=None, seed=21):
         lt = tt - s0
         credit = None
         if name == "open":
-            p = tt / s1
-            c = terrain.px(7.6, 43.6) + (terrain.px(6.6, 44.2) - terrain.px(7.6, 43.6)) * ease_io(p)
-            Hm, fwd = terrain.camera(c, 1200 + 500 * p, 0.62, -0.2 + 0.25 * p)
-            fr = (terrain.render(Hm, fwd).astype(np.float32) * (0.45 * ease(tt / 1.5))).astype(np.uint8)
-            dust.draw(fr, tt, 0.7)
-            if tt > seg["o1"][0]:
-                slam(fr, S["jan"], W / 2, H / 2 - 90, tt - seg["o1"][0], seg["o2"][0] + seg["o2"][1] - seg["o1"][0] + 0.4)
-                if tt > at("o1", "oliver"):
-                    center_blit(fr, S["solberg"], W / 2, H / 2 + 40, ease((tt - at("o1", "oliver")) / 0.4) *
-                                (1 - ease((tt - seg["o2"][0] - seg["o2"][1] - 0.2) / 0.3)))
-            if seg["o2"][0] < tt < seg["o3"][0]:
-                center_blit(fr, S["swede"], W / 2, H / 2 + 170, ease((tt - seg["o2"][0]) / 0.4) *
-                            (1 - ease((tt - seg["o3"][0] + 0.3) / 0.3)))
-            if tt > at("o3", "new era"):
-                slam(fr, S["era"], W / 2, H / 2, tt - at("o3", "new era"), s1 - at("o3", "new era"))
+            if tt < seg["o2"][0] - 0.2 or hard_photo is None:       # Turini noaptea, pe relief
+                p = tt / max(1.0, seg["o2"][0])
+                Hm, fwd = terrain.camera(terrain.px(7.39, 43.978), 420 + 140 * p, 0.6, -0.6 + 0.35 * p)
+                fr = terrain.render(Hm, fwd).astype(np.float32) * np.array((0.38, 0.46, 0.66)) * ease(tt / 1.5)
+                fr = np.clip(fr, 0, 255).astype(np.uint8)
+                dust.draw(fr, tt, 1.0)
+                if tt > seg["o1"][0]:
+                    slam(fr, S["turini"], W / 2, H / 2 - 80, tt - seg["o1"][0], seg["o2"][0] - seg["o1"][0] - 0.1)
+                    if tt > at("o1", "sixteen"):
+                        center_blit(fr, S["alt"], W / 2, H / 2 + 60, ease((tt - at("o1", "sixteen")) / 0.4) *
+                                    (1 - ease((tt - seg["o2"][0] + 0.5) / 0.3)))
+            elif tt < seg["o3"][0]:                                     # zăpadă la Turini: DRY -> ICE
+                fr = wv.ken_burns(hard_photo, tt - seg["o2"][0], 8, 1.02, 1.12)
+                fr = (fr.astype(np.float32) * 0.6).astype(np.uint8)
+                dust.draw(fr, tt, 1.0)
+                if tt < at("o2", "covered"):
+                    slam(fr, S["dry"], W / 2, H / 2 - 40, tt - at("o2", "dry"), at("o2", "covered") - at("o2", "dry"), 0.15)
+                else:
+                    slam(fr, S["ice"], W / 2, H / 2 - 40, tt - at("o2", "covered"), seg["o3"][0] - at("o2", "covered"))
+            else:                                                       # cel mai vechi raliu + „A NEW ERA”
+                p = (tt - seg["o3"][0]) / (s1 - seg["o3"][0])
+                c = terrain.px(7.5, 43.7) + (terrain.px(6.6, 44.2) - terrain.px(7.5, 43.7)) * ease_io(p)
+                Hm, fwd = terrain.camera(c, 1100 + 600 * p, 0.55, -0.2 + 0.2 * p)
+                fr = (terrain.render(Hm, fwd).astype(np.float32) * 0.45).astype(np.uint8)
+                dust.draw(fr, tt, 0.7)
+                if tt < at("o3", "and this"):
+                    center_blit(fr, S["oldest"], W / 2, H / 2, ease((tt - seg["o3"][0]) / 0.4) *
+                                (1 - ease((tt - at("o3", "and this") + 0.3) / 0.3)))
+                if tt > at("o3", "new era"):
+                    slam(fr, S["era"], W / 2, H / 2, tt - at("o3", "new era"), s1 - at("o3", "new era"))
         elif name == "title":
             p = lt / (s1 - s0)
             Hm, fwd = terrain.camera(wide_c, 2100 - 200 * p, 0.25, 0.0)
@@ -517,18 +604,20 @@ def make(out_path, preview_path=None, stills=None, seed=21):
             fr = ms.draw(tt, s_at(tt), map_cam(tt))
             if tt > seg["r4"][0]:
                 p1 = ease((tt - seg["r4"][0]) / 1.2)
-                blit(fr, wv.counter_panel(f"{int(18 * p1)}", "SPECIAL STAGES", accent=ICE), 60, H - 560,
+                blit(fr, wv.counter_panel(f"{int(18 * p1)}", "SPECIAL STAGES", accent=ICE), 60, H - 620,
                      ease((tt - seg["r4"][0]) / 0.3))
                 tc2 = at("r4", "three hundred")
                 if tt > tc2:
                     p2 = ease((tt - tc2) / 1.4)
-                    blit(fr, wv.counter_panel(f"{345.53 * p2:.2f} KM", "AGAINST THE CLOCK"), 60, H - 300,
+                    blit(fr, wv.counter_panel(f"{345.53 * p2:.2f} KM", "AGAINST THE CLOCK"), 60, H - 370,
                          ease((tt - tc2) / 0.3))
         elif name == "hard":
             fr = hard_frame(tt, base, hard_cues, dust, photos.get("mc_hard"))
             credit = "mc_hard"
         elif name == "days":
             fr = days_frame(tt, base, day_cues)
+        elif name == "turini":
+            fr = turini_frame(lt, terrain, tur_cues, tur_cache)
         elif name == "teams":
             fr = teams_frame(tt, base, team_cues)
         elif name == "rec":
@@ -536,14 +625,14 @@ def make(out_path, preview_path=None, stills=None, seed=21):
         elif name == "win":
             fr = win_frame(tt, base, win_cues)
         else:
-            Hm, fwd = terrain.camera(terrain.px(7.2, 43.9), 900 + 40 * lt, 0.55, -0.2 + 0.02 * lt)
-            fr = (terrain.render(Hm, fwd).astype(np.float32) * 0.4).astype(np.uint8)
-            dust.draw(fr, lt, 0.8)
-            slam(fr, S["start"], W / 2, H / 2 - 150, lt, 99)
-            if lt > 1.2:
-                center_blit(fr, S["pick"], W / 2, H / 2 + 10, ease((lt - 1.2) / 0.4))
-            if lt > 2.4:
-                center_blit(fr, S["sub"], W / 2, H / 2 + 130, ease((lt - 2.4) / 0.4))
+            Hm, fwd = terrain.camera(terrain.px(7.0, 44.0), 1300 + 25 * lt, 0.5, -0.15 + 0.012 * lt)
+            fr = (terrain.render(Hm, fwd).astype(np.float32) * 0.42).astype(np.uint8)
+            dust.draw(fr, lt, 0.6)
+            blit(fr, S["start"], 100, 90, ease(lt / 0.4))
+            if lt > 1.0:
+                blit(fr, S["pick"], 104, 250, ease((lt - 1.0) / 0.4))
+            if lt > 1.8:
+                blit(fr, S["sub"], 104, 330, ease((lt - 1.8) / 0.4))
         fade = ease(lt / 0.25) * (1 - ease((tt - s1 + 0.2) / 0.2))
         if name != "open" and fade < 1:
             fr = (fr.astype(np.float32) * fade).astype(np.uint8)
@@ -551,6 +640,7 @@ def make(out_path, preview_path=None, stills=None, seed=21):
             fr = (fr.astype(np.float32) * (1 - ease((tt - total + 0.8) / 0.8))).astype(np.uint8)
         if credit and credit in credit_spr:
             blit(fr, credit_spr[credit], 40, H - credit_spr[credit].shape[0] - 16, 0.8)
+        wv.draw_subtitle(fr, subs, tt)
         if name not in ("open", "title", "end") and not name.startswith("card:"):
             blit(fr, brand, W - brand.shape[1] - 50, H - brand.shape[0] - 26, 0.75)
         fr = wv.grade(fr, grain, tt)
@@ -624,19 +714,20 @@ def description(info):
 
 
 def thumbnail(out):
-    from .terrain3d import Terrain
     from .render import slant_label
-    T = Terrain(name="dem_alps", palette="alps", k=0.012, slope_gain=2.2)
-    Hm, fwd = T.camera(T.px(6.9, 44.0), 1100, 0.55, -0.15)
-    fr = (T.render(Hm, fwd).astype(np.float32) * 0.8).astype(np.uint8)
-    grad = np.linspace(1, 0, W, dtype=np.float32) ** 1.5
-    fr = (fr.astype(np.float32) * (1 - 0.72 * grad[None, :, None])).astype(np.uint8)
-    blit(fr, text_sprite("MONTE", font("display", 260))[0], 70, 40)
-    blit(fr, text_sprite("CARLO", font("display", 260))[0], 70, 300)
-    blit(fr, text_sprite("2027", font("display", 200), fill=ICE)[0], 80, 560)
-    im = Image.fromarray(fr).convert("RGBA")
-    slant_label(im, 120, 860, "EXPLAINED", font("cond", 80), ACC, h=118, pad=36)
-    fr = np.asarray(im.convert("RGB")).copy()
-    blit(fr, text_sprite("A NEW ERA", font("display", 130), stroke=4, stroke_fill=(0, 0, 0))[0], 1140, 860)
+    im = Image.open(PH / "mc_hard.jpg").convert("RGB")
+    sc = max(W / im.width, H / im.height)
+    im = im.resize((int(im.width * sc), int(im.height * sc)), Image.LANCZOS)
+    x0, y0 = (im.width - W) // 2, im.height - H
+    fr = np.asarray(im.crop((x0, y0, x0 + W, y0 + H))).astype(np.float32)
+    grad = np.linspace(1, 0, W, dtype=np.float32) ** 1.2
+    fr = np.clip(fr * (1 - 0.75 * grad[None, :, None]) * 0.95, 0, 255).astype(np.uint8)
+    blit(fr, text_sprite("MONTE", font("display", 250))[0], 60, 30)
+    blit(fr, text_sprite("CARLO", font("display", 250))[0], 60, 280)
+    blit(fr, text_sprite("2027", font("display", 190), fill=ICE)[0], 70, 530)
+    im2 = Image.fromarray(fr).convert("RGBA")
+    slant_label(im2, 110, 830, "EXPLAINED", font("cond", 80), ACC, h=118, pad=36)
+    fr = np.asarray(im2.convert("RGB")).copy()
+    blit(fr, text_sprite("A NEW ERA", font("display", 130), stroke=5, stroke_fill=(0, 0, 0))[0], 1180, 60)
     Image.fromarray(fr).resize((1280, 720), Image.LANCZOS).save(out, quality=92)
     return out
