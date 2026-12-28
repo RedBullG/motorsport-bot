@@ -1,0 +1,26 @@
+name: Verificare surse RSS
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q requests feedparser
+      - run: |
+          python - <<'PY'
+          import requests, feedparser, sys
+          sys.path.insert(0, ".")
+          from bot import config
+          UA = {"User-Agent": "Mozilla/5.0 (compatible; motorsport-news-bot)"}
+          for name, (url, s) in config.FEEDS.items():
+              try:
+                  r = requests.get(url, headers=UA, timeout=20)
+                  f = feedparser.parse(r.content)
+                  print(f"FEED {r.status_code} {len(f.entries):3d} | {name}")
+              except Exception as e:
+                  print(f"FEED ERR   0 | {name} | {str(e)[:80]}")
+          PY
