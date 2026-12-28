@@ -905,9 +905,9 @@ def _package_spa(out):
     info = _json.load(open(out / "info.json"))
     full = out / "spa_circuit_stories.mp4"
     tr = out / "trailer_vertical.mp4"
-    ti = trailer.make(full, info, tr, cuts=[("o1", "title_end"), ("c2", "c2"), ("s2", "s2"), ("n2", "n2"),
-                                           ("e2", "e3"), ("l2", "l2"), ("x2", "x2")],
-                      title="SPA-FRANCORCHAMPS", topics="15 KM OF ROADS · 1966 · EAU ROUGE · LEGENDS")
+    ti = trailer.make(full, info, tr, cuts=[("o1", "title_end"), ("s2", "s2"), ("e3", "e3"), ("e4", "e5"),
+                                           ("l4", "l4"), ("x2", "x2"), ("x8", "x8")],
+                      title="SPA-FRANCORCHAMPS", topics="100 YEARS · EAU ROUGE · LEGENDS · STORMS")
     log(f"Trailer Spa: {ti['duration']}s")
     texts = {k: t for _, k, t, _ in episode_spa.SCRIPT if k}
     srt = trailer.srt(info, texts, out / "spa_circuit_stories_subtitles_en.srt")
@@ -925,7 +925,8 @@ def _package_spa(out):
     msg("DESCRIERE:\n" + (out / "description.txt").read_text())
     msg("TAGURI:\nSpa-Francorchamps, Spa history, Eau Rouge, Raidillon, Belgian Grand Prix, F1 history, "
         "Masta Kink, old Spa circuit, Jackie Stewart 1966, Michael Schumacher Spa, Ayrton Senna Spa, "
-        "Spa 1998 crash, Belgian GP 2021, Spa 24 Hours, F1 circuits, Circuit Stories, motorsport history")
+        "Spa 1998 crash, Belgian GP 2021, Hamilton Verstappen 2021, Jim Clark, Spa 24 Hours, F1 circuits, Circuit Stories, "
+        "motorsport history, F1 documentary")
     msg("COMENTARIU FIXAT:\n\n🏁 Which circuit should we tell next?\n🇮🇹 Monza · 🇩🇪 Nordschleife · 🇲🇨 Monaco · "
         "🇬🇧 Silverstone · 🇮🇲 Isle of Man TT\n\n👇 Vote in the replies!")
     with open(srt, "rb") as fh:
@@ -938,9 +939,10 @@ def _package_spa(out):
                files={"video": ("spa_circuit_stories_trailer.mp4", fh, "video/mp4")}, timeout=(600, 900))
     msg("DESCRIERE INSTAGRAM:\n\n🌲 Spa-Francorchamps: from 15 km of public roads to the most famous corner in the "
         "world\n\n🛣️ 1921: a triangle of roads through the Ardennes\n🌧️ 1966: the storm at the Masta Kink\n"
-        "⛰️ Eau Rouge & Raidillon: flat out, blind over the crest\n🏆 Schumacher 6 wins · Senna 5\n\n"
+        "⛰️ Eau Rouge & Raidillon: a century of the most famous corner\n🏆 Schumacher 6 · Senna 5 · Hamilton 5\n"
+        "⛈️ 1998, 2021 and the half points that stayed in the title fight\n\n"
         "▶️ Full episode on YouTube, link in bio\n\n#F1 #SpaFrancorchamps #EauRouge #BelgianGP #F1history")
-    msg("TITLU YOUTUBE SHORT:\nSpa used to be 15 km of public roads 🌲 #shorts\n\nLeagă Shortul de videoclipul "
+    msg("TITLU YOUTUBE SHORT:\n100 years of Spa-Francorchamps in one minute 🌲 #shorts\n\nLeagă Shortul de videoclipul "
         "lung (Related video).")
     msg("3️⃣ CANAL TELEGRAM: trimite-mi linkul videoclipului programat și programez postarea automat.")
 
