@@ -50,6 +50,10 @@ FEEDS = {
     "RaceFans":               ("https://www.racefans.net/feed/", "F1"),
     "The Race":               ("https://www.the-race.com/feed/", "F1"),
     "Crash.net F1":           ("https://www.crash.net/rss/f1", "F1"),
+    # zvonuri din surse serioase (BBC = Andrew Benson, Sky Sports F1)
+    "BBC Sport F1":           ("https://feeds.bbci.co.uk/sport/formula1/rss.xml", "F1"),
+    "Sky Sports F1":          ("https://www.skysports.com/rss/12433", "F1"),
+    "Google News F1 reports": (GN.format("F1+%22according+to%22+OR+reportedly+OR+contract+OR+talks"), "F1"),
     "Google News FIA":        (GN.format("FIA+Formula+1"), "F1"),
     # Moto
     "Motorsport.com MotoGP":  (MS.format("motogp"), "MOTOGP"),

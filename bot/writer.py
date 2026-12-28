@@ -154,7 +154,11 @@ WRITE_SCHEMA = {
         "series": {"type": "string", "enum": ["F1", "F2", "MOTOGP", "MOTO2", "WSBK", "WRC", "DAKAR", "WEC",
                                               "GT", "DTM", "FORMULA E", "INDYCAR", "NASCAR", "OTHER"]},
         "tag": {"type": "string",
-                "enum": ["BREAKING", "OFFICIAL", "RESULT", "ANALYSIS", "TECH", "RUMOUR", "QUOTE", "NEWS"]},
+                "enum": ["BREAKING", "OFFICIAL", "RESULT", "ANALYSIS", "TECH", "RUMOUR", "QUOTE", "NEWS"],
+                "description": "RUMOUR whenever the main claim comes from media reports, sources or talks and is "
+                               "not officially confirmed (contracts, salaries, transfers, sackings 'set to', "
+                               "'in talks'). Then the headline and text must say 'reportedly' / 'report' and name "
+                               "the outlet or journalist. OFFICIAL only for confirmed announcements."},
         "team": {"type": "string", "description": "Main team/manufacturer in the story, lowercase, or ''"},
         "headline": {"type": "string", "description": "Cover headline, max 9 words, punchy, factual"},
         "highlight": {"type": "array", "items": {"type": "string"},
