@@ -115,8 +115,12 @@ ACTIVE_HOURS = (int(env("ACTIVE_FROM", 8)), int(env("ACTIVE_TO", 22)))   # 08:00
 TIMEZONE = env("BOT_TIMEZONE", "Europe/Bucharest")
 # Ore fixe de postare (ora României), alese după studiile 2026 (Sprout, Metricool, Buffer) pentru un public
 # din Germania + România. Botul pregătește postarea cu SLOT_LEAD_MIN minute înainte.
-POST_SLOTS_WEEKDAY = env("POST_SLOTS_WEEKDAY", "12:30,18:00,20:30").split(",")
-POST_SLOTS_WEEKEND = env("POST_SLOTS_WEEKEND", "11:00,15:00,19:30").split(",")
+# Din 29.12.2026: ore comune pentru Instagram Reels + YouTube Shorts + TikTok (Buffer/Sprout 2026: prânz și seara
+# 18–21 în timpul săptămânii; TikTok și Shorts merg bine și dimineața/după-amiaza în weekend). Toate sunt la :30,
+# ca rularea de la :17 + randarea (~5–10 min) să aducă postarea pe Telegram chiar în jurul orei, gata de postat
+# pe toate trei deodată.
+POST_SLOTS_WEEKDAY = env("POST_SLOTS_WEEKDAY", "13:30,18:30,20:30").split(",")
+POST_SLOTS_WEEKEND = env("POST_SLOTS_WEEKEND", "10:30,16:30,20:30").split(",")
 SLOT_LEAD_MIN = int(env("SLOT_LEAD_MIN", 17))
 SLOT_LATE_MIN = int(env("SLOT_LATE_MIN", 90))      # dacă o rulare a fost ratată, mai încearcă până la 90 min după
 STORY_POLL = env("STORY_POLL", "0") == "1"         # Story-ul zilnic cu sondaj (oprit deocamdată)
