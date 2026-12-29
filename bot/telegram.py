@@ -127,9 +127,10 @@ def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline
          "1. videoclipul\n2. titlul pentru YouTube\n3. descrierea pentru YouTube\n4. descrierea pentru Reel (Instagram)" +
          ("\n5. descrierea pentru TikTok" if tiktok else "")})
     with open(path, "rb") as fh:
-        _api("sendVideo", data={"chat_id": chat, "supports_streaming": "true", "width": 1080, "height": 1920,
-                                "duration": int(info.get("duration", 0))},
-             files={"video": ("short.mp4", fh, "video/mp4")})
+        sent = _api("sendVideo", data={"chat_id": chat, "supports_streaming": "true", "width": 1080, "height": 1920,
+                                       "duration": int(info.get("duration", 0))},
+                    files={"video": ("short.mp4", fh, "video/mp4")})
+    file_id = ((sent or {}).get("video") or (sent or {}).get("document") or {}).get("file_id")
     _api("sendMessage", data={"chat_id": chat, "text": yt_title, "disable_web_page_preview": True})
     _api("sendMessage", data={"chat_id": chat, "text": yt_desc[:4096], "disable_web_page_preview": True})
     _api("sendMessage", data={"chat_id": chat, "text": ig_caption[:4096], "disable_web_page_preview": True})
@@ -137,7 +138,19 @@ def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline
         _api("sendMessage", data={"chat_id": chat, "text": "🎵 TikTok:\n\n" + tiktok[:4000],
                                   "disable_web_page_preview": True})
     _buttons(chat, post_id, headline, link, "Salvează videoclipul și urcă-l pe YouTube (Shorts), ca Reel pe Instagram"
-             + (" și pe TikTok (tiktok.com → Încarcă)." if tiktok else "."))
+             + (" și pe TikTok (tiktok.com → Încarcă)." if tiktok else ".")
+             + ("\n🦋 „✅ Am postat” = aprobat: pleacă automat și pe Bluesky (în cel mult o oră)."
+                if config.BLUESKY_APP_PASSWORD else ""))
+    return file_id
+
+
+def download_file(file_id):
+    """Descarcă un fișier trimis anterior pe Telegram (max. 20 MB prin Bot API)."""
+    info = _api("getFile", data={"file_id": file_id})
+    url = f"https://api.telegram.org/file/bot{config.TELEGRAM_BOT_TOKEN}/{info['file_path']}"
+    r = requests.get(url, timeout=120)
+    r.raise_for_status()
+    return r.content
 
 
 def notify(text):

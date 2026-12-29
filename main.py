@@ -263,10 +263,11 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                 from bot import video
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
-                telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
-                                         content["headline"], story.main.link, breaking=breaking,
-                                         variant=FX_NAMES.get(content.get("_fx_variant")),
-                                         tiktok=video.tiktok_text(content))
+                fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
+                                               content["headline"], story.main.link, breaking=breaking,
+                                               variant=FX_NAMES.get(content.get("_fx_variant")),
+                                               tiktok=video.tiktok_text(content))
+                queue_bluesky(conn, post_id, fid, content)
                 channel.publish_video(p, caption, info, story.main.link)
             else:
                 telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
@@ -323,6 +324,44 @@ def _send_video_only(path, caption, info):
                       files={"video": ("short.mp4", fh, "video/mp4")})
 
 
+def queue_bluesky(conn, post_id, file_id, content):
+    """Pregătește postarea pentru Bluesky; pleacă doar după „✅ Am postat” pe Telegram."""
+    from bot import bluesky
+    if not (bluesky.enabled() and file_id):
+        return
+    from bot.writer import SERIES_TAGS
+    text = bluesky.compose(content.get("tease") or content["headline"], content.get("dek", ""),
+                           content.get("hashtags", []), SERIES_TAGS.get(content.get("series"), "#Racing"))
+    storage.kv_set(conn, f"bsky:{post_id}", json.dumps({"file_id": file_id, "text": text,
+                                                        "alt": content.get("alt_text", "")[:900]}))
+
+
+def publish_bluesky(conn, pid):
+    from bot import bluesky, telegram
+    raw = storage.kv_get(conn, f"bsky:{pid}")
+    if not raw or storage.kv_get(conn, f"bsky_done:{pid}") or not bluesky.enabled():
+        return
+    try:
+        job = json.loads(raw)
+        url = bluesky.post_video(telegram.download_file(job["file_id"]), job["text"], job.get("alt", ""))
+        storage.kv_set(conn, f"bsky_done:{pid}", url)
+        retry = [x for x in json.loads(storage.kv_get(conn, "bsky_retry", "[]")) if x != pid]
+        storage.kv_set(conn, "bsky_retry", json.dumps(retry))
+        telegram.notify(f"🦋 Publicat pe Bluesky: {url}")
+        log(f"Bluesky: {url}")
+    except Exception as e:
+        log(f"Bluesky nereușit: {e}")
+        retry = json.loads(storage.kv_get(conn, "bsky_retry", "[]"))
+        tries = int(storage.kv_get(conn, f"bsky_try:{pid}", 0)) + 1
+        storage.kv_set(conn, f"bsky_try:{pid}", tries)
+        if tries < 3 and pid not in retry:
+            retry.append(pid)
+        elif tries >= 3:
+            retry = [x for x in retry if x != pid]
+        storage.kv_set(conn, "bsky_retry", json.dumps(retry))
+        telegram.notify(f"⚠️ Bluesky: postarea nu a putut fi publicată ({str(e)[:200]}). Reîncerc la rularea următoare.")
+
+
 def process_feedback(conn):
     if not config.TELEGRAM_BOT_TOKEN:
         return
@@ -332,6 +371,10 @@ def process_feedback(conn):
         events, new_offset = telegram.fetch_feedback(offset)
         for action, pid in events:
             storage.update_post(conn, pid, status="posted" if action == "ok" else "rejected")
+            if action == "ok":
+                publish_bluesky(conn, pid)
+        for pid in json.loads(storage.kv_get(conn, "bsky_retry", "[]")):
+            publish_bluesky(conn, pid)
         storage.kv_set(conn, "tg_offset", new_offset)
         if events:
             log(f"Feedback Telegram: {len(events)} răspunsuri.")
@@ -519,6 +562,22 @@ def send_recap(conn, test=False):
     return True
 
 
+def cmd_bluesky_check(args):
+    """Verifică doar autentificarea pe Bluesky (nu publică nimic)."""
+    from bot import bluesky, telegram
+    if not bluesky.enabled():
+        telegram.notify("🦋 Bluesky: lipsește secretul BLUESKY_APP_PASSWORD în GitHub.")
+        return
+    try:
+        _, did = bluesky._session()
+        telegram.notify(f"🦋 Bluesky conectat: @{config.BLUESKY_HANDLE} ✅ Postările aprobate cu „✅ Am postat” "
+                        f"vor pleca automat și acolo.")
+        log(f"Bluesky OK: {did}")
+    except Exception as e:
+        telegram.notify(f"⚠️ Bluesky: autentificarea a eșuat ({str(e)[:200]}).")
+        raise
+
+
 def cmd_run(args):
     conn = storage.connect()
     if not args.dry_run and not args.video_sample:     # testele nu ating butoanele/istoricul
@@ -680,8 +739,9 @@ def produce_explainer(conn, topic=None, test=True):
                                topic_key=story.main.title, links=[story.main.link], bg_type=bg_type, n_slides=0,
                                status="generated", format="video", kind="special")
     telegram.notify("📚 CUM FUNCȚIONEAZĂ – postarea de duminică:")
-    telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id, content["headline"], story.main.link,
-                             tiktok=video.tiktok_text(content))
+    fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id, content["headline"],
+                                   story.main.link, tiktok=video.tiktok_text(content))
+    queue_bluesky(conn, post_id, fid, content)
     from bot import channel
     channel.publish_video(p, caption, info)
     storage.update_post(conn, post_id, status="sent")
@@ -1366,6 +1426,7 @@ if __name__ == "__main__":
     r.add_argument("--video-sample", action="store_true", help="trimite pe Telegram 2 variante video de probă")
     r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
+    sub.add_parser("bluesky-check").set_defaults(f=cmd_bluesky_check)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
