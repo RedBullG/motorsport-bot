@@ -723,7 +723,7 @@ def tiktok_text(content):
     lines = [hook]
     if body and body.lower() != hook.lower():
         lines.append(body)
-    lines.append("Follow for daily motorsport news 🏁")
+    lines.append("Follow for daily motorsport news 🏁\n▶️ YouTube: " + config.YOUTUBE_URL.replace("https://www.", ""))
     if content.get("photo_credit"):
         lines.append(f"📷 {content['photo_credit']}")
     return ("\n\n".join(lines) + "\n\n" + " ".join(tags))[:2000]
