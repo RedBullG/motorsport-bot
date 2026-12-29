@@ -94,7 +94,7 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
             return None
         story = stories[choice]
         try:
-            return produce_post(conn, story, dry_run, video_sample=video_sample)
+            return produce_post(conn, story, dry_run, video_sample=video_sample, extra=extra)
         except StaleStory as e:
             log(f"Sar peste o știre veche: {e}")
             stories = stories[:choice] + stories[choice + 1:]
@@ -159,7 +159,7 @@ def send_engagement_extras(conn, content, bg, accent, folder, test=False):
         storage.kv_set(conn, "story_day", today)
 
 
-def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force_fmt=None):
+def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force_fmt=None, extra=False):
     import datetime as _dt
     full, dates = {}, []
     for a in story.articles[:3]:
