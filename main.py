@@ -578,6 +578,12 @@ def cmd_bluesky_check(args):
         raise
 
 
+def cmd_bluesky_banner(args):
+    from bot import bluesky, telegram
+    name = bluesky.set_banner("assets/branding/banner_bluesky.jpg")
+    telegram.notify(f"🦋 Coperta Bluesky a fost pusă pe profilul {name or config.BLUESKY_HANDLE}.")
+
+
 def cmd_run(args):
     conn = storage.connect()
     if not args.dry_run and not args.video_sample:     # testele nu ating butoanele/istoricul
@@ -1427,6 +1433,7 @@ if __name__ == "__main__":
     r.set_defaults(f=cmd_run)
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("bluesky-check").set_defaults(f=cmd_bluesky_check)
+    sub.add_parser("bluesky-banner").set_defaults(f=cmd_bluesky_banner)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)

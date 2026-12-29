@@ -94,3 +94,24 @@ def delete_post(url):
     r = requests.post(f"{PDS}/com.atproto.repo.deleteRecord", timeout=30, headers={"Authorization": f"Bearer {jwt}"},
                       json={"repo": did, "collection": "app.bsky.feed.post", "rkey": rkey})
     return r.status_code == 200
+
+
+def set_banner(path):
+    """Pune imaginea de copertă (banner 3:1) pe profil, păstrând restul câmpurilor."""
+    jwt, did = _session()
+    h = {"Authorization": f"Bearer {jwt}"}
+    r = requests.get(f"{PDS}/com.atproto.repo.getRecord", timeout=30, headers=h,
+                     params={"repo": did, "collection": "app.bsky.actor.profile", "rkey": "self"})
+    rec = r.json().get("value", {"$type": "app.bsky.actor.profile"}) if r.ok else {"$type": "app.bsky.actor.profile"}
+    cid = r.json().get("cid") if r.ok else None
+    with open(path, "rb") as fh:
+        up = requests.post(f"{PDS}/com.atproto.repo.uploadBlob", data=fh.read(), timeout=60,
+                           headers={**h, "Content-Type": "image/jpeg"})
+    up.raise_for_status()
+    rec["banner"] = up.json()["blob"]
+    body = {"repo": did, "collection": "app.bsky.actor.profile", "rkey": "self", "record": rec}
+    if cid:
+        body["swapRecord"] = cid
+    r = requests.post(f"{PDS}/com.atproto.repo.putRecord", timeout=30, headers=h, json=body)
+    r.raise_for_status()
+    return rec.get("displayName")
