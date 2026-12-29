@@ -71,7 +71,7 @@ def load_stories(conn):
     return stories
 
 
-def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=None):
+def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=None, extra=False):
     if breaking_story is not None:
         try:
             return produce_post(conn, breaking_story, dry_run, breaking=True)
@@ -245,7 +245,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
     post_id = storage.add_post(conn, series=content["series"], headline=content["headline"],
                                topic_key=story.main.title, links=[a.link for a in story.articles],
                                bg_type=bg_type, n_slides=len(files), status="generated",
-                               bg_id=bg_id, format=fmt, kind="breaking" if breaking else "regular",
+                               bg_id=bg_id, format=fmt, kind="breaking" if breaking else ("extra" if extra else "regular"),
                                summary=((content.get("dek") or "").rstrip(".") + ". " if content.get("dek") else "") +
                                content.get("caption", "")[:200],
                                variant=content.get("_fx_variant"))
@@ -425,6 +425,8 @@ def breaking_allowed(conn):
 
 
 def run_post(conn, args, **kw):
+    if getattr(args, "force", False) and not args.dry_run:
+        kw.setdefault("extra", True)      # postările cerute în plus nu ocupă orele programate
     try:
         return make_post(conn, args.dry_run, video_sample=args.video_sample, **kw)
     except Exception as e:
