@@ -165,6 +165,9 @@ TELEGRAM_BOT_TOKEN = env("TELEGRAM_BOT_TOKEN")
 TELEGRAM_CHAT_ID = env("TELEGRAM_CHAT_ID")
 TELEGRAM_CHANNEL_ID = env("TELEGRAM_CHANNEL_ID", "@motorsport_news_intl")      # canalul public (ex. „@nume”); gol = nu publicăm în canal
 YOUTUBE_URL = env("YOUTUBE_URL", "https://www.youtube.com/@motorsport_news_intl")
+TIKTOK_URL = env("TIKTOK_URL", "https://www.tiktok.com/@motorsport_news_intl")
+TELEGRAM_URL = env("TELEGRAM_URL", "https://t.me/motorsport_news_intl")
+BLUESKY_URL = env("BLUESKY_URL", "https://bsky.app/profile/motorsportnewsintl.bsky.social")
 UPLOADPOST_API_KEY = env("UPLOADPOST_API_KEY")
 UPLOADPOST_USER = env("UPLOADPOST_USER", "motorsport")
 PUBLISHER = env("PUBLISHER") or ("uploadpost" if UPLOADPOST_API_KEY else

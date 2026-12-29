@@ -23,6 +23,7 @@ def _clean(caption, link=""):
     foot += f"\n\n📸 Instagram: {config.INSTAGRAM_URL}"
     if config.YOUTUBE_URL:
         foot += f"\n▶️ YouTube: {config.YOUTUBE_URL}"
+    foot += f"\n🎵 TikTok: {config.TIKTOK_URL}"
     if link.startswith("http"):
         foot += f"\n🔗 Source: {link}"
     return text, foot

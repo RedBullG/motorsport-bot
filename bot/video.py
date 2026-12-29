@@ -743,8 +743,10 @@ def youtube_texts(content, story):
     desc = content.get("caption", "").strip()
     if content.get("summary_ro"):
         desc += f"\n\n🇷🇴 {content['summary_ro'].strip()}"
-    desc += (f"\n\n📲 Follow us on Instagram for daily motorsport news: @{config.INSTAGRAM_USER}"
-             f"\n👉 {config.INSTAGRAM_URL}")
+    desc += (f"\n\n📲 Follow us for daily motorsport news:"
+             f"\n📸 Instagram: {config.INSTAGRAM_URL}"
+             f"\n🎵 TikTok: {config.TIKTOK_URL}"
+             f"\n📣 Telegram: {config.TELEGRAM_URL}")
     from .sources import display_source
     sources = sorted({display_source(a) for a in story.articles} - {""}) or ["News"]
     desc += f"\n\n📰 Source: {', '.join(sources)}"
