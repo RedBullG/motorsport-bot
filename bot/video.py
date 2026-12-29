@@ -5,6 +5,7 @@ oblic al contului, bară de progres sus, muzică și (opțional) voce.
 Zonele sigure Shorts/Reels sunt respectate: textul stă în centru-stânga, departe de
 butoanele din dreapta și de descrierea de jos.
 """
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -700,6 +701,32 @@ def _dedupe(tags):
             seen.add(t.lower())
             out.append(t)
     return out
+
+
+TT_EXTRA = {"F1": ["#Formula1", "#F1News"], "MOTOGP": ["#MotoGPNews", "#Motorcycle"], "WRC": ["#Rally", "#RallyCar"],
+            "DAKAR": ["#DakarRally", "#OffRoad"], "WEC": ["#LeMans", "#Endurance"], "FORMULA E": ["#EV"],
+            "INDYCAR": ["#Indy500"], "NASCAR": ["#NASCARCup"]}
+
+
+def tiktok_text(content):
+    """Descriere pentru TikTok: scurtă, cu cârligul sus, 5 hashtaguri (seria, subiectul, motorsport)."""
+    from .writer import SERIES_TAGS
+    hook = (content.get("tease") or content.get("headline") or "").strip()
+    body = (content.get("dek") or "").strip()
+    if not body:
+        cap = re.sub(r"#\S+", "", content.get("caption", "")).strip()
+        body = re.split(r"(?<=[.!?])\s", cap, maxsplit=1)[0] if cap else ""
+    series_tag = SERIES_TAGS.get(content["series"], "#Racing")
+    specific = [h for h in _dedupe(content.get("hashtags", []))
+                if h.lower() not in (series_tag.lower(), "#motorsport", "#shorts")][:1]
+    tags = _dedupe([series_tag] + TT_EXTRA.get(content["series"], [])[:1] + specific + ["#Motorsport", "#Racing"])[:5]
+    lines = [hook]
+    if body and body.lower() != hook.lower():
+        lines.append(body)
+    lines.append("Follow for daily motorsport news 🏁")
+    if content.get("photo_credit"):
+        lines.append(f"📷 {content['photo_credit']}")
+    return ("\n\n".join(lines) + "\n\n" + " ".join(tags))[:2000]
 
 
 def youtube_texts(content, story):

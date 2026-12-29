@@ -263,7 +263,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                 p, info, _ = videos[0]
                 telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
                                          content["headline"], story.main.link, breaking=breaking,
-                                         variant=FX_NAMES.get(content.get("_fx_variant")))
+                                         variant=FX_NAMES.get(content.get("_fx_variant")),
+                                         tiktok=video.tiktok_text(content))
                 channel.publish_video(p, caption, info, story.main.link)
             else:
                 telegram.send_post(files, caption, post_id, content["headline"], story.main.link)
@@ -677,7 +678,8 @@ def produce_explainer(conn, topic=None, test=True):
                                topic_key=story.main.title, links=[story.main.link], bg_type=bg_type, n_slides=0,
                                status="generated", format="video", kind="special")
     telegram.notify("📚 CUM FUNCȚIONEAZĂ – postarea de duminică:")
-    telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id, content["headline"], story.main.link)
+    telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id, content["headline"], story.main.link,
+                             tiktok=video.tiktok_text(content))
     from bot import channel
     channel.publish_video(p, caption, info)
     storage.update_post(conn, post_id, status="sent")
