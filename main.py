@@ -86,7 +86,8 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
     feedback = {"instagram_stats": storage.performance_summary(conn),
                 "editor_choices": storage.feedback_summary(conn)}
     choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
-                                      topics=storage.recent_topics(conn))
+                                      topics=storage.recent_topics(conn),
+                                      recent_24h=storage.headlines_since(conn, 24))
     for attempt in range(3):
         log(f"Alegere ({config.TEXT_AI}): {choice} – {reason}")
         if choice < 0 or choice >= len(stories):
@@ -100,7 +101,8 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
             if not stories:
                 return None
             choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
-                                              topics=storage.recent_topics(conn))
+                                              topics=storage.recent_topics(conn),
+                                      recent_24h=storage.headlines_since(conn, 24))
     return None
 
 

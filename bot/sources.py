@@ -21,6 +21,13 @@ f1 motogp wrc wec grand prix gp race racing formula""".split())
 
 
 @dataclass
+def display_source(a):
+    """Numele publicației pentru „Source:”: la Google News e după ultimul „ - ” din titlu."""
+    if a.source.startswith("Google News"):
+        return a.title.rsplit(" - ", 1)[1].strip() if " - " in a.title else ""
+    return a.source.split(" ")[0]
+
+
 class Article:
     title: str
     summary: str

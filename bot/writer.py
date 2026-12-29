@@ -99,7 +99,8 @@ The editor's feedback (stories they posted vs rejected) shows their taste: follo
 Two stories are THE SAME TOPIC if they come from the same event, interview, press conference or
 announcement, or are about the same person/team in the same situation – even when the headlines
 emphasise different quotes. Never pick a story that is the same topic as an already posted one,
-unless there is a genuinely NEW development (e.g. rumour -> official confirmation).
+unless there is a genuinely NEW development (e.g. rumour -> official confirmation). Another outlet's
+report, new details, a new angle or another quote about the SAME rumour is NOT a new development.
 WHAT OUR AUDIENCE WATCHES MOST (Instagram + YouTube analytics, Dec 2026), in order of priority:
 1) Star names with a story, in F1 or MotoGP (Verstappen, Hamilton, Norris, Alonso, Marc Marquez,
    Bagnaia, Acosta...): our top Shorts were Verstappen (1,259 views) and Marquez (1,234 views).
@@ -120,10 +121,30 @@ def _similar(a, b):
     return bool(ta and tb) and len(ta & tb) / len(ta | tb) > 0.4
 
 
-def pick_story(stories, recent_headlines, feedback, topics=None):
+NAME_STOP = {"Formula", "Grand", "Prix", "Team", "Why", "What", "How", "The", "This", "That", "With", "After",
+             "Before", "From", "Into", "Over", "Will", "Could", "Says", "Reveals", "Shorts", "World", "Championship",
+             "Season", "Race", "Racing", "News", "Report", "Reports", "Here", "When", "Where", "Boss", "Driver",
+             "Rider", "Principal", "Move", "Deal", "Shock", "Contract", "Future", "Role", "Chief", "Former"}
+
+
+def _names(title):
+    """Numele proprii dintr-un titlu (persoane, echipe, locuri)."""
+    return {w for w in re.findall(r"\b[A-Z][a-zA-Z\u00C0-\u017F'.-]{3,}", title or "") if w not in NAME_STOP}
+
+
+def _same_people(title, recent_24h):
+    """Aceleași două nume proprii ca o postare din ultimele 24 h (ex. Horner + Ferrari) = același subiect."""
+    if re.search(r"(?i)\b(official|confirm\w*|announc\w*|signs?|signed|appoint\w*|named)\b", title or ""):
+        return False                                    # o confirmare oficială e o noutate reală
+    n = _names(title)
+    return any(len(n & _names(h)) >= 2 for h in recent_24h)
+
+
+def pick_story(stories, recent_headlines, feedback, topics=None, recent_24h=()):
     candidates = [i for i, s in enumerate(stories)
                   if not JUNK.search(s.main.title)
-                  and not any(_similar(s.main.title, h) for h in recent_headlines)]
+                  and not any(_similar(s.main.title, h) for h in recent_headlines)
+                  and not _same_people(s.main.title, recent_24h)]
     if not candidates:
         return -1, "nimic nou relevant"
     if config.TEXT_AI != "none":
@@ -284,6 +305,8 @@ WRITE_SYSTEM = """You write Instagram carousel posts for an international motors
 Rules:
 - Write ORIGINAL text in your own words. Never copy sentences from the sources.
 - Only state facts that are in the source material. If something is a rumour, say so.
+- Never add people's current roles, teams or records from memory: your memory may be out of date
+  (e.g. someone may have left a team). Describe a person's role only as the sources describe it.
 - Background you may rely on (never contradict it, never add it unless relevant): from 2027 MotoGP uses 850cc
   engines and Pirelli tyres and a new weekend format – Sprint Qualifying on Friday sets the Sprint grid,
   Grand Prix qualifying (Q1 + Q2) on Saturday sets the Grand Prix grid (two separate grids), no Sunday warm-up.
@@ -438,7 +461,8 @@ def _fallback_caption(title, sents):
 
 
 def build_caption(content, story):
-    sources = sorted({a.source.replace("Google News", "").split(" ")[0] or "News" for a in story.articles})
+    from .sources import display_source
+    sources = sorted({display_source(a) for a in story.articles} - {""}) or ["News"]
     cap = content["caption"].strip()
     poll = content.get("poll") or {}
     if poll.get("question"):

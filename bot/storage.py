@@ -138,6 +138,15 @@ def recent_headlines(conn, n=30, hours=72):
     return out
 
 
+def headlines_since(conn, hours=24):
+    """Titlurile (ale noastre + cele originale) postate în ultimele `hours` ore."""
+    since = int(time.time()) - hours * 3600
+    out = []
+    for r in conn.execute("SELECT headline, topic_key FROM posts WHERE status != 'failed' AND created >= ?", (since,)):
+        out += [t for t in (r["headline"], r["topic_key"]) if t]
+    return out
+
+
 def recent_topics(conn, n=15, hours=48):
     """Postările recente cu un rezumat scurt, ca AI-ul să recunoască același subiect scris altfel."""
     since = int(time.time()) - hours * 3600
