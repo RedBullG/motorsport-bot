@@ -20,7 +20,6 @@ this that after before over into new says said will can could would how why what
 f1 motogp wrc wec grand prix gp race racing formula""".split())
 
 
-@dataclass
 def display_source(a):
     """Numele publicației pentru „Source:”: la Google News e după ultimul „ - ” din titlu."""
     if a.source.startswith("Google News"):
@@ -28,6 +27,7 @@ def display_source(a):
     return a.source.split(" ")[0]
 
 
+@dataclass
 class Article:
     title: str
     summary: str
