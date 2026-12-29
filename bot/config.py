@@ -60,7 +60,6 @@ FEEDS = {
     "Motorsport Week":        ("https://www.motorsportweek.com/feed/", "F1"),
     "RACER":                  ("https://racer.com/feed/", "F1"),
     "FormulaPassion (IT)":    ("https://www.formulapassion.it/feed", "F1"),
-    "Motorsport.com F2":      (MS.format("f2"), "F2"),
     "Google News F1 teams":   (GN.format("Ferrari+OR+%22Red+Bull%22+OR+McLaren+OR+Mercedes+F1"), "F1"),
     "Google News FIA":        (GN.format("FIA+Formula+1"), "F1"),
     # Moto
