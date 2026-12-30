@@ -29,7 +29,7 @@ SCRIPT = [
     ("y0", "Twenty twenty-six in motorsport. The moments we'll never forget.", "ye_intro", "", "", ""),
     ("y1", "In March, Kimi Antonelli won in Japan. But at nineteen, he was too young to drink the champagne. "
            "He got a bottle with no label instead. By the end of the year, he was the youngest champion in "
-           "Formula One history.", "ye_lights", "FUNNIEST MOMENT", "20", "YEARS OLD · YOUNGEST F1 CHAMPION EVER"),
+           "Formula One history.", "ye_mercedes26", "FUNNIEST MOMENT", "20", "YEARS OLD · YOUNGEST F1 CHAMPION EVER"),
     ("y2", "Marc Márquez won his tenth world title. Only two riders in history have more. Five days later, he "
            "held up a few cards to the camera. The last one said: this will be my last race.", "ye_ducati",
      "BIGGEST NUMBER", "10", "WORLD TITLES · ONLY AGOSTINI AND NIETO HAVE MORE"),
@@ -43,7 +43,7 @@ SCRIPT = [
            "words on the radio: thank you, my friend.", "ye_redbull26", "A PROMISE KEPT", "", ""),
     ("y8", "What was your moment of twenty twenty-six?", "ye_sunset", "", "", ""),
 ]
-FOCUS_X = {"y6": 0.56, "y7": 0.47}   # Ferrari SF-26: cockpitul și numărul 44 în cadru
+FOCUS_X = {"y1": 0.25, "y6": 0.56, "y7": 0.47}   # Ferrari SF-26: cockpitul și numărul 44 în cadru
 BIG_AT = {"y1": (0.70, 1.0), "y2": (0.02, 0.45)}   # când apare cifra mare (fracțiuni din segment)
 SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, GPFans, Cycle News, Autosport, GPblog, Sky Sports, Crash.net, "
            "Motorcycle.com, RacingNews365")
