@@ -43,6 +43,7 @@ SCRIPT = [
            "words on the radio: thank you, my friend.", "ye_redbull", "A PROMISE KEPT", "", ""),
     ("y8", "What was your moment of twenty twenty-six?", "ye_sunset", "", "", ""),
 ]
+BIG_AT = {"y1": (0.70, 1.0), "y2": (0.02, 0.45)}   # când apare cifra mare (fracțiuni din segment)
 SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, GPFans, Cycle News, Autosport, GPblog, Sky Sports, Crash.net, "
            "Motorcycle.com, RacingNews365")
 
@@ -189,8 +190,9 @@ def make(out_path, voice=VOICE, seed=26):
                                   630], 10, fill=(0, 0, 0))
             dr.text((62, 570), month, font=font("cond", 44), fill=YELLOW + (int(255 * q),))
         big, blabel = bigs.get(key, ("", ""))
-        if big and tt - s0 > d * 0.45:
-            q = min(1.0, (tt - s0 - d * 0.45) / 0.3)
+        w0, w1 = BIG_AT.get(key, (0.45, 1.0))
+        if big and d * w0 < tt - s0 < d * w1 + 0.3:
+            q = min(1.0, (tt - s0 - d * w0) / 0.3, max(0.0, (d * w1 + 0.3 - (tt - s0)) / 0.3))
             fb = font("display", 300)
             dr.text((VW / 2 + 5, 690 + 5), big, font=fb, fill=(0, 0, 0, int(160 * q)), anchor="ma")
             dr.text((VW / 2, 690), big, font=fb, fill=YELLOW + (int(255 * q),), anchor="ma")
