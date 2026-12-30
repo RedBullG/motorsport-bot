@@ -953,15 +953,18 @@ def cmd_episode(args):
         from bot import episode_mc as episode
     elif show == "spa":
         from bot import episode_spa as episode
+    elif show == "monza":
+        from bot import episode_monza as episode
     out = Path("output") / "episode"
     out.mkdir(parents=True, exist_ok=True)
-    fname = {"mc": "monte_carlo_2027_explained.mp4", "spa": "spa_circuit_stories.mp4"}.get(show, "dakar_2027_explained.mp4")
+    fname = {"mc": "monte_carlo_2027_explained.mp4", "spa": "spa_circuit_stories.mp4",
+             "monza": "monza_circuit_stories.mp4"}.get(show, "dakar_2027_explained.mp4")
     full, prev = out / fname, out / "preview_720p.mp4"
     import json as _json
     if args.cmd_part in ("all", "render"):
         info = episode.make(full, prev)
         th = episode.thumbnail(out / "thumbnail.jpg")
-        desc = episode.description(info if show in ("mc", "spa") else
+        desc = episode.description(info if show in ("mc", "spa", "monza") else
                                    info | {"credits": episode.json.load(open(episode.PH / "credits.json"))})
         info.pop("credits", None)
         (out / "description.txt").write_text(desc)
@@ -985,8 +988,9 @@ def cmd_episode(args):
     th = out / "thumbnail.jpg"
     desc = (out / "description.txt").read_text()
     url = os.environ.get("EPISODE_URL", "")
-    if show in ("mc", "spa"):
-        nm = "Circuit Stories #1: Spa-Francorchamps" if show == "spa" else "Monte Carlo 2027 Explained"
+    if show in ("mc", "spa", "monza"):
+        nm = {"spa": "Circuit Stories #1: Spa-Francorchamps", "monza": "Circuit Stories #2: Monza"}.get(
+            show, "Monte Carlo 2027 Explained")
         telegram.notify(f"🎬 EPISOD COMPLET pentru YouTube – {nm} "
                         f"({int(info['duration']) // 60}:{int(info['duration']) % 60:02d}). Mai jos: previzualizare 720p, "
                         "coperta, titlul și descrierea." + (f"\n\n⬇️ Varianta 1080p (pentru YouTube): {url}" if url else ""))
@@ -1125,6 +1129,55 @@ def _package_spa(out):
     msg("3️⃣ CANAL TELEGRAM: trimite-mi linkul videoclipului programat și programez postarea automat.")
 
 
+def _package_monza(out):
+    """Pachetul Circuit Stories #2 – Monza: trailer vertical + texte + subtitrări .srt."""
+    import json as _json
+    import os
+    from bot import episode_monza, telegram as T, trailer
+    info = _json.load(open(out / "info.json"))
+    full = out / "monza_circuit_stories.mp4"
+    tr = out / "trailer_vertical.mp4"
+    ti = trailer.make(full, info, tr, cuts=[("o1", "title_end"), ("b6", "b6"), ("w2", "w2"), ("n5", "n5"),
+                                           ("m3", "m3"), ("g3", "g4"), ("t5", "t5")],
+                      title="MONZA", topics="110 DAYS · THE BANKING · 0.01 SECONDS · THE TIFOSI")
+    log(f"Trailer Monza: {ti['duration']}s")
+    texts = {k: t for _, k, t, _ in episode_monza.SCRIPT if k}
+    srt = trailer.srt(info, texts, out / "monza_circuit_stories_subtitles_en.srt")
+    url = os.environ.get("EPISODE_URL", "")
+    chat = config.TELEGRAM_CHAT_ID
+
+    def msg(text):
+        for part in _chunks(text):
+            T._api("sendMessage", data={"chat_id": chat, "disable_web_page_preview": True, "text": part})
+    T.notify("📦 PACHETUL – Circuit Stories #2: Monza (propunere: marți 9 februarie, 07:15).")
+    msg("1️⃣ YOUTUBE – VIDEOCLIPUL LUNG\n\n"
+        f"⬇️ Fișierul 1080p: {url}\n\nSubtitrările sunt deja în imagine; fișierul .srt de mai jos îl poți încărca "
+        "la Subtitles în YouTube Studio. Setări: Sports · engleză · Not made for kids · ecran final în ultimele "
+        "15 s · playlist „Circuit Stories”.")
+    msg("TITLU:\n" + episode_monza.TITLE)
+    msg("DESCRIERE:\n" + (out / "description.txt").read_text())
+    msg("TAGURI:\nMonza, Monza history, Autodromo Nazionale Monza, Temple of Speed, Italian Grand Prix, Monza banking, "
+        "Parabolica, F1 history, 1971 Italian GP, Peter Gethin, Race of Two Worlds, Monzanapolis, Ferrari Monza, "
+        "tifosi, old Monza circuit, F1 circuits, Circuit Stories, motorsport history, F1 documentary")
+    msg("COMENTARIU FIXAT:\n\n🏁 Which circuit should we tell next?\n🇩🇪 Nordschleife · 🇲🇨 Monaco · "
+        "🇬🇧 Silverstone · 🇯🇵 Suzuka · 🇮🇲 Isle of Man TT\n\n👇 Vote in the replies!")
+    with open(srt, "rb") as fh:
+        T._api("sendDocument", data={"chat_id": chat, "caption": f"Subtitrări YouTube: {Path(srt).name}"},
+               files={"document": (Path(srt).name, fh, "application/x-subrip")})
+    with open(tr, "rb") as fh:
+        T._api("sendVideo", data={"chat_id": chat, "supports_streaming": "true", "width": 1080, "height": 1920,
+                                  "duration": int(ti["duration"]),
+                                  "caption": f"2️⃣ TRAILER VERTICAL ({ti['duration']:.0f} s) – Reels + Shorts"},
+               files={"video": ("monza_circuit_stories_trailer.mp4", fh, "video/mp4")}, timeout=(600, 900))
+    msg("DESCRIERE INSTAGRAM:\n\n🇮🇹 Monza: built in 110 days, still the fastest track in F1\n\n"
+        "🏗️ 1922: a road course + a banked oval, crossing on two levels\n🦁 WWII: zoo animals in the autodromo\n"
+        "🌀 1955: the banking and the Parabolica\n⏱️ 1971: won by 0.01 seconds\n🔴 The tifosi and the podium over "
+        "the track\n\n▶️ Full episode on YouTube, link in bio\n\n#F1 #Monza #ItalianGP #TempleOfSpeed #F1history")
+    msg("TITLU YOUTUBE SHORT:\nMonza was built in just 110 days 🇮🇹 #shorts\n\nLeagă Shortul de videoclipul lung "
+        "(Related video).")
+    msg("3️⃣ CANAL TELEGRAM: trimite-mi linkul videoclipului programat și programez postarea automat.")
+
+
 def cmd_episode_package(args):
     """Pachetul de postare pentru episod: trailer vertical + toate textele (YouTube, Instagram, Telegram)."""
     import os
@@ -1135,6 +1188,8 @@ def cmd_episode_package(args):
         return _package_mc(out)
     if os.environ.get("SHOW") == "spa":
         return _package_spa(out)
+    if os.environ.get("SHOW") == "monza":
+        return _package_monza(out)
     full = out / "dakar_2027_explained.mp4"
     import json as _json
     if (out / "info.json").exists():                              # cronologia exactă a randării
