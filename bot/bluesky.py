@@ -115,3 +115,22 @@ def set_banner(path):
     r = requests.post(f"{PDS}/com.atproto.repo.putRecord", timeout=30, headers=h, json=body)
     r.raise_for_status()
     return rec.get("displayName")
+
+
+def add_bio_line(line):
+    """Adaugă un rând la descrierea profilului (dacă nu există deja)."""
+    jwt, did = _session()
+    h = {"Authorization": f"Bearer {jwt}"}
+    r = requests.get(f"{PDS}/com.atproto.repo.getRecord", timeout=30, headers=h,
+                     params={"repo": did, "collection": "app.bsky.actor.profile", "rkey": "self"})
+    r.raise_for_status()
+    rec, cid = r.json()["value"], r.json()["cid"]
+    desc = rec.get("description", "")
+    if line in desc:
+        return desc
+    rec["description"] = (desc.rstrip() + "\n" + line).strip()
+    r = requests.post(f"{PDS}/com.atproto.repo.putRecord", timeout=30, headers=h,
+                      json={"repo": did, "collection": "app.bsky.actor.profile", "rkey": "self",
+                            "record": rec, "swapRecord": cid})
+    r.raise_for_status()
+    return rec["description"]

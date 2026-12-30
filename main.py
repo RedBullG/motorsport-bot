@@ -610,6 +610,12 @@ def cmd_tg_debug(args):
             break
 
 
+def cmd_bluesky_bio(args):
+    from bot import bluesky, telegram
+    desc = bluesky.add_bio_line("𝕏 X: @MSportNewsIntl")
+    telegram.notify("🦋 Descrierea Bluesky actualizată:\n\n" + desc)
+
+
 def cmd_bluesky_banner(args):
     from bot import bluesky, telegram
     name = bluesky.set_banner("assets/branding/banner_bluesky.jpg")
@@ -1467,6 +1473,7 @@ if __name__ == "__main__":
     sub.add_parser("bluesky-check").set_defaults(f=cmd_bluesky_check)
     sub.add_parser("bluesky-banner").set_defaults(f=cmd_bluesky_banner)
     sub.add_parser("tg-debug").set_defaults(f=cmd_tg_debug)
+    sub.add_parser("bluesky-bio").set_defaults(f=cmd_bluesky_bio)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
