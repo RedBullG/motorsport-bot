@@ -38,7 +38,7 @@ SCRIPT = [
      "ye_nascar", "FAMILY", "", ""),
     ("y5", "Elfyn Evans had finished second in the world five times. On the final stage, his rival went off, two "
            "corners from the end. Evans' father jumped for joy.", "ye_wrc", "FINALLY", "", ""),
-    ("y6", "Lewis Hamilton won for Ferrari, and cried on the podium.", "ye_ferrari", "TEARS", "", ""),
+    ("y6", "Lewis Hamilton won for Ferrari, and cried on the podium.", "ye_ferrari26", "TEARS", "", ""),
     ("y7", "And in Abu Dhabi, Max Verstappen kept a promise to his grieving family, and won. His engineer's last "
            "words on the radio: thank you, my friend.", "ye_redbull", "A PROMISE KEPT", "", ""),
     ("y8", "What was your moment of twenty twenty-six?", "ye_sunset", "", "", ""),
