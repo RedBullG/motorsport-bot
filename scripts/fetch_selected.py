@@ -25,6 +25,10 @@ PICK_MONZA.update({f"candidates_monza2/{k}": v for k, v in {
     "c020": "mz_1922bridge", "c004": "mz_1922stand", "c026": "mz_1922crowd", "c039": "mz_1922start",
     "c040": "mz_1922straight", "c009": "mz_1922banking", "c065": "mz_1922open", "c011": "mz_1922tower",
     "c090": "mz_1959", "c041": "mz_ferrari", "c053": "mz_historic", "c049": "mz_maserati"}.items()})
+PICK_YE = {"candidates_ye/abudhabi_19": "ye_intro", "candidates_ye/nascar_00": "ye_nascar",
+           "candidates_ye2/ferrari_14": "ye_ferrari", "candidates_ye/wrc_08": "ye_wrc",
+           "candidates_ye/abudhabi_14": "ye_lights", "candidates_ye/ducati_00": "ye_ducati",
+           "candidates_ye2/redbull_13": "ye_redbull", "candidates_ye/abudhabi_11": "ye_sunset"}
 PICK = {"c013": "ep_valley", "c019": "ep_spray", "c020": "ep_dust", "c037": "ep_dunes_ssv", "c045": "ep_rocks",
         "c047": "ep_jump", "c111": "ep_storm", "c134": "ep_erg_gold", "c138": "ep_erg_caravan",
         "c117": "ep_bigdune", "c040": "ep_dunes2"}
@@ -33,7 +37,7 @@ try:
     meta = json.load(open(out / "credits.json"))
 except Exception:
     meta = {}
-picks = PICK_MONZA if "--monza" in _sys.argv else PICK_SPA2 if "--spa2" in _sys.argv else PICK_SPA if "--spa" in _sys.argv else PICK_MC if "--mc" in _sys.argv else {"candidates/" + k: v for k, v in PICK.items()}
+picks = PICK_YE if "--ye" in _sys.argv else PICK_MONZA if "--monza" in _sys.argv else PICK_SPA2 if "--spa2" in _sys.argv else PICK_SPA if "--spa" in _sys.argv else PICK_MC if "--mc" in _sys.argv else {"candidates/" + k: v for k, v in PICK.items()}
 for k, name in picks.items():
     d, key = k.split("/")
     m = json.load(open(f"assets/longform/{d}/meta.json"))[key + ".jpg"]
@@ -45,5 +49,6 @@ for k, name in picks.items():
     print(name, img.status_code, len(img.content))
     if img.status_code == 200:
         (out / f"{name}.jpg").write_bytes(img.content)
-        meta[name] = {k2: m[k2] for k2 in ("title", "author", "license", "page")}
+        meta[name] = {"title": m["title"], "author": m.get("author") or m.get("artist", ""), "license": m.get("license", ""),
+                      "page": m.get("page") or "https://commons.wikimedia.org/wiki/" + m["title"].replace(" ", "_")}
 json.dump(meta, open(out / "credits.json", "w"), indent=1, ensure_ascii=False)

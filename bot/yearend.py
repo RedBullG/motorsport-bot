@@ -21,7 +21,10 @@ YELLOW = (255, 196, 0)
 HEAD = [("THE BEST MOMENTS", None), ("OF 2026 WEREN'T", None), ("ABOUT TROPHIES", "TROPHIES")]
 VOICE = "kokoro:am_fenrir"
 
-# (cheie, text narat, căutare Wikimedia Commons fără persoane anume, eticheta lunii)
+# poze alese manual (Wikimedia Commons, licență liberă), descărcate cu scripts/fetch_selected.py --ye
+PHOTO = {'y0': 'ye_intro', 'y1': 'ye_nascar', 'y2': 'ye_ferrari', 'y3': 'ye_wrc', 'y4': 'ye_lights', 'y5': 'ye_ducati', 'y6': 'ye_redbull', 'y7': 'ye_sunset'}
+PHOTO_DIR = Path("assets/longform/photos")
+# (cheie, text narat, [nefolosit], eticheta lunii)
 SCRIPT = [
     ("y0", "The best moments of twenty twenty-six weren't about trophies.", "Formel 1 Start|Formel 1 Großer Preis 2024|Formula One race start@Formel 1|Formula One|F1|Grand Prix", ""),
     ("y1", "In May, NASCAR lost Kyle Busch, at just forty-one. In October, at his celebration of life, his "
@@ -134,7 +137,8 @@ def _band(img, t, dur):
 
 
 def make(out_path, voice=VOICE, seed=26):
-    from .backgrounds import commons_background
+    import json
+    cred = json.load(open(PHOTO_DIR / "credits.json"))
     from .longform import _speak
     tmp = Path(tempfile.mkdtemp())
     used, clips, segs, photos, credits = [], [], [], {}, {}
@@ -147,23 +151,10 @@ def make(out_path, voice=VOICE, seed=26):
         segs.append((key, t, dur, text, month))
         clips.append((t, wav))
         t += dur + 0.45
-        qs, need = query.split("@")
-        for q in qs.split("|"):
-            try:
-                for _ in range(4):                     # titlul trebuie să conțină echipa/seria potrivită
-                    img, credit, title = commons_background(q, used, min_score=0.25)
-                    used.append(title)
-                    if re.search(need, title, re.I):
-                        break
-                    print("  [yearend] respinsă:", title)
-                else:
-                    raise RuntimeError("nimic potrivit")
-                raw = img.info.get("raw", img)
-                photos[key] = np.asarray(raw.convert("RGB"))
-                credits[key] = credit
-                break
-            except Exception as e:
-                print("  [yearend] fără poză:", q, e)
+        f = PHOTO_DIR / f"{PHOTO[key]}.jpg"
+        photos[key] = np.asarray(Image.open(f).convert("RGB"))
+        m = cred.get(PHOTO[key], {})
+        credits[key] = f"Photo: {(m.get('author') or 'Unknown')[:40]} / Wikimedia Commons, {m.get('license', '')}"
     if not photos:
         raise RuntimeError("nicio poză găsită")
     total = t + 1.2
