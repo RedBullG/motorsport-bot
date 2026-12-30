@@ -1,0 +1,20 @@
+name: yearend-release
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: sudo apt-get install -y -qq espeak-ng >/dev/null
+      - run: pip install -q "torch==2.7.1" --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install -q -r requirements.txt "kokoro>=0.9.4" soundfile
+      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - run: python main.py yearend --render-only
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh release delete yearend-2026 -y --cleanup-tag 2>/dev/null || true
+          gh release create yearend-2026 output/yearend/best_moments_2026.mp4 --title "Year-end reel 2026" --notes "The moments of 2026 we'll never forget"
