@@ -369,6 +369,7 @@ def process_feedback(conn):
     try:
         offset = int(storage.kv_get(conn, "tg_offset", 0))
         events, new_offset = telegram.fetch_feedback(offset)
+        log(f"Telegram: offset {offset} → {new_offset}, butoane: {events or 'niciunul'}")
         for action, pid in events:
             storage.update_post(conn, pid, status="posted" if action == "ok" else "rejected")
             if action == "ok":
