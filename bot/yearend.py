@@ -2,6 +2,7 @@
 poză (licență liberă, fără portrete) la mijloc, subtitrare mare sub ea, voce + muzică.
 Fapte verificate (F1.com, Autosport, NASCAR.com, Sky Sports, GPblog, Crash, Motorcycle.com etc.)."""
 import math
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -22,23 +23,23 @@ VOICE = "kokoro:am_fenrir"
 
 # (cheie, text narat, căutare Wikimedia Commons fără persoane anume, eticheta lunii)
 SCRIPT = [
-    ("y0", "The best moments of twenty twenty-six weren't about trophies.", "Formula One start|Formula 1 grid|Formula One race", ""),
+    ("y0", "The best moments of twenty twenty-six weren't about trophies.", "Formel 1 Start|Formel 1 Großer Preis 2024|Formula One race start@Formel 1|Formula One|F1|Grand Prix", ""),
     ("y1", "In May, NASCAR lost Kyle Busch, at just forty-one. In October, at his celebration of life, his "
            "eleven-year-old son Brexton climbed into his dad's car, and did a burnout for him.",
-     "NASCAR burnout|NASCAR Cup car|NASCAR race", "MAY · OCTOBER"),
+     "NASCAR burnout|NASCAR Cup Series car|NASCAR race@NASCAR", "MAY · OCTOBER"),
     ("y2", "In June, Lewis Hamilton finally won for Ferrari. On the radio, he thanked them, in Italian, for helping "
-           "him achieve his dream. On the podium, he couldn't hold back the tears.", "Ferrari SF|Scuderia Ferrari Formula One|Ferrari F1", "JUNE"),
+           "him achieve his dream. On the podium, he couldn't hold back the tears.", "Formel 1 Ferrari 2024|Scuderia Ferrari Formula One|Ferrari SF-24@Ferrari", "JUNE"),
     ("y3", "In October, Elfyn Evans had already finished second in the world five times. On the final stage, his "
            "rival was faster, until he went off, two corners from the end. Evans' father jumped for joy. Oliver "
-           "Solberg, heartbroken, still congratulated him.", "GR Yaris Rally1|Toyota Yaris WRC|WRC rally car", "OCTOBER"),
+           "Solberg, heartbroken, still congratulated him.", "Toyota Gazoo Racing WRT|Toyota GR Yaris Rally1|Rallye Toyota WRC@Toyota|Yaris", "OCTOBER"),
     ("y4", "At twenty, Kimi Antonelli became the youngest champion in Formula One history. Two other world "
-           "champions, Verstappen and Hamilton, lifted him onto their shoulders.", "Mercedes W1|Mercedes AMG F1|Mercedes Formula One", ""),
+           "champions, Verstappen and Hamilton, lifted him onto their shoulders.", "Formel 1 Mercedes 2024|Mercedes-AMG Petronas Formula One|Mercedes W15@Formel 1|Formula One|F1|W1[0-9]|Grand Prix", ""),
     ("y5", "In November, Marc Márquez held up a few cards to the camera. The last one said: this will be my last "
-           "race. He had told only his brother.", "Ducati Desmosedici|Ducati MotoGP|MotoGP race", "NOVEMBER"),
+           "race. He had told only his brother.", "Ducati Desmosedici GP|Ducati Lenovo Team|MotoGP Ducati 2024|MotoGP@Ducati|MotoGP", "NOVEMBER"),
     ("y6", "And in December, Max Verstappen promised his grieving family he would win in Abu Dhabi. He did. It was "
            "his last race with the engineer who had also called his very first win. You've just summed up the last "
-           "eleven years, the engineer said. Thank you, my friend.", "Red Bull RB|Red Bull Racing|Red Bull Formula One", "DECEMBER"),
-    ("y7", "What was your moment of twenty twenty-six?", "racing circuit sunset|race track sunset|motor racing circuit", ""),
+           "eleven years, the engineer said. Thank you, my friend.", "Formel 1 Red Bull 2024|Red Bull Racing RB20|Oracle Red Bull Racing@Red Bull", "DECEMBER"),
+    ("y7", "What was your moment of twenty twenty-six?", "Yas Marina Circuit|Formel 1 Abu Dhabi|Formula One Abu Dhabi night@Yas Marina|Abu Dhabi|Formel 1|Formula One", ""),
 ]
 SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, Autosport, GPblog, Sky Sports, Crash.net, "
            "Motorcycle.com, RacingNews365")
@@ -146,10 +147,17 @@ def make(out_path, voice=VOICE, seed=26):
         segs.append((key, t, dur, text, month))
         clips.append((t, wav))
         t += dur + 0.45
-        for q in query.split("|"):
+        qs, need = query.split("@")
+        for q in qs.split("|"):
             try:
-                img, credit, title = commons_background(q, used, min_score=0.25)
-                used.append(title)
+                for _ in range(4):                     # titlul trebuie să conțină echipa/seria potrivită
+                    img, credit, title = commons_background(q, used, min_score=0.25)
+                    used.append(title)
+                    if re.search(need, title, re.I):
+                        break
+                    print("  [yearend] respinsă:", title)
+                else:
+                    raise RuntimeError("nimic potrivit")
                 raw = img.info.get("raw", img)
                 photos[key] = np.asarray(raw.convert("RGB"))
                 credits[key] = credit
