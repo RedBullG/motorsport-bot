@@ -139,7 +139,7 @@ def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline
                                   "disable_web_page_preview": True})
     _buttons(chat, post_id, headline, link, "Salvează videoclipul și urcă-l pe YouTube (Shorts), ca Reel pe Instagram"
              + (" și pe TikTok (tiktok.com → Încarcă)." if tiktok else ".")
-             + ("\n🦋 „✅ Am postat” = aprobat: pleacă automat și pe Bluesky (în cel mult o oră)."
+             + ("\n🦋 „✅ Am postat” = aprobat: pleacă automat și pe Bluesky (în ~10 minute).\nButoanele se schimbă în „✅ Notat” când botul a primit apăsarea."
                 if config.BLUESKY_APP_PASSWORD else ""))
     return file_id
 
@@ -174,9 +174,23 @@ def fetch_feedback(offset):
             continue
         try:
             action, pid = cq.get("data", "").split(":")
+            if action not in ("ok", "no"):
+                continue
             out.append((action, int(pid)))
-            _api("answerCallbackQuery", data={"callback_query_id": cq["id"],
-                                              "text": "Notat! 👍" if action == "ok" else "Notat, evit pe viitor."})
+            # butoanele se înlocuiesc cu confirmarea, ca să se vadă că apăsarea a ajuns
+            msg = cq.get("message") or {}
+            old = (msg.get("reply_markup") or {}).get("inline_keyboard") or []
+            links = [row for row in old if row and row[0].get("url")]
+            label = ("✅ Notat: postat" + (" · 🦋 pleacă pe Bluesky" if config.BLUESKY_APP_PASSWORD else "")
+                     if action == "ok" else "👎 Notat: respins")
+            if msg.get("message_id"):
+                _api("editMessageReplyMarkup", data={
+                    "chat_id": msg["chat"]["id"], "message_id": msg["message_id"],
+                    "reply_markup": json.dumps({"inline_keyboard": [[{"text": label, "callback_data": "done:0"}]] + links})})
+        except Exception:
+            pass
+        try:
+            _api("answerCallbackQuery", data={"callback_query_id": cq["id"]})
         except Exception:
             pass
     return out, new_offset
