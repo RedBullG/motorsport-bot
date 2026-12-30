@@ -125,7 +125,7 @@ SLOT_LATE_MIN = int(env("SLOT_LATE_MIN", 90))      # dacă o rulare a fost ratat
 BRIEFING_ENABLED = env("BRIEFING_ENABLED", "1") == "1"   # briefing-ul de dimineață (Reel cu știrile de peste noapte)
 BRIEFING_FROM = int(env("BRIEFING_FROM", 8))
 BRIEFING_STORIES = int(env("BRIEFING_STORIES", 4))
-STORY_POLL = env("STORY_POLL", "1") == "1"         # Story-ul zilnic cu sondaj (pornit din 30.12.2026)
+STORY_POLL = env("STORY_POLL", "0") == "1"         # Story separat cu sondaj: oprit (George distribuie postarea în Story)
 
 # --- Breaking news (peste postările normale) ---
 BREAKING_ENABLED = env("BREAKING_ENABLED", "1") == "1"
