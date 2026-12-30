@@ -14,7 +14,8 @@ from . import audio, config, music
 from .render import font
 
 VW, VH, FPS = 1080, 1920, 30
-BAND_Y, BAND_H = 600, 860
+BAND_Y, BAND_H = 0, 1920        # poza pe tot ecranul (formatul actual)
+SUB_TOP = 1180
 YELLOW = (255, 196, 0)
 HEAD = [("THE BEST MOMENTS", None), ("OF 2026 WEREN'T", None), ("ABOUT TROPHIES", "TROPHIES")]
 VOICE = "kokoro:am_fenrir"
@@ -44,10 +45,10 @@ SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, Autosport, GPblog, Sk
 
 
 def _head_layer():
-    img = Image.new("RGBA", (VW, BAND_Y), (0, 0, 0, 255))
+    img = Image.new("RGBA", (VW, 620), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    f = font("display", 118)
-    y = 110
+    f = font("display", 112)
+    y = 150
     for line, hl in HEAD:
         w = d.textlength(line, font=f)
         x = (VW - w) / 2
@@ -58,11 +59,19 @@ def _head_layer():
         else:
             d.text((x, y), line, font=f, fill=(255, 255, 255))
         y += 128
-    return np.asarray(img.convert("RGB"))
+    return np.asarray(img)
+
+
+def _gradient():
+    g = np.ones((VH, 1, 1), np.float32)
+    y = np.arange(VH)[:, None, None]
+    g = g * np.clip(0.15 + (y - 120) / 800, 0.15, 1.0)                    # sus: întunecat pentru titlu
+    g = g * np.clip(1.0 - (y - 1050) / 900, 0.22, 1.0)                  # jos: întunecat pentru subtitrare
+    return g
 
 
 def _sub_layer(text, alpha):
-    img = Image.new("RGBA", (VW, VH - BAND_Y - BAND_H), (0, 0, 0, 0))
+    img = Image.new("RGBA", (VW, 420), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     f = font("cond", 58)
     words, lines, cur = text.split(), [], ""
@@ -74,8 +83,14 @@ def _sub_layer(text, alpha):
         else:
             cur = t
     lines.append(cur)
+    lines = lines[:3]
+    f2 = f
+    wmax = max(d.textlength(l, font=f2) for l in lines)
+    d.rounded_rectangle([(VW - wmax) / 2 - 30, 40, (VW + wmax) / 2 + 30, 60 + 70 * len(lines) + 10], 16,
+                        fill=(0, 0, 0, int(170 * alpha)))
     y = 60
-    for ln in lines[:3]:
+    for ln in lines:
+        d.text((VW / 2 + 3, y + 3), ln, font=f, fill=(0, 0, 0, 200), anchor="ma")
         d.text((VW / 2, y), ln, font=f, fill=(255, 255, 255, int(255 * alpha)), anchor="ma")
         y += 70
     return np.asarray(img)
@@ -90,6 +105,8 @@ def _chunks(text, dur, max_chars=58):
         else:
             cur = (cur + " " + w).strip()
     out.append(cur)
+    if len(out) > 1 and len(out[-1]) < 18:
+        out[-2] = out[-2] + " " + out.pop()
     total = sum(len(c) for c in out)
     t, cues = 0.0, []
     for c in out:
@@ -137,7 +154,8 @@ def make(out_path, voice=VOICE, seed=26):
         except Exception as e:
             print("  [yearend] fără poză:", query, e)
     total = t + 1.2
-    head = _head_layer()
+    head = Image.fromarray(_head_layer())
+    grad = _gradient()
     logo = font("cond", 34)
     vid = tmp / "v.mp4"
     proc = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -148,7 +166,6 @@ def make(out_path, voice=VOICE, seed=26):
     for fi in range(int(total * FPS)):
         tt = fi / FPS
         fr = np.zeros((VH, VW, 3), np.uint8)
-        fr[:BAND_Y] = head
         cur = next((s for s in reversed(segs) if s[1] - 0.3 <= tt), segs[0])
         key, s0, d, tx, month = cur
         img = photos.get(key, last_img)
@@ -156,25 +173,25 @@ def make(out_path, voice=VOICE, seed=26):
             last_img = img
             band = _band(img, tt - s0 + 0.3, d + 0.8)
             a = min(1.0, max(0.0, (tt - s0 + 0.3) / 0.35))
-            if a < 1 and fi > 0:
-                band = (band.astype(np.float32) * a).astype(np.uint8)
-            fr[BAND_Y:BAND_Y + BAND_H] = band
+            band = band.astype(np.float32) * grad * (0.35 + 0.65 * a)
+            fr[:] = band.clip(0, 255).astype(np.uint8)
         im = Image.fromarray(fr)
+        im.paste(head, (0, 0), head)
         dr = ImageDraw.Draw(im)
         if month and tt - s0 < d:
             q = min(1.0, max(0.0, (tt - s0) / 0.3))
-            dr.rounded_rectangle([40, BAND_Y + 30, 40 + dr.textlength(month, font=font("cond", 44)) + 44,
-                                  BAND_Y + 100], 10, fill=(0, 0, 0))
-            dr.text((62, BAND_Y + 40), month, font=font("cond", 44), fill=YELLOW + (int(255 * q),))
+            dr.rounded_rectangle([40, 560, 40 + dr.textlength(month, font=font("cond", 44)) + 44,
+                                  630], 10, fill=(0, 0, 0))
+            dr.text((62, 570), month, font=font("cond", 44), fill=YELLOW + (int(255 * q),))
         if key in credits:
-            dr.text((VW - 30, BAND_Y + BAND_H - 40), credits[key][:70], font=font("cond", 22),
+            dr.text((VW - 30, VH - 60), credits[key][:70], font=font("cond", 22),
                     fill=(220, 220, 220), anchor="ra")
         for c0, c1, ctext in cues[key]:
             if s0 + c0 <= tt < s0 + c1 + 0.25:
                 sub = _sub_layer(ctext, 1.0)
-                im.paste(Image.fromarray(sub), (0, BAND_Y + BAND_H), Image.fromarray(sub))
+                im.paste(Image.fromarray(sub), (0, SUB_TOP), Image.fromarray(sub))
                 break
-        dr.text((VW / 2, VH - 120), "@" + config.HANDLE.lstrip("@"), font=logo, fill=(170, 170, 170), anchor="ma")
+        dr.text((VW / 2, VH - 150), "@" + config.HANDLE.lstrip("@"), font=logo, fill=(170, 170, 170), anchor="ma")
         fr = np.asarray(im)
         if tt > total - 0.6:
             fr = (fr.astype(np.float32) * max(0, (total - tt) / 0.6)).astype(np.uint8)
