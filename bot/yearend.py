@@ -40,10 +40,10 @@ SCRIPT = [
            "corners from the end. Evans' father jumped for joy.", "ye_wrc", "FINALLY", "", ""),
     ("y6", "Lewis Hamilton won for Ferrari, and cried on the podium.", "ye_ferrari26", "TEARS", "", ""),
     ("y7", "And in Abu Dhabi, Max Verstappen kept a promise to his grieving family, and won. His engineer's last "
-           "words on the radio: thank you, my friend.", "ye_redbull", "A PROMISE KEPT", "", ""),
+           "words on the radio: thank you, my friend.", "ye_redbull26", "A PROMISE KEPT", "", ""),
     ("y8", "What was your moment of twenty twenty-six?", "ye_sunset", "", "", ""),
 ]
-FOCUS_X = {"y6": 0.56}   # Ferrari SF-26: cockpitul și numărul 44 în cadru
+FOCUS_X = {"y6": 0.56, "y7": 0.47}   # Ferrari SF-26: cockpitul și numărul 44 în cadru
 BIG_AT = {"y1": (0.70, 1.0), "y2": (0.02, 0.45)}   # când apare cifra mare (fracțiuni din segment)
 SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, GPFans, Cycle News, Autosport, GPblog, Sky Sports, Crash.net, "
            "Motorcycle.com, RacingNews365")
