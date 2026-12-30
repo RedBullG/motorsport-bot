@@ -830,6 +830,21 @@ def make(out_path, preview_path=None, stills=None, seed=32):
     return info
 
 
+SOURCES_URL = "https://github.com/RedBullG/motorsport-bot/blob/main/docs/sources/monza.md"
+
+
+def sources_page(info):
+    """Pagina completă cu surse și credite foto (descrierea YouTube are maximum 5.000 de caractere)."""
+    lines = ["# Circuit Stories #2 – Monza: sources and photo credits", "", "## Sources", ""]
+    lines += [f"- {s}" for s in SOURCES]
+    if info.get("credits"):
+        lines += ["", "## Photos (Wikimedia Commons, free licences)", ""]
+        for nm, c in info["credits"].items():
+            lines.append(f"- {c['author']}, {c['license']} – {c['page']}")
+    lines += ["", "Map data © OpenStreetMap contributors (ODbL). Layouts before 1955 are approximate reconstructions."]
+    return "\n".join(lines) + "\n"
+
+
 def description(info):
     def ts(s):
         s = int(s)
@@ -839,13 +854,18 @@ def description(info):
              "Fangio's gift from Collins, Monzanapolis, the dark years, the closest finish in F1 history, the "
              "chicanes, the tifosi, the underdogs and the banking today.", "", "0:00 Intro"]
     lines += [f"{ts(t0)} {nm}" for t0, nm in info["chapters"]]
-    lines += ["", "Sources:"] + [f"• {s}" for s in SOURCES]
-    if info.get("credits"):
-        lines += ["", "Photos (Wikimedia Commons):"]
-        for nm, c in info["credits"].items():
-            lines.append(f"• {c['author']}, {c['license']} – {c['page']}")
-    lines += ["", "Circuit Stories #2", "#F1 #Monza #ItalianGP #TempleOfSpeed #CircuitStories"]
-    return "\n".join(lines)
+    lines += ["", "Main sources: Formula1.com, Autodromo Nazionale Monza (monzanet.it), Motor Sport magazine, Autosport, "
+              "Ferrari.com, Pirelli, FIA, Regione Lombardia archives, Wikipedia.",
+              "Photos: Wikimedia Commons (free licences, authors credited on screen). Map data © OpenStreetMap "
+              "contributors. Layouts before 1955 are approximate reconstructions.",
+              f"Full list of sources and photo credits: {SOURCES_URL}",
+              "", "📲 Follow us for daily motorsport news:", f"📸 Instagram: {config.INSTAGRAM_URL}",
+              f"🎵 TikTok: {config.TIKTOK_URL}", f"📣 Telegram: {config.TELEGRAM_URL}", f"🦋 Bluesky: {config.BLUESKY_URL}",
+              f"𝕏 X: {config.X_URL}",
+              "", "Circuit Stories #2", "#F1 #Monza #ItalianGP #TempleOfSpeed #CircuitStories"]
+    out = "\n".join(lines)
+    assert len(out) <= 5000, len(out)
+    return out
 
 
 def thumbnail(out):
