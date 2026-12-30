@@ -816,6 +816,23 @@ def cmd_explained(args):
     send_explained(conn, args.id, test=args.test)
 
 
+def cmd_yearend(args):
+    """Reel de final de an („The best moments of 2026 weren't about trophies”)."""
+    from bot import telegram, yearend
+    out = Path("output") / "yearend"
+    out.mkdir(parents=True, exist_ok=True)
+    p = out / "best_moments_2026.mp4"
+    info = yearend.make(p)
+    caption, yt_title, yt_desc, tiktok, xtext, first = yearend.texts(info)
+    info.update({"width": 1080, "height": 1920})
+    telegram.notify(("🧪 TEST – " if args.test else "") + "🎆 REEL DE FINAL DE AN – „The best moments of 2026 "
+                    "weren't about trophies” (format nou, cu titlul fix sus). Propunere: 31 decembrie, 18:30.")
+    telegram.send_video_post(p, info, yt_title, yt_desc, caption, 0, "Best moments of 2026", "", tiktok=tiktok,
+                             xtext=xtext)
+    telegram.notify("💬 Primul comentariu (pune-l și fixează-l cu pin):")
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": first})
+
+
 def cmd_briefing(args):
     send_briefing(storage.connect(), test=args.test)
 
@@ -1631,6 +1648,7 @@ if __name__ == "__main__":
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
+    ye = sub.add_parser("yearend"); ye.add_argument("--test", action="store_true"); ye.set_defaults(f=cmd_yearend)
     bf = sub.add_parser("briefing"); bf.add_argument("--test", action="store_true"); bf.set_defaults(f=cmd_briefing)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)
     ex = sub.add_parser("explainer"); ex.add_argument("--topic", type=int, default=None)
