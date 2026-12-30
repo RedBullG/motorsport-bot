@@ -10,16 +10,12 @@ UA = {"User-Agent": "MotorsportNewsBot/1.0 (https://github.com/RedBullG/motorspo
 API = "https://commons.wikimedia.org/w/api.php"
 FREE = re.compile(r"^(CC0|CC BY(-SA)? [0-9.]+|Public domain|PD|CC BY [0-9.]+)", re.I)
 GROUPS = {
-    "f1start": ["Category:2025 Formula One races", "Formula One race start 2025", "Formula 1 start grid 2024"],
-    "nascar": ["Category:NASCAR Cup Series cars", "NASCAR Next Gen car 2024", "NASCAR burnout"],
-    "ferrari": ["Category:Ferrari SF-25", "Category:Ferrari SF-24", "Ferrari SF-24 Formula One"],
-    "wrc": ["Category:Toyota GR Yaris Rally1", "Toyota GR Yaris Rally1 Hybrid", "Rally Italia Sardegna"],
-    "mercedes": ["Category:Mercedes-AMG F1 W16", "Category:Mercedes-AMG F1 W15", "Mercedes W15 Formula One"],
-    "ducati": ["Category:Ducati Desmosedici GP24", "Category:Ducati Desmosedici GP25", "Ducati MotoGP 2024"],
-    "redbull": ["Category:Red Bull RB21", "Category:Red Bull RB20", "Red Bull RB20 Formula One"],
-    "abudhabi": ["Category:Yas Marina Circuit", "Yas Marina Circuit night", "Abu Dhabi Grand Prix"],
+    "ferrari": ["Formel 1 Ferrari 2024 Stepro", "Ferrari Formula One 2025 car", "Scuderia Ferrari SF-24 Grand Prix", "Ferrari SF-25"],
+    "mercedes": ["Formel 1 Mercedes 2024 Stepro", "Mercedes-AMG W15 Grand Prix", "Mercedes W16 Formula One", "Mercedes F1 2025 car"],
+    "redbull": ["Formel 1 Red Bull 2024 Stepro", "Red Bull RB20 Grand Prix", "Red Bull RB21", "Oracle Red Bull Racing car 2024"],
+    "f1start": ["Formel 1 Start Großer Preis 2024", "Formula One race start 2024", "Formula 1 grid start lights"],
 }
-out = Path("assets/longform/candidates_ye")
+out = Path("assets/longform/candidates_ye2")
 out.mkdir(parents=True, exist_ok=True)
 meta = {}
 
@@ -52,7 +48,7 @@ for g, qs in GROUPS.items():
                 info = (p.get("imageinfo") or [{}])[0]
                 em = info.get("extmetadata") or {}
                 lic = re.sub("<[^>]+>", "", (em.get("LicenseShortName") or {}).get("value", ""))
-                if not FREE.match(lic) or info.get("mime") != "image/jpeg" or info.get("width", 0) < 1600:
+                if not FREE.match(lic) or info.get("mime") != "image/jpeg" or info.get("width", 0) < 1400:
                     continue
                 if info.get("width", 0) < info.get("height", 1):
                     continue
