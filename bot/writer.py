@@ -244,8 +244,15 @@ WRITE_SCHEMA = {
                  "properties": {
                      "question": {"type": "string", "description": "Max 45 characters, ends with '?'"},
                      "a": {"type": "string", "description": "Option A, max 16 characters"},
-                     "b": {"type": "string", "description": "Option B, max 16 characters"}},
-                 "required": ["question", "a", "b"]},
+                     "b": {"type": "string", "description": "Option B, max 16 characters"},
+                     "pick": {"type": "string", "enum": ["A", "B"],
+                              "description": "Which option the page itself backs in its pinned comment"},
+                     "why": {"type": "string",
+                             "description": "Max 90 characters: a short, confident pundit's reason for the pick, "
+                                            "based ONLY on facts in this story (no outside facts, no insults). "
+                                            "Written so people want to disagree. E.g. 'He's 41 and still the "
+                                            "best racer on the grid on Sundays.'"}},
+                 "required": ["question", "a", "b", "pick", "why"]},
         "caption": {"type": "string",
                     "description": "Instagram caption, 400-900 chars, structured so it can be scanned in 3 seconds: "
                                    "(1) a hook line that starts with ONE fitting emoji (🚨 only for real breaking news); "
@@ -363,7 +370,9 @@ def _normalize(data, story):
     a, b = str(p.get("a") or "Yes").strip()[:20], str(p.get("b") or "No").strip()[:20]
     if not q.endswith("?"):
         q = q.rstrip(".!") + "?"
-    data["poll"] = {"question": q, "a": a, "b": b}
+    pick = str(p.get("pick") or "").strip().upper()[:1]
+    why = re.sub(r"\s+", " ", str(p.get("why") or "")).strip()[:110]
+    data["poll"] = {"question": q, "a": a, "b": b, "pick": pick if pick in ("A", "B") else "", "why": why}
     data.setdefault("caption", data.get("dek", ""))
     data["hashtags"] = ["#" + str(h).lstrip("#").replace(" ", "") for h in data.get("hashtags", [])][:5]
     qs = [str(q) for q in (data.get("image_queries") or []) if str(q).strip()]
@@ -435,7 +444,11 @@ def first_comment(content):
     p = content.get("poll") or {}
     if not p.get("question"):
         return ""
-    return f"{p['question']}\n\n🅰️ {p['a']}\n🅱️ {p['b']}\n\nReply A or B 👇"
+    head = f"{p['question']}\n\n🅰️ {p['a']}\n🅱️ {p['b']}"
+    if p.get("pick") in ("A", "B") and p.get("why"):
+        side = "🅰️ " + p["a"] if p["pick"] == "A" else "🅱️ " + p["b"]
+        return f"{head}\n\nWe're going {side}: {p['why'].rstrip('.')}.\nAgree or not? Reply A or B 👇"
+    return f"{head}\n\nReply A or B 👇"
 
 
 def cap_hashtags(text, n=5):
