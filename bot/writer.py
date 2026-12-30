@@ -222,9 +222,13 @@ WRITE_SCHEMA = {
                                  "'Hamilton's new boss'."},
         "yt_title": {"type": "string",
                      "description": "YouTube Shorts title, max 60 characters, written as a story with curiosity but "
-                                    "strictly factual, names the person. Patterns that worked best on our channel: "
-                                    "'How Verstappen almost rejected his legendary race engineer', 'The History "
-                                    "Behind Max Verstappen's DTM Mercedes', 'Why …', 'The real reason …'. "
+                                    "strictly factual, names the person and carries tension (a near-miss, a warning, a "
+                                    "conflict, a surprising opinion). Our best Shorts (Dec 2026, most viewers kept "
+                                    "watching): 'How Verstappen almost rejected his legendary race engineer', "
+                                    "'Marc Marquez's warning to MotoGP after retirement', 'Why Martin Brundle thinks "
+                                    "Lewis Hamilton is isolated at Ferrari'. Purely technical or history-only "
+                                    "titles with no tension kept far fewer viewers. Patterns: 'How X almost …', "
+                                    "'X's warning to …', 'Why X thinks …', 'The real reason …'. "
                                     "No hashtags, no ALL CAPS, no clickbait that the video does not answer."},
         "slides": {"type": "array", "minItems": 2, "maxItems": 4,
                    "items": {"type": "object", "properties": {
