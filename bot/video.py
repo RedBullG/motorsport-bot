@@ -729,6 +729,37 @@ def tiktok_text(content):
     return ("\n\n".join(lines) + "\n\n" + " ".join(tags))[:2000]
 
 
+def x_len(text):
+    """Lungimea cum o numără X: emoji și caracterele largi valorează 2."""
+    return sum(2 if ord(c) > 0x2000 else 1 for c in text)
+
+
+def x_text(hook, body, tags, limit=275):
+    """Text pentru X (cont fără Premium: max 280 de caractere). Fără linkuri: X le arată mai puțin."""
+    tag_line = " ".join(tags[:3])
+    hook = hook.strip()
+    body = re.sub(r"[ \t]+", " ", (body or "")).strip()
+    text = f"{hook}\n\n{body}\n\n{tag_line}" if body else f"{hook}\n\n{tag_line}"
+    while x_len(text) > limit and body:
+        body = body[:-12].rsplit(" ", 1)[0].rstrip(",;:") + "…" if len(body) > 20 else ""
+        text = f"{hook}\n\n{body}\n\n{tag_line}" if body else f"{hook}\n\n{tag_line}"
+    while x_len(text) > limit:
+        text = text[:-2]
+    return text
+
+
+def x_post_text(content):
+    from .writer import SERIES_TAGS
+    hook = (content.get("tease") or content.get("headline") or "").strip()
+    body = (content.get("dek") or "").strip()
+    if body.lower() == hook.lower():
+        body = ""
+    series_tag = SERIES_TAGS.get(content["series"], "#Racing")
+    specific = [h for h in _dedupe(content.get("hashtags", []))
+                if h.lower() not in (series_tag.lower(), "#motorsport", "#shorts")][:1]
+    return x_text("🏁 " + hook, body, _dedupe([series_tag] + specific + ["#Motorsport"]))
+
+
 def youtube_texts(content, story):
     """Titlu + descriere pentru YouTube Shorts (fiecare se trimite separat, ca să se copieze ușor)."""
     title = content.get("yt_title") or content["headline"]

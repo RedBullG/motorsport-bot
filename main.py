@@ -266,7 +266,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                 fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id,
                                                content["headline"], story.main.link, breaking=breaking,
                                                variant=FX_NAMES.get(content.get("_fx_variant")),
-                                               tiktok=video.tiktok_text(content))
+                                               tiktok=video.tiktok_text(content), xtext=video.x_post_text(content))
                 queue_bluesky(conn, post_id, fid, content)
                 channel.publish_video(p, caption, info, story.main.link)
             else:
@@ -569,6 +569,9 @@ def send_briefing(conn, test=False):
     out = Path("output") / f"briefing_{now:%Y%m%d}"
     files, p, info = briefing.build(items, out, now, seed=random.randint(0, 10**6))
     caption, yt_title, yt_desc, tiktok, sky = briefing.texts(items, now)
+    from bot import video
+    xtext = video.x_text(f"☕ Morning Briefing – {now:%d %b}", "\n".join(f"{briefing.NUM[i]} {it['title']}" for i, it in enumerate(items)),
+                         sky["hashtags"] + ["#Motorsport"])
     post_id = None
     if not test:
         post_id = storage.add_post(conn, series="OTHER", headline=sky["headline"], topic_key=f"briefing {now:%Y-%m-%d}",
@@ -576,7 +579,7 @@ def send_briefing(conn, test=False):
                                    status="draft", format="video", kind="briefing")
     telegram.notify(("🧪 TEST – " if test else "") + "☕ MORNING BRIEFING – postează-l acum, e cel de dimineață.")
     fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id or 0, sky["headline"],
-                                   items[0]["link"], tiktok=tiktok)
+                                   items[0]["link"], tiktok=tiktok, xtext=xtext)
     if not test:
         queue_bluesky(conn, post_id, fid, sky)
         channel.publish_video(p, caption, info)
@@ -838,7 +841,7 @@ def produce_explainer(conn, topic=None, test=True):
                                status="generated", format="video", kind="special")
     telegram.notify("📚 CUM FUNCȚIONEAZĂ – postarea de duminică:")
     fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id, content["headline"],
-                                   story.main.link, tiktok=video.tiktok_text(content))
+                                   story.main.link, tiktok=video.tiktok_text(content), xtext=video.x_post_text(content))
     queue_bluesky(conn, post_id, fid, content)
     from bot import channel
     channel.publish_video(p, caption, info)
