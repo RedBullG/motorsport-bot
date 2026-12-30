@@ -1,0 +1,17 @@
+name: Materiale Monza
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q requests numpy Pillow
+      - run: python scripts/fetch_monza_assets.py
+      - run: |
+          git config user.name "motorsport-bot"; git config user.email "bot@users.noreply.github.com"
+          git add assets/longform && git commit -qm "Materiale Monza (relief, OSM, candidați foto)" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nimic nou"
