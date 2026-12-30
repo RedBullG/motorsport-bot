@@ -18,8 +18,12 @@ SCHEMA = {
             "title": {"type": "string", "description": "Max 8 words, punchy, factual headline"},
             "line": {"type": "string", "description": "One sentence, max 130 characters: the key fact, "
                                                       "using ONLY information in the input"}},
-        "required": ["n", "title", "line"]}}},
-    "required": ["items"]}
+        "required": ["n", "title", "line"]}},
+        "pick_why": {"type": "string", "description": "Max 90 characters: why story 1 is the biggest of the night, "
+                                                     "a confident pundit's take using ONLY facts given"},
+        "ro": {"type": "string", "description": "One natural Romanian sentence (with diacritics), max 200 "
+                                                "characters, summing up the four stories"}},
+    "required": ["items", "pick_why", "ro"]}
 
 SYSTEM = ("You write a morning motorsport news briefing for Instagram Reels. For each numbered story write a short "
           "headline and one sentence with the key fact. Use ONLY facts in the given text: never add roles, teams, "
@@ -58,6 +62,7 @@ def write(stories):
     base = [{"title": re.sub(r"\s+-\s+[^-]+$", "", s.main.title).strip(),
              "line": _first_sentence(s.main.summary), "series": s.main.series,
              "source": display_source(s.main), "link": s.main.link} for s in stories]
+    extra = {"pick_why": "", "ro": ""}
     try:
         from .writer import structured
         user = "\n\n".join(f"{i + 1}. {b['title']}\n{(s.main.summary or '')[:700]}"
@@ -68,11 +73,13 @@ def write(stories):
             if 0 <= i < len(base) and it.get("title") and it.get("line"):
                 base[i]["title"] = it["title"].strip()[:80]
                 base[i]["line"] = it["line"].strip()[:160]
+        extra = {"pick_why": str(res.get("pick_why") or "").strip()[:110], "ro": str(res.get("ro") or "").strip()[:240]}
     except Exception as e:
         print(f"  [briefing] fără AI: {e}")
     for b in base:
         if not b["line"]:
             b["line"] = b["title"]
+    base[0]["_extra"] = extra
     return base
 
 
@@ -84,8 +91,10 @@ def build(items, out_dir, now_local, seed=None):
     acc0 = config.SERIES_STYLE["OTHER"]["accent"]
     bg0 = backgrounds.generated_background("OTHER", acc0, seed=rng.randint(0, 10**6), size=(render.W, render.H))
     files = []
-    cov = {"series": "OTHER", "tag": "MORNING BRIEFING", "headline": f"{len(items)} stories you missed overnight",
-           "highlight": [str(len(items))], "dek": f"{day} · Your motorsport news in under a minute"}
+    first = items[0]["title"].rstrip(".")
+    cov = {"series": items[0]["series"] if items[0]["series"] in config.SERIES_STYLE else "OTHER",
+           "tag": f"MORNING BRIEFING · {day}", "headline": first, "highlight": first.split()[:1],
+           "dek": f"+ {len(items) - 1} more stories you missed overnight · under a minute"}
     p = out_dir / "brief_00.jpg"
     render.cover(bg0, cov, acc0, total).save(p, quality=92)
     files.append(p)
@@ -119,9 +128,11 @@ def texts(items, now_local):
             tags.append(t)
     tags = (tags + ["#MotorsportNews", "#Racing"])[:5]
     sources = ", ".join(sorted({it["source"] for it in items if it["source"]})) or "News"
-    caption = (f"☕ Morning Briefing – {len(items)} motorsport stories you missed overnight\n\n{long_lines}\n\n"
+    ro = (items[0].get("_extra") or {}).get("ro", "")
+    caption = (f"☕ {items[0]['title']} – and {len(items) - 1} more stories you missed overnight\n\n{long_lines}\n\n"
                f"🗳️ Which one matters most? Reply with its number 👇\n"
-               f"🔔 Follow for your briefing every morning.\n\nSource: {sources}\n\n" + " ".join(tags))
+               f"🔔 Follow for your briefing every morning.\n\n" + (f"🇷🇴 {ro}\n\n" if ro else "") +
+               f"Source: {sources}\n\n" + " ".join(tags))
     yt_title = f"Motorsport Morning Briefing – {day} #Shorts"
     yt_desc = (f"☕ {len(items)} motorsport stories from overnight, in under a minute.\n\n{long_lines}\n\n"
                f"🔔 Subscribe for a new briefing every morning.\n\n"
@@ -133,4 +144,8 @@ def texts(items, now_local):
               + " ".join(tags))
     sky = {"headline": f"☕ Morning Briefing – {day}", "dek": lines, "hashtags": tags[1:3], "series": "OTHER",
            "alt_text": "Morning motorsport news briefing: " + "; ".join(it["title"] for it in items)}
+    why = (items[0].get("_extra") or {}).get("pick_why", "") or "the biggest story of the night"
+    first_comment = (f"📌 My pick: 1 – {why.rstrip('.')}. Agree, or is another one bigger? "
+                     f"Reply {', '.join(str(i + 1) for i in range(len(items) - 1))} or {len(items)} 👇")
+    sky["first_comment"] = first_comment
     return caption, yt_title, yt_desc, tiktok, sky

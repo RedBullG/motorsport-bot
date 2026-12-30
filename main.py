@@ -602,6 +602,8 @@ def send_briefing(conn, test=False):
     telegram.notify(("🧪 TEST – " if test else "") + "☕ MORNING BRIEFING – postează-l acum, e cel de dimineață.")
     fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id or 0, sky["headline"],
                                    items[0]["link"], tiktok=tiktok, xtext=xtext)
+    telegram.notify("💬 Primul comentariu (pune-l și fixează-l cu pin imediat după ce publici):")
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": sky["first_comment"]})
     if not test:
         queue_bluesky(conn, post_id, fid, sky)
         channel.publish_video(p, caption, info)
