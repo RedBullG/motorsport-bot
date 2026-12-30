@@ -595,6 +595,18 @@ def cmd_tg_debug(args):
         kind = [k for k in u if k != "update_id"]
         log(f"  update {u['update_id']} {kind} data={cq.get('data')} chat={(cq.get('message') or u.get('message') or {}).get('chat', {}).get('title')}")
     log(f"Total văzute: {len(ups)}")
+    import time
+    end = time.time() + 300
+    telegram.notify("🔧 Test butoane: apasă acum „✅ Am postat” sub postarea cu Marquez (ascult 5 minute).")
+    while time.time() < end:
+        ups = telegram._api("getUpdates", data={"timeout": 40, "allowed_updates": json.dumps(["callback_query", "message"])},
+                            timeout=(15, 60))
+        for u in ups:
+            cq = u.get("callback_query") or {}
+            log(f"  NOU {u['update_id']} {[k for k in u if k != 'update_id']} data={cq.get('data')}")
+        if any(u.get("callback_query") for u in ups):
+            telegram.notify("🔧 Apăsarea a ajuns la bot ✅")
+            break
 
 
 def cmd_bluesky_banner(args):
