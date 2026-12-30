@@ -27,22 +27,23 @@ SYSTEM = ("You write a morning motorsport news briefing for Instagram Reels. For
           "Plain English, no emojis, no hashtags.")
 
 
+WEIGHT = {"F1": 3.0, "MOTOGP": 2.0, "WEC": 1.2, "WRC": 1.2, "DAKAR": 1.4, "INDYCAR": 1.0, "FORMULA E": 1.0,
+          "WSBK": 1.0}
+
+
 def pick(stories, since_ts, n=4):
-    """Știrile de peste noapte, câte una pe campionat întâi (varietate), apoi după importanță."""
+    """Știrile de peste noapte, după importanță (surse multe, campionate mari), cel mult 2 pe campionat."""
     fresh = [s for s in stories if s.newest >= since_ts and s.main.title]
-    out, seen = [], set()
+    fresh.sort(key=lambda s: -(s.score() * WEIGHT.get(s.main.series, 0.6)))
+    out, per = [], {}
     for s in fresh:
-        if s.main.series not in seen:
-            out.append(s)
-            seen.add(s.main.series)
+        if per.get(s.main.series, 0) >= 2:
+            continue
+        out.append(s)
+        per[s.main.series] = per.get(s.main.series, 0) + 1
         if len(out) >= n:
             break
-    for s in fresh:
-        if len(out) >= n:
-            break
-        if s not in out:
-            out.append(s)
-    return out[:n]
+    return out
 
 
 def _first_sentence(text, limit=130):
