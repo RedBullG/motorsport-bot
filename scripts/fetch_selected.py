@@ -17,6 +17,14 @@ PICK_SPA2 = {f"candidates_spa2/{k}": v for k, v in {
     "c252": "sp_er2022", "c255": "sp_redwater", "c039": "sp_1989a", "c041": "sp_1989b", "c043": "sp_1989c",
     "c156": "sp_clouds", "c180": "sp_lights", "c223": "sp_pouhon", "c155": "sp_sign", "c162": "sp_dryline"}.items()}
 PICK_SPA2.update({f"candidates_spa/{k}": v for k, v in {"c009": "sp_24h2001", "c008": "sp_today", "c017": "sp_stand"}.items()})
+PICK_MONZA = {f"candidates_monza/{k}": v for k, v in {
+    "c013": "mz_aerial", "c005": "mz_banking1", "c048": "mz_banking2", "c032": "mz_park", "c001": "mz_straight",
+    "c044": "mz_start", "c045": "mz_sunset", "c025": "mz_start2", "c026": "mz_kerb", "c111": "mz_ascari",
+    "c010": "mz_crowd", "c014": "mz_tunnel", "c012": "mz_trees"}.items()}
+PICK_MONZA.update({f"candidates_monza2/{k}": v for k, v in {
+    "c020": "mz_1922bridge", "c004": "mz_1922stand", "c026": "mz_1922crowd", "c039": "mz_1922start",
+    "c040": "mz_1922straight", "c009": "mz_1922banking", "c065": "mz_1922open", "c011": "mz_1922tower",
+    "c090": "mz_1959", "c041": "mz_ferrari", "c053": "mz_historic", "c049": "mz_maserati"}.items()})
 PICK = {"c013": "ep_valley", "c019": "ep_spray", "c020": "ep_dust", "c037": "ep_dunes_ssv", "c045": "ep_rocks",
         "c047": "ep_jump", "c111": "ep_storm", "c134": "ep_erg_gold", "c138": "ep_erg_caravan",
         "c117": "ep_bigdune", "c040": "ep_dunes2"}
@@ -25,7 +33,7 @@ try:
     meta = json.load(open(out / "credits.json"))
 except Exception:
     meta = {}
-picks = PICK_SPA2 if "--spa2" in _sys.argv else PICK_SPA if "--spa" in _sys.argv else PICK_MC if "--mc" in _sys.argv else {"candidates/" + k: v for k, v in PICK.items()}
+picks = PICK_MONZA if "--monza" in _sys.argv else PICK_SPA2 if "--spa2" in _sys.argv else PICK_SPA if "--spa" in _sys.argv else PICK_MC if "--mc" in _sys.argv else {"candidates/" + k: v for k, v in PICK.items()}
 for k, name in picks.items():
     d, key = k.split("/")
     m = json.load(open(f"assets/longform/{d}/meta.json"))[key + ".jpg"]
