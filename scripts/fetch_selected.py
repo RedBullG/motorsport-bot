@@ -25,7 +25,7 @@ PICK_MONZA.update({f"candidates_monza2/{k}": v for k, v in {
     "c020": "mz_1922bridge", "c004": "mz_1922stand", "c026": "mz_1922crowd", "c039": "mz_1922start",
     "c040": "mz_1922straight", "c009": "mz_1922banking", "c065": "mz_1922open", "c011": "mz_1922tower",
     "c090": "mz_1959", "c041": "mz_ferrari", "c053": "mz_historic", "c049": "mz_maserati"}.items()})
-PICK_YE = {"candidates_ye/abudhabi_19": "ye_intro", "candidates_ye/nascar_00": "ye_nascar",
+PICK_YE = {"candidates_ye/abudhabi_19": "ye_intro", "candidates_ye/nascar_00": "ye_nascar", "candidates_ye/nascar_01": "ye_nascar2",
            "candidates_ye2/ferrari_14": "ye_ferrari", "candidates_ye/wrc_08": "ye_wrc",
            "candidates_ye/abudhabi_14": "ye_lights", "candidates_ye/ducati_00": "ye_ducati",
            "candidates_ye2/redbull_13": "ye_redbull", "candidates_ye/abudhabi_11": "ye_sunset"}

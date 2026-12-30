@@ -18,33 +18,32 @@ VW, VH, FPS = 1080, 1920, 30
 BAND_Y, BAND_H = 0, 1920        # poza pe tot ecranul (formatul actual)
 SUB_TOP = 1180
 YELLOW = (255, 196, 0)
-HEAD = [("THE BEST MOMENTS", None), ("OF 2026 WEREN'T", None), ("ABOUT TROPHIES", "TROPHIES")]
+HEAD = [("THE MOMENTS OF 2026", None), ("WE'LL NEVER FORGET", "NEVER FORGET")]
 VOICE = "kokoro:am_fenrir"
 
 # poze alese manual (Wikimedia Commons, licență liberă), descărcate cu scripts/fetch_selected.py --ye
-PHOTO = {'y0': 'ye_intro', 'y1': 'ye_nascar', 'y2': 'ye_ferrari', 'y3': 'ye_wrc', 'y4': 'ye_lights', 'y5': 'ye_ducati', 'y6': 'ye_redbull', 'y7': 'ye_sunset'}
 PHOTO_DIR = Path("assets/longform/photos")
-# (cheie, text narat, [nefolosit], eticheta lunii)
+# arc: amuzant -> cifra -> trist -> familie -> bucurie -> lacrimi -> promisiune de familie (final pozitiv)
+# (cheie, text narat, poza, eticheta, cifra mare, eticheta cifrei)
 SCRIPT = [
-    ("y0", "The best moments of twenty twenty-six weren't about trophies.", "Formel 1 Start|Formel 1 Großer Preis 2024|Formula One race start@Formel 1|Formula One|F1|Grand Prix", ""),
-    ("y1", "In May, NASCAR lost Kyle Busch, at just forty-one. In October, at his celebration of life, his "
-           "eleven-year-old son Brexton climbed into his dad's car, and did a burnout for him.",
-     "NASCAR burnout|NASCAR Cup Series car|NASCAR race@NASCAR", "MAY · OCTOBER"),
-    ("y2", "In June, Lewis Hamilton finally won for Ferrari. On the radio, he thanked them, in Italian, for helping "
-           "him achieve his dream. On the podium, he couldn't hold back the tears.", "Formel 1 Ferrari 2024|Scuderia Ferrari Formula One|Ferrari SF-24@Ferrari", "JUNE"),
-    ("y3", "In October, Elfyn Evans had already finished second in the world five times. On the final stage, his "
-           "rival was faster, until he went off, two corners from the end. Evans' father jumped for joy. Oliver "
-           "Solberg, heartbroken, still congratulated him.", "Toyota Gazoo Racing WRT|Toyota GR Yaris Rally1|Rallye Toyota WRC@Toyota|Yaris", "OCTOBER"),
-    ("y4", "At twenty, Kimi Antonelli became the youngest champion in Formula One history. Two other world "
-           "champions, Verstappen and Hamilton, lifted him onto their shoulders.", "Formel 1 Mercedes 2024|Mercedes-AMG Petronas Formula One|Mercedes W15@Formel 1|Formula One|F1|W1[0-9]|Grand Prix", ""),
-    ("y5", "In November, Marc Márquez held up a few cards to the camera. The last one said: this will be my last "
-           "race. He had told only his brother.", "Ducati Desmosedici GP|Ducati Lenovo Team|MotoGP Ducati 2024|MotoGP@Ducati|MotoGP", "NOVEMBER"),
-    ("y6", "And in December, Max Verstappen promised his grieving family he would win in Abu Dhabi. He did. It was "
-           "his last race with the engineer who had also called his very first win. You've just summed up the last "
-           "eleven years, the engineer said. Thank you, my friend.", "Formel 1 Red Bull 2024|Red Bull Racing RB20|Oracle Red Bull Racing@Red Bull", "DECEMBER"),
-    ("y7", "What was your moment of twenty twenty-six?", "Yas Marina Circuit|Formel 1 Abu Dhabi|Formula One Abu Dhabi night@Yas Marina|Abu Dhabi|Formel 1|Formula One", ""),
+    ("y0", "Twenty twenty-six in motorsport. The moments we'll never forget.", "ye_intro", "", "", ""),
+    ("y1", "In March, Kimi Antonelli won in Japan. But at nineteen, he was too young to drink the champagne. "
+           "He got a bottle with no label instead. By the end of the year, he was the youngest champion in "
+           "Formula One history.", "ye_lights", "FUNNIEST MOMENT", "20", "YEARS OLD · YOUNGEST F1 CHAMPION EVER"),
+    ("y2", "Marc Márquez won his tenth world title. Only two riders in history have more. Five days later, he "
+           "held up a few cards to the camera. The last one said: this will be my last race.", "ye_ducati",
+     "BIGGEST NUMBER", "10", "WORLD TITLES · ONLY AGOSTINI AND NIETO HAVE MORE"),
+    ("y3", "In May, NASCAR lost Kyle Busch, at just forty-one.", "ye_nascar2", "HARDEST GOODBYE", "", ""),
+    ("y4", "In October, his eleven-year-old son Brexton climbed into his dad's car, and did a burnout for him.",
+     "ye_nascar", "FAMILY", "", ""),
+    ("y5", "Elfyn Evans had finished second in the world five times. On the final stage, his rival went off, two "
+           "corners from the end. Evans' father jumped for joy.", "ye_wrc", "FINALLY", "", ""),
+    ("y6", "Lewis Hamilton won for Ferrari, and cried on the podium.", "ye_ferrari", "TEARS", "", ""),
+    ("y7", "And in Abu Dhabi, Max Verstappen kept a promise to his grieving family, and won. His engineer's last "
+           "words on the radio: thank you, my friend.", "ye_redbull", "A PROMISE KEPT", "", ""),
+    ("y8", "What was your moment of twenty twenty-six?", "ye_sunset", "", "", ""),
 ]
-SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, Autosport, GPblog, Sky Sports, Crash.net, "
+SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, GPFans, Cycle News, Autosport, GPblog, Sky Sports, Crash.net, "
            "Motorcycle.com, RacingNews365")
 
 
@@ -143,7 +142,9 @@ def make(out_path, voice=VOICE, seed=26):
     tmp = Path(tempfile.mkdtemp())
     used, clips, segs, photos, credits = [], [], [], {}, {}
     t = 0.6
-    for key, text, query, month in SCRIPT:
+    bigs = {}
+    for key, text, photo_name, month, big, blabel in SCRIPT:
+        bigs[key] = (big, blabel)
         wav = tmp / f"{key}.wav"
         dur = _speak(text, wav, voice)
         if not dur:
@@ -151,9 +152,9 @@ def make(out_path, voice=VOICE, seed=26):
         segs.append((key, t, dur, text, month))
         clips.append((t, wav))
         t += dur + 0.45
-        f = PHOTO_DIR / f"{PHOTO[key]}.jpg"
+        f = PHOTO_DIR / f"{photo_name}.jpg"
         photos[key] = np.asarray(Image.open(f).convert("RGB"))
-        m = cred.get(PHOTO[key], {})
+        m = cred.get(photo_name, {})
         credits[key] = f"Photo: {(m.get('author') or 'Unknown')[:40]} / Wikimedia Commons, {m.get('license', '')}"
     if not photos:
         raise RuntimeError("nicio poză găsită")
@@ -187,6 +188,15 @@ def make(out_path, voice=VOICE, seed=26):
             dr.rounded_rectangle([40, 560, 40 + dr.textlength(month, font=font("cond", 44)) + 44,
                                   630], 10, fill=(0, 0, 0))
             dr.text((62, 570), month, font=font("cond", 44), fill=YELLOW + (int(255 * q),))
+        big, blabel = bigs.get(key, ("", ""))
+        if big and tt - s0 > d * 0.45:
+            q = min(1.0, (tt - s0 - d * 0.45) / 0.3)
+            fb = font("display", 300)
+            dr.text((VW / 2 + 5, 690 + 5), big, font=fb, fill=(0, 0, 0, int(160 * q)), anchor="ma")
+            dr.text((VW / 2, 690), big, font=fb, fill=YELLOW + (int(255 * q),), anchor="ma")
+            fl = font("cond", 40)
+            dr.text((VW / 2 + 2, 1030 + 2), blabel, font=fl, fill=(0, 0, 0, int(200 * q)), anchor="ma")
+            dr.text((VW / 2, 1030), blabel, font=fl, fill=(255, 255, 255, int(255 * q)), anchor="ma")
         if key in credits:
             dr.text((VW - 30, VH - 60), credits[key][:70], font=font("cond", 22),
                     fill=(220, 220, 220), anchor="ra")
@@ -221,15 +231,20 @@ def make(out_path, voice=VOICE, seed=26):
 
 def texts(info):
     cr = "\n".join(f"📸 {c}" for c in dict.fromkeys(info.get("credits", {}).values()))
-    caption = ("The best moments of 2026 weren't about trophies 🏁\n\n"
-               "💙 Brexton Busch's burnout for his dad\n🔴 Hamilton's tears in red\n🏆 Elfyn Evans, after five "
-               "second places\n🎉 Antonelli on the shoulders of two champions\n🃏 Márquez and the last card\n📻 "
-               "Verstappen and GP: \"Thank you, my friend\"\n\n🗳️ What was YOUR moment of 2026? Tell us 👇\n\n"
-               f"{SOURCES}\n{cr}\n\n#Motorsport #F1 #MotoGP #WRC #NASCAR")
-    yt_title = "The best moments of 2026 weren't about trophies #Shorts"
-    yt_desc = caption.replace("Tell us 👇", "Tell us in the comments 👇")
-    tiktok = ("The best motorsport moments of 2026 weren't about trophies 🏁\n\nWhat was YOUR moment of 2026? 👇\n\n"
-              "▶️ YouTube: youtube.com/@motorsport_news_intl\n\n#Motorsport #F1 #MotoGP #WRC #NASCAR")
-    xtext = "The best motorsport moments of 2026 weren't about trophies 🏁\n\nWhat was yours? 👇\n\n#F1 #MotoGP #WRC"
+    body = ("😂 Antonelli, too young for the champagne… then the youngest F1 champion ever\n"
+            "🔟 Márquez: 10 world titles, then the cards\n"
+            "🕊️ Goodbye, Kyle Busch\n"
+            "💙 Brexton's burnout for his dad\n"
+            "🏆 Elfyn Evans, finally, after five second places\n"
+            "🔴 Hamilton's tears in red\n"
+            "📻 Verstappen: a promise kept. \"Thank you, my friend\"")
+    caption = (f"The moments of 2026 we'll never forget 🏁\n\n{body}\n\n"
+               f"What was YOUR moment of 2026? 👇\n\n{SOURCES}\n{cr}\n\n"
+               "#Motorsport #F1 #MotoGP #WRC #NASCAR #2026Recap")
+    yt_title = "The motorsport moments of 2026 we'll never forget #Shorts"
+    yt_desc = caption.replace("👇", "Tell us in the comments 👇")
+    tiktok = ("The motorsport moments of 2026 we'll never forget 🏁 Which one hit you hardest? 👇\n\n"
+              "#Motorsport #F1 #MotoGP #WRC #NASCAR #2026Recap")
+    xtext = "The motorsport moments of 2026 we'll never forget 🏁\n\nWhich one was yours? 👇\n\n#F1 #MotoGP #WRC #NASCAR"
     first = "📌 Ours: Brexton Busch's burnout for his dad. Nothing else came close. What was yours? 👇"
     return caption, yt_title, yt_desc, tiktok, xtext, first
