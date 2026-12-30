@@ -22,23 +22,23 @@ VOICE = "kokoro:am_fenrir"
 
 # (cheie, text narat, căutare Wikimedia Commons fără persoane anume, eticheta lunii)
 SCRIPT = [
-    ("y0", "The best moments of twenty twenty-six weren't about trophies.", "Formula One race start grid", ""),
+    ("y0", "The best moments of twenty twenty-six weren't about trophies.", "Formula One start|Formula 1 grid|Formula One race", ""),
     ("y1", "In May, NASCAR lost Kyle Busch, at just forty-one. In October, at his celebration of life, his "
            "eleven-year-old son Brexton climbed into his dad's car, and did a burnout for him.",
-     "NASCAR Cup Series car burnout", "MAY · OCTOBER"),
+     "NASCAR burnout|NASCAR Cup car|NASCAR race", "MAY · OCTOBER"),
     ("y2", "In June, Lewis Hamilton finally won for Ferrari. On the radio, he thanked them, in Italian, for helping "
-           "him achieve his dream. On the podium, he couldn't hold back the tears.", "Ferrari Formula One car", "JUNE"),
+           "him achieve his dream. On the podium, he couldn't hold back the tears.", "Ferrari SF|Scuderia Ferrari Formula One|Ferrari F1", "JUNE"),
     ("y3", "In October, Elfyn Evans had already finished second in the world five times. On the final stage, his "
            "rival was faster, until he went off, two corners from the end. Evans' father jumped for joy. Oliver "
-           "Solberg, heartbroken, still congratulated him.", "Toyota GR Yaris Rally1", "OCTOBER"),
+           "Solberg, heartbroken, still congratulated him.", "GR Yaris Rally1|Toyota Yaris WRC|WRC rally car", "OCTOBER"),
     ("y4", "At twenty, Kimi Antonelli became the youngest champion in Formula One history. Two other world "
-           "champions, Verstappen and Hamilton, lifted him onto their shoulders.", "Mercedes Formula One car", ""),
+           "champions, Verstappen and Hamilton, lifted him onto their shoulders.", "Mercedes W1|Mercedes AMG F1|Mercedes Formula One", ""),
     ("y5", "In November, Marc Márquez held up a few cards to the camera. The last one said: this will be my last "
-           "race. He had told only his brother.", "Ducati MotoGP motorcycle", "NOVEMBER"),
+           "race. He had told only his brother.", "Ducati Desmosedici|Ducati MotoGP|MotoGP race", "NOVEMBER"),
     ("y6", "And in December, Max Verstappen promised his grieving family he would win in Abu Dhabi. He did. It was "
            "his last race with the engineer who had also called his very first win. You've just summed up the last "
-           "eleven years, the engineer said. Thank you, my friend.", "Red Bull Racing Formula One car", "DECEMBER"),
-    ("y7", "What was your moment of twenty twenty-six?", "motor racing circuit sunset", ""),
+           "eleven years, the engineer said. Thank you, my friend.", "Red Bull RB|Red Bull Racing|Red Bull Formula One", "DECEMBER"),
+    ("y7", "What was your moment of twenty twenty-six?", "racing circuit sunset|race track sunset|motor racing circuit", ""),
 ]
 SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, Autosport, GPblog, Sky Sports, Crash.net, "
            "Motorcycle.com, RacingNews365")
@@ -106,7 +106,8 @@ def _chunks(text, dur, max_chars=58):
             cur = (cur + " " + w).strip()
     out.append(cur)
     if len(out) > 1 and len(out[-1]) < 18:
-        out[-2] = out[-2] + " " + out.pop()
+        last = out.pop()
+        out[-1] = out[-1] + " " + last
     total = sum(len(c) for c in out)
     t, cues = 0.0, []
     for c in out:
@@ -145,14 +146,18 @@ def make(out_path, voice=VOICE, seed=26):
         segs.append((key, t, dur, text, month))
         clips.append((t, wav))
         t += dur + 0.45
-        try:
-            img, credit, title = commons_background(query, used, min_score=0.5)
-            used.append(title)
-            raw = img.info.get("raw", img)
-            photos[key] = np.asarray(raw.convert("RGB"))
-            credits[key] = credit
-        except Exception as e:
-            print("  [yearend] fără poză:", query, e)
+        for q in query.split("|"):
+            try:
+                img, credit, title = commons_background(q, used, min_score=0.25)
+                used.append(title)
+                raw = img.info.get("raw", img)
+                photos[key] = np.asarray(raw.convert("RGB"))
+                credits[key] = credit
+                break
+            except Exception as e:
+                print("  [yearend] fără poză:", q, e)
+    if not photos:
+        raise RuntimeError("nicio poză găsită")
     total = t + 1.2
     head = Image.fromarray(_head_layer())
     grad = _gradient()
