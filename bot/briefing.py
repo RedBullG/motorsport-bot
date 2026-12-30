@@ -37,7 +37,9 @@ WEIGHT = {"F1": 3.0, "MOTOGP": 2.0, "WEC": 1.2, "WRC": 1.2, "DAKAR": 1.4, "INDYC
 
 def pick(stories, since_ts, n=4):
     """Știrile de peste noapte, după importanță (surse multe, campionate mari), cel mult 2 pe campionat."""
-    fresh = [s for s in stories if s.newest >= since_ts and s.main.title]
+    roundup = re.compile(r"\b(review|reviewed|ranking|ranked|rated|ratings|best of|top \d+|quiz|podcast|live|"
+                         r"moments of|year in|recap|gallery|in pictures|power rankings)\b", re.I)
+    fresh = [s for s in stories if s.newest >= since_ts and s.main.title and not roundup.search(s.main.title)]
     fresh.sort(key=lambda s: -(s.score() * WEIGHT.get(s.main.series, 0.6)))
     out, per = [], {}
     for s in fresh:
@@ -139,7 +141,7 @@ def texts(items, now_local):
                f"📲 Follow us for daily motorsport news:\n📸 Instagram: {config.INSTAGRAM_URL}\n"
                f"🎵 TikTok: {config.TIKTOK_URL}\n📣 Telegram: {config.TELEGRAM_URL}\n"
                f"🦋 Bluesky: {config.BLUESKY_URL}\n𝕏 X: {config.X_URL}\n\nSources: {sources}\n\n" + " ".join(tags))
-    tiktok = (f"☕ Morning Briefing – {day}\n\n{lines}\n\nWhich one matters most? 👇\n"
+    tiktok = (f"☕ {items[0]['title']} + {len(items) - 1} more · Morning Briefing\n\n{lines}\n\nWhich one matters most? 👇\n"
               f"Follow for your briefing every morning 🏁\n▶️ YouTube: youtube.com/@motorsport_news_intl\n\n"
               + " ".join(tags))
     sky = {"headline": f"☕ Morning Briefing – {day}", "dek": lines, "hashtags": tags[1:3], "series": "OTHER",
