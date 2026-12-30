@@ -38,6 +38,12 @@ def make_videos(content, story, bg, accent, folder, seed, variants, conn=None):
             c = {**content, "tease": ""}
             fx = [x for x in fx if x != "notease"]
         try:
+            if fmt == "lb":
+                from bot import letterbox
+                info = letterbox.make(c, bg, accent, p, seed=seed, music_style=style)
+                log(f"Video {label}: {info}")
+                out.append((p, info, label))
+                continue
             info = video.make_video(c, bg, accent, p, with_voice=voice, seed=seed, music_style=style, fmt=fmt,
                                     fx=fx)
             log(f"Video {label}: {info}")
@@ -108,7 +114,21 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
 
 FX_ROTATION = [("ACTUAL", []), ("A", ["build"]), ("B", ["facts"]), ("C", ["count", "dateplace"])]
 FX_NAMES = {"ACTUAL": "formatul actual", "A": "A – textul apare rând cu rând", "B": "B – rând de fapte",
-            "C": "C – cifra numără + data și locul", "E": "E – traseul circuitului"}
+            "C": "C – cifra numără + data și locul", "E": "E – traseul circuitului",
+            "LB": "LB – bandă fixă (titlul sus, poza la mijloc)"}
+
+
+def pick_layout(conn, content, dry_run):
+    """Test A/B: un videoclip obișnuit din două iese în formatul letterbox."""
+    if not config.LETTERBOX_AB or not conn:
+        return None
+    i = int(storage.kv_get(conn, "lb_rotation", 0) or 0)
+    if not dry_run:
+        storage.kv_set(conn, "lb_rotation", i + 1)
+    if i % 2 == 1:
+        content["_fx_variant"] = "LB"
+        return "lb"
+    return None
 
 
 def pick_fx(conn, content, dry_run):
@@ -219,9 +239,11 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
 
     videos = []
     if fmt in ("video", "both"):
-        variants = ([("ÎNAINTE – începe direct cu titlul", False, "v2", list(config.VIDEO_FX) + ["notease"]),
-                     ("ACUM – prima secundă doar întrebarea mare", False, "v2", list(config.VIDEO_FX))]
+        lay = None if video_sample else pick_layout(conn, content, dry_run)
+        variants = ([("FORMATUL ACTUAL", False, "v2", list(config.VIDEO_FX)),
+                     ("NOU – LETTERBOX (titlul fix sus)", False, "lb", [])]
                     if video_sample
+                    else [("", False, "lb", [])] if lay == "lb"
                     else [("", config.VIDEO_VOICE, None, pick_fx(conn, content, dry_run))])
         videos = make_videos(content, story, bg, accent, folder, seed, variants, conn=None if dry_run else conn)
         if fmt == "video" and not videos:
@@ -230,7 +252,7 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
     if video_sample:
         from bot import telegram, video
         yt_title, yt_desc = video.youtube_texts(content, story)
-        telegram.notify("🧪 TEST – aceeași știre: ÎNAINTE vs ACUM (uită-te la prima secundă):")
+        telegram.notify("🧪 TEST – aceeași știre în formatul actual și în formatul nou cu bandă fixă:")
         for p, info, label in videos:
             _send_video_only(p, f"{label} ({info['duration']}s)", info)
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": yt_title})
