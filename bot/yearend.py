@@ -43,7 +43,8 @@ SCRIPT = [
            "words on the radio: thank you, my friend.", "ye_redbull26", "A PROMISE KEPT", "", ""),
     ("y8", "What was your moment of twenty twenty-six?", "ye_sunset", "", "", ""),
 ]
-FOCUS_X = {"y1": 0.25, "y6": 0.56, "y7": 0.47}   # Ferrari SF-26: cockpitul și numărul 44 în cadru
+FOCUS_X = {"y1": 0.27, "y6": 0.56, "y7": 0.47}   # Ferrari SF-26: cockpitul și numărul 44 în cadru
+ZOOM = {"y1": (1.7, 0.62)}   # Mercedes-ul lui Antonelli e mic în cadru: apropiem
 BIG_AT = {"y1": (0.70, 1.0), "y2": (0.02, 0.45)}   # când apare cifra mare (fracțiuni din segment)
 SOURCES = ("Sources: NASCAR.com, Fox Sports, Formula1.com, GPFans, Cycle News, Autosport, GPblog, Sky Sports, Crash.net, "
            "Motorcycle.com, RacingNews365")
@@ -122,16 +123,16 @@ def _chunks(text, dur, max_chars=58):
     return cues
 
 
-def _band(img, t, dur, fx=0.5):
+def _band(img, t, dur, fx=0.5, zb=1.0, fy=0.48):
     """Ken Burns lent în banda din mijloc."""
     h, w = img.shape[:2]
     p = t / max(dur, 0.1)
-    z = 1.0 + 0.10 * p
+    z = zb * (1.0 + 0.10 * p)
     ar = VW / BAND_H
     cw = min(w, h * ar) / z
     ch = cw / ar
     cx = w * fx + (w - cw) * 0.15 * (p - 0.5)
-    cy = h * 0.48
+    cy = h * fy
     x0, y0 = int(max(0, min(w - cw, cx - cw / 2))), int(max(0, min(h - ch, cy - ch / 2)))
     crop = img[y0:y0 + int(ch), x0:x0 + int(cw)]
     return cv2.resize(crop, (VW, BAND_H), interpolation=cv2.INTER_AREA)
@@ -178,7 +179,7 @@ def make(out_path, voice=VOICE, seed=26):
         img = photos.get(key, last_img)
         if img is not None:
             last_img = img
-            band = _band(img, tt - s0 + 0.3, d + 0.8, FOCUS_X.get(key, 0.5))
+            band = _band(img, tt - s0 + 0.3, d + 0.8, FOCUS_X.get(key, 0.5), *ZOOM.get(key, (1.0, 0.48)))
             a = min(1.0, max(0.0, (tt - s0 + 0.3) / 0.35))
             band = band.astype(np.float32) * grad * (0.35 + 0.65 * a)
             fr[:] = band.clip(0, 255).astype(np.uint8)
