@@ -6,7 +6,7 @@ on:
       mode:
         description: "Teste separate de postarea zilnică: nu salvează istoricul și nu blochează rulările normale"
         type: choice
-        options: [voice-samples, wow-sample, longform-sample, static-reels, countdown-dakar, explained-dakar, engage-test, caption-sample, calendar-motogp, grid, launches, ideas, raceweek, video-sample, dry-run, test-setup, calendar]
+        options: [briefing, voice-samples, wow-sample, longform-sample, static-reels, countdown-dakar, explained-dakar, engage-test, caption-sample, calendar-motogp, grid, launches, ideas, raceweek, video-sample, dry-run, test-setup, calendar]
         default: video-sample
 
 permissions:
@@ -60,6 +60,7 @@ jobs:
             calendar)     python main.py calendar F1 MOTOGP --reel ;;
             calendar-motogp) python main.py calendar MOTOGP --reel ;;
             raceweek)     python main.py raceweek --test ;;
+            briefing)     python main.py briefing --test ;;
             launches)     python main.py launches ;;
             grid)         python main.py grid ;;
             static-reels) python main.py static-reels ;;

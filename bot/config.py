@@ -122,6 +122,9 @@ POST_SLOTS_WEEKDAY = env("POST_SLOTS_WEEKDAY", "13:30,18:30,20:30").split(",")
 POST_SLOTS_WEEKEND = env("POST_SLOTS_WEEKEND", "10:30,16:30,20:30").split(",")
 SLOT_LEAD_MIN = int(env("SLOT_LEAD_MIN", 17))
 SLOT_LATE_MIN = int(env("SLOT_LATE_MIN", 90))      # dacă o rulare a fost ratată, mai încearcă până la 90 min după
+BRIEFING_ENABLED = env("BRIEFING_ENABLED", "1") == "1"   # briefing-ul de dimineață (Reel cu știrile de peste noapte)
+BRIEFING_FROM = int(env("BRIEFING_FROM", 8))
+BRIEFING_STORIES = int(env("BRIEFING_STORIES", 4))
 STORY_POLL = env("STORY_POLL", "0") == "1"         # Story-ul zilnic cu sondaj (oprit deocamdată)
 
 # --- Breaking news (peste postările normale) ---

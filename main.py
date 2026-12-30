@@ -461,6 +461,16 @@ def run_specials(conn):
     from bot import telegram
     now = _now_local()
     today = now.date()
+    # 0) Briefing-ul de dimineață, între 08:00 și 11:00
+    if config.BRIEFING_ENABLED and config.BRIEFING_FROM <= now.hour < 11 \
+            and not _special_sent(conn, f"briefing:{today}"):
+        _special_done(conn, f"briefing:{today}")
+        try:
+            if send_briefing(conn):
+                return True
+        except Exception as e:
+            log(f"Briefing nereușit: {e}")
+            telegram.notify(f"⚠️ Briefing-ul de dimineață nu a putut fi făcut: {str(e)[:200]}")
     # 1) Calendarul 2027
     if today.isoformat() >= CALENDAR_DATE and now.hour >= 9 and not _special_sent(conn, "calendar2027"):
         from bot import calendar_post, calendar_video
@@ -544,6 +554,35 @@ def run_specials(conn):
         if send_recap(conn):
             return True
     return False
+
+
+def send_briefing(conn, test=False):
+    """Briefing-ul de dimineață (08:00): Reel cu 4 știri de peste noapte. În plus față de cele 3 postări."""
+    from bot import briefing, channel, telegram
+    now = _now_local()
+    since = (now - __import__("datetime").timedelta(days=1)).replace(hour=20, minute=0, second=0, microsecond=0)
+    stories = briefing.pick(load_stories(conn), since.timestamp(), n=config.BRIEFING_STORIES)
+    if len(stories) < 3:
+        log(f"Briefing: doar {len(stories)} știri noi peste noapte, sar peste.")
+        return False
+    items = briefing.write(stories)
+    out = Path("output") / f"briefing_{now:%Y%m%d}"
+    files, p, info = briefing.build(items, out, now, seed=random.randint(0, 10**6))
+    caption, yt_title, yt_desc, tiktok, sky = briefing.texts(items, now)
+    post_id = None
+    if not test:
+        post_id = storage.add_post(conn, series="OTHER", headline=sky["headline"], topic_key=f"briefing {now:%Y-%m-%d}",
+                                   links=[it["link"] for it in items], bg_type="generated", n_slides=len(files),
+                                   status="draft", format="video", kind="briefing")
+    telegram.notify(("🧪 TEST – " if test else "") + "☕ MORNING BRIEFING – postează-l acum, e cel de dimineață.")
+    fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id or 0, sky["headline"],
+                                   items[0]["link"], tiktok=tiktok)
+    if not test:
+        queue_bluesky(conn, post_id, fid, sky)
+        channel.publish_video(p, caption, info)
+        storage.update_post(conn, post_id, status="sent")
+    log(f"Briefing trimis: {len(items)} știri.")
+    return True
 
 
 def send_recap(conn, test=False):
@@ -748,6 +787,10 @@ def send_explained(conn, eid, test=False):
 def cmd_explained(args):
     conn = storage.connect()
     send_explained(conn, args.id, test=args.test)
+
+
+def cmd_briefing(args):
+    send_briefing(storage.connect(), test=args.test)
 
 
 def cmd_raceweek(args):
@@ -1506,6 +1549,7 @@ if __name__ == "__main__":
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
+    bf = sub.add_parser("briefing"); bf.add_argument("--test", action="store_true"); bf.set_defaults(f=cmd_briefing)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)
     ex = sub.add_parser("explainer"); ex.add_argument("--topic", type=int, default=None)
     ex.set_defaults(f=cmd_explainer)
