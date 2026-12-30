@@ -580,6 +580,23 @@ def cmd_bluesky_check(args):
         raise
 
 
+def cmd_tg_debug(args):
+    """Diagnostic butoane: webhook, offset, ce actualizări așteaptă la Telegram (fără să le confirme)."""
+    from bot import telegram
+    conn = storage.connect()
+    wh = telegram._api("getWebhookInfo")
+    log(f"Webhook: url={'DA' if wh.get('url') else 'nu'} pending={wh.get('pending_update_count')} "
+        f"allowed={wh.get('allowed_updates')} last_error={wh.get('last_error_message')}")
+    off = int(storage.kv_get(conn, "tg_offset", 0))
+    log(f"tg_offset salvat: {off}")
+    ups = telegram._api("getUpdates", data={"offset": -20, "timeout": 0})
+    for u in ups:
+        cq = u.get("callback_query") or {}
+        kind = [k for k in u if k != "update_id"]
+        log(f"  update {u['update_id']} {kind} data={cq.get('data')} chat={(cq.get('message') or u.get('message') or {}).get('chat', {}).get('title')}")
+    log(f"Total văzute: {len(ups)}")
+
+
 def cmd_bluesky_banner(args):
     from bot import bluesky, telegram
     name = bluesky.set_banner("assets/branding/banner_bluesky.jpg")
@@ -1436,6 +1453,7 @@ if __name__ == "__main__":
     sub.add_parser("check").set_defaults(f=cmd_check)
     sub.add_parser("bluesky-check").set_defaults(f=cmd_bluesky_check)
     sub.add_parser("bluesky-banner").set_defaults(f=cmd_bluesky_banner)
+    sub.add_parser("tg-debug").set_defaults(f=cmd_tg_debug)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
     sub.add_parser("launches").set_defaults(f=cmd_launches)
