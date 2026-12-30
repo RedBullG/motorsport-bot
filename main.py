@@ -614,6 +614,17 @@ def cmd_bluesky_bio(args):
     from bot import bluesky, telegram
     desc = bluesky.add_bio_line("𝕏 X: @MSportNewsIntl")
     telegram.notify("🦋 Descrierea Bluesky actualizată:\n\n" + desc)
+    try:   # și descrierea canalului de Telegram (botul e admin)
+        cur = telegram._api("getChat", data={"chat_id": config.TELEGRAM_CHANNEL_ID}).get("description", "")
+        if "MSportNewsIntl" not in cur:
+            new = (cur.rstrip() + "\n𝕏 X: @MSportNewsIntl").strip()
+            if len(new) <= 255:
+                telegram._api("setChatDescription", data={"chat_id": config.TELEGRAM_CHANNEL_ID, "description": new})
+                telegram.notify("📣 Descrierea canalului Telegram actualizată:\n\n" + new)
+            else:
+                telegram.notify(f"📣 Descrierea canalului ar depăși 255 de caractere ({len(new)}).")
+    except Exception as e:
+        telegram.notify(f"📣 Descrierea canalului nu s-a putut schimba: {e}")
 
 
 def cmd_bluesky_banner(args):
