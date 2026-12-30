@@ -539,6 +539,28 @@ def run_specials(conn):
                     telegram.notify(cp["notify"])
                 log(f"Postare programată pe canal: {cp['id']}")
             return True
+    # 3a2) Amintiri programate pentru George (data/reminders/*.json): video + texte în chatul de postări
+    for f in sorted((config.ROOT / "data" / "reminders").glob("*.json")):
+        rm = _json.load(open(f))
+        key = f"reminder:{rm['id']}"
+        if now.replace(tzinfo=None).isoformat(timespec="minutes") >= rm["publish_at"] and not _special_sent(conn, key):
+            _special_done(conn, key)
+            import requests as _rq
+            telegram.notify(rm["notify"])
+            if rm.get("video_url"):
+                try:
+                    vb = _rq.get(rm["video_url"], timeout=180).content
+                    telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "supports_streaming": "true",
+                                                     "width": 1080, "height": 1920,
+                                                     "caption": rm.get("video_caption", "")},
+                                  files={"video": ("trailer.mp4", vb, "video/mp4")}, timeout=(60, 600))
+                except Exception as e:
+                    telegram.notify(f"⚠️ Videoclipul nu a putut fi trimis ({e}). Link: {rm['video_url']}")
+            for tx in rm.get("texts", []):
+                telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": tx,
+                                                   "disable_web_page_preview": True})
+            log(f"Amintire trimisă: {rm['id']}")
+            return True
     # 3b) Seria EXPLAINED: fiecare episod la data și ora din fișierul lui (data/explained/*.json)
     for f in sorted((config.ROOT / "data" / "explained").glob("*.json")):
         ep = _json.load(open(f))
