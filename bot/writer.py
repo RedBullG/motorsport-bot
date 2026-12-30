@@ -220,6 +220,11 @@ WRITE_SCHEMA = {
                                  "scrolling: a sharp question or teaser naming the person, true to the story. "
                                  "Max 24 characters. E.g. 'Verstappen said NO?', 'Horner to Ferrari?', "
                                  "'Hamilton's new boss'."},
+        "tiktok": {"type": "string",
+                   "description": "TikTok caption written for TikTok, max 220 characters, 2-3 complete sentences "
+                                  "(never cut off mid-sentence): first a punchy hook with the key name, then the one "
+                                  "fact that makes it interesting, then a short question to the viewer. Facts from "
+                                  "the story only. 1-2 emojis max, no hashtags, no links."},
         "yt_title": {"type": "string",
                      "description": "YouTube Shorts title, max 60 characters, written as a story with curiosity but "
                                     "strictly factual, names the person and carries tension (a near-miss, a warning, a "
@@ -294,7 +299,7 @@ WRITE_SCHEMA = {
                                        "transfers, quotes); 'carousel' for detail-heavy stories worth reading "
                                        "slowly (analysis, technical, regulations)."},
     },
-    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "tease", "video_points", "point_big", "facts", "place", "circuit", "yt_title", "slides", "stat",
+    "required": ["series", "tag", "team", "headline", "highlight", "dek", "hook", "tease", "video_points", "point_big", "facts", "place", "circuit", "tiktok", "yt_title", "slides", "stat",
                  "question", "poll", "caption", "hashtags", "image_queries", "summary_ro", "image_prompt", "alt_text", "format_hint"],
 }
 
@@ -362,6 +367,7 @@ def _normalize(data, story):
     pts = [str(x).strip() for x in (data.get("video_points") or []) if str(x).strip()]
     data["video_points"] = [x if len(x) <= 150 else x[:147].rsplit(" ", 1)[0] + "…" for x in pts][:3]
     data["yt_title"] = str(data.get("yt_title") or "").strip()
+    data["tiktok"] = re.sub(r"#\S+", "", str(data.get("tiktok") or "")).strip()
     data["tease"] = _clean_tease(data.get("tease"))
     data["facts"] = [str(x).strip() for x in (data.get("facts") or []) if str(x).strip()][:3]
     data["point_big"] = [_clean_big(x) for x in (data.get("point_big") or []) if isinstance(x, dict)][:3]

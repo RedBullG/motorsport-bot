@@ -125,7 +125,7 @@ def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline
          "🎬 VIDEO – YouTube Shorts + Instagram Reels\n"
          "Mai jos, fiecare în mesajul lui (ține apăsat → Copiază):\n"
          "1. videoclipul\n2. titlul pentru YouTube\n3. descrierea pentru YouTube\n4. descrierea pentru Reel (Instagram)" +
-         ("\n5. descrierea pentru TikTok" if tiktok else "") + ("\n6. textul pentru X" if xtext else "")})
+         ("\n5. descrierea pentru TikTok" if tiktok else "") + ("\n6. textul pentru X" if xtext and config.X_TEXT else "")})
     with open(path, "rb") as fh:
         sent = _api("sendVideo", data={"chat_id": chat, "supports_streaming": "true", "width": 1080, "height": 1920,
                                        "duration": int(info.get("duration", 0))},
@@ -137,7 +137,7 @@ def send_video_post(path, info, yt_title, yt_desc, ig_caption, post_id, headline
     if tiktok:
         _api("sendMessage", data={"chat_id": chat, "text": "🎵 TikTok:\n\n" + tiktok[:4000],
                                   "disable_web_page_preview": True})
-    if xtext:
+    if xtext and config.X_TEXT:
         _api("sendMessage", data={"chat_id": chat, "text": "𝕏 X (încape în limita de 280):\n\n" + xtext,
                                   "disable_web_page_preview": True})
     _buttons(chat, post_id, headline, link, "Salvează videoclipul și urcă-l pe YouTube (Shorts), ca Reel pe Instagram"

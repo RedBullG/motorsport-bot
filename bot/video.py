@@ -720,9 +720,13 @@ def tiktok_text(content):
     specific = [h for h in _dedupe(content.get("hashtags", []))
                 if h.lower() not in (series_tag.lower(), "#motorsport", "#shorts")][:1]
     tags = _dedupe([series_tag] + TT_EXTRA.get(content["series"], [])[:1] + specific + ["#Motorsport", "#Racing"])[:5]
-    lines = [hook]
-    if body and body.lower() != hook.lower():
-        lines.append(body)
+    tt = (content.get("tiktok") or "").strip()
+    if tt:
+        lines = [tt]
+    else:
+        lines = [hook]
+        if body and body.lower() != hook.lower():
+            lines.append(body)
     lines.append("Follow for daily motorsport news 🏁\n▶️ YouTube: " + config.YOUTUBE_URL.replace("https://www.", ""))
     if content.get("photo_credit"):
         lines.append(f"📷 {content['photo_credit']}")
