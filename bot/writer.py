@@ -227,7 +227,9 @@ WRITE_SCHEMA = {
                                     "watching): 'How Verstappen almost rejected his legendary race engineer', "
                                     "'Marc Marquez's warning to MotoGP after retirement', 'Why Martin Brundle thinks "
                                     "Lewis Hamilton is isolated at Ferrari'. Purely technical or history-only "
-                                    "titles with no tension kept far fewer viewers. Patterns: 'How X almost …', "
+                                    "titles with no tension kept far fewer viewers: 'The History Behind Max Verstappen's DTM Mercedes' "
+                                    "got clicks but only 15% kept watching. Never open with 'The history behind', "
+                                    "'Everything about', 'Here is' or 'All you need to know'. Patterns: 'How X almost …', "
                                     "'X's warning to …', 'Why X thinks …', 'The real reason …'. "
                                     "No hashtags, no ALL CAPS, no clickbait that the video does not answer."},
         "slides": {"type": "array", "minItems": 2, "maxItems": 4,
