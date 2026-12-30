@@ -747,7 +747,8 @@ def youtube_texts(content, story):
              f"\n📸 Instagram: {config.INSTAGRAM_URL}"
              f"\n🎵 TikTok: {config.TIKTOK_URL}"
              f"\n📣 Telegram: {config.TELEGRAM_URL}"
-             f"\n🦋 Bluesky: {config.BLUESKY_URL}")
+             f"\n🦋 Bluesky: {config.BLUESKY_URL}"
+             f"\n𝕏 X: {config.X_URL}")
     from .sources import display_source
     sources = sorted({display_source(a) for a in story.articles} - {""}) or ["News"]
     desc += f"\n\n📰 Source: {', '.join(sources)}"
