@@ -61,7 +61,7 @@ jobs:
             calendar-motogp) python main.py calendar MOTOGP --reel ;;
             raceweek)     python main.py raceweek --test ;;
             briefing)     python main.py briefing --test ;;
-            yearend)      python main.py yearend --test ;;
+            yearend)      sudo apt-get install -y -qq espeak-ng >/dev/null; pip install -q "torch==2.7.1" --index-url https://download.pytorch.org/whl/cpu && pip install -q "kokoro>=0.9.4" soundfile && python main.py yearend --test ;;
             launches)     python main.py launches ;;
             grid)         python main.py grid ;;
             static-reels) python main.py static-reels ;;

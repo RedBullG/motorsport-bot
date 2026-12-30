@@ -123,6 +123,8 @@ def make(out_path, voice=VOICE, seed=26):
     for key, text, query, month in SCRIPT:
         wav = tmp / f"{key}.wav"
         dur = _speak(text, wav, voice)
+        if not dur:
+            raise RuntimeError("vocea kokoro nu e disponibilă")
         segs.append((key, t, dur, text, month))
         clips.append((t, wav))
         t += dur + 0.45
