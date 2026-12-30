@@ -146,17 +146,19 @@ def local_background(series):
 
 # ------------------------------------------------------------------ generat din cod
 GEN_STYLES = ["speed", "circuit", "split", "hex", "grid", "contour"]
-GENERIC_QUERIES = {
-    "F1": ["Formula One car 2024 race", "Formula One Grand Prix grid"],
-    "MOTOGP": ["MotoGP 2024 race", "MotoGP motorcycle racing"],
-    "WEC": ["24 Hours of Le Mans 2024", "Le Mans Hypercar"],
-    "WRC": ["World Rally Championship 2024 rally car", "Rally Finland"],
-    "DAKAR": ["Dakar Rally dunes", "Dakar Rally motorcycle"],
-    "WSBK": ["Superbike World Championship race"],
-    "INDYCAR": ["IndyCar Series race"],
-    "NASCAR": ["NASCAR Cup Series race"],
-    "FORMULA E": ["Formula E race"],
+GENERIC_QUERIES = {        # rezervă: mașini, motociclete, circuite și curse (fără persoane anume)
+    "F1": ["Formula One car 2024 race", "Formula One Grand Prix grid", "Formula One car 2025",
+           "Formula One pit stop", "Formula One race start"],
+    "MOTOGP": ["MotoGP 2024 race", "MotoGP motorcycle racing", "MotoGP 2025 motorcycle", "MotoGP grid"],
+    "WEC": ["24 Hours of Le Mans 2024", "Le Mans Hypercar", "FIA World Endurance Championship car"],
+    "WRC": ["World Rally Championship 2024 rally car", "Rally Finland", "Rally1 car", "WRC rally stage"],
+    "DAKAR": ["Dakar Rally dunes", "Dakar Rally motorcycle", "Dakar Rally truck", "Dakar Rally car"],
+    "WSBK": ["Superbike World Championship race", "WorldSBK motorcycle"],
+    "INDYCAR": ["IndyCar Series race", "IndyCar car oval"],
+    "NASCAR": ["NASCAR Cup Series race", "NASCAR stock car"],
+    "FORMULA E": ["Formula E race", "Formula E car"],
     "GT": ["GT3 race car", "GT World Challenge"],
+    "OTHER": ["motor racing circuit", "race car on track", "motorsport race start"],
 }
 
 
@@ -371,11 +373,13 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                 queries = list(content.get("image_queries") or [])
                 if content.get("image_query"):
                     queries.append(content["image_query"])
-                queries += GENERIC_QUERIES.get(series, [])     # dacă subiectul exact nu are poze, una a campionatului
+                queries += GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"])     # dacă subiectul exact nu are poze, una a campionatului
                 last = None
-                for q in queries[:6]:
+                generic = set(GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"]))
+                for q in queries[:9]:
                     try:
-                        img, credit, title = commons_background(q, used_commons)
+                        img, credit, title = commons_background(q, used_commons,
+                                                                min_score=0.5 if q in generic else 0.6)
                         return img, "commons", credit, title
                     except Exception as e:
                         last = e

@@ -154,8 +154,8 @@ OPENAI_API_KEY = env("OPENAI_API_KEY")
 BG_WEIGHTS = {
     "ai": float(env("BG_WEIGHT_AI", 0.5 if OPENAI_API_KEY else 0)),
     "commons": float(env("BG_WEIGHT_COMMONS", 0.85)),   # întâi poze reale (Wikimedia)
-    "local": float(env("BG_WEIGHT_LOCAL", 0.05)),
-    "generated": float(env("BG_WEIGHT_GENERATED", 0.10)),
+    "local": float(env("BG_WEIGHT_LOCAL", 0)),           # din 30.12.2026: poze reale aproape mereu,
+    "generated": float(env("BG_WEIGHT_GENERATED", 0)),   # fundalul generat rămâne doar rezervă
 }
 IMAGE_MODEL = env("IMAGE_MODEL", "gpt-image-1-mini")
 IMAGE_QUALITY = env("IMAGE_QUALITY", "medium")        # low / medium / high
