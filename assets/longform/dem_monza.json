@@ -1,0 +1,9 @@
+{
+ "z": 15,
+ "x0": 17227,
+ "y0": 11704,
+ "w": 1024,
+ "h": 1792,
+ "offset": 1000,
+ "source": "AWS Terrain Tiles (Mapzen terrarium; SRTM/GMTED/ETOPO1 etc.), public data"
+}
