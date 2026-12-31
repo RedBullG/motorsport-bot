@@ -165,8 +165,28 @@ def schedule(path, texts, when=None, draft=False, tags=()):
     q = ("mutation($in: CreatePostInput!) { createPost(input: $in) { "
          "... on PostActionSuccess { post { id } } ... on MutationError { message } } }")
     out, errors = {}, {}
-    for service, cid in chans.items():
+    jobs = list(chans.items())
+    if config.BUFFER_IG_STORY and "instagram" in chans:
+        jobs.append(("instagram_story", chans["instagram"]))      # același videoclip și ca Story
+    for service, cid in jobs:
         mode = config.BUFFER_YT_MODE if service == "youtube" else "automatic"
+        if service == "instagram_story":
+            inp = {"text": "", "channelId": cid, "schedulingType": "automatic", "needsApproval": False,
+                   "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aid}}],
+                   "metadata": {"instagram": {"type": "story", "shouldShareToFeed": False}}}
+            if draft:
+                inp["saveToDraft"] = True
+            if tids:
+                inp["tagIds"] = tids
+            try:
+                res = gql(q, {"in": inp})["createPost"]
+                if res.get("post"):
+                    out[service] = res["post"]["id"]
+                else:
+                    errors[service] = res.get("message", "eroare necunoscută")
+            except Exception as e:
+                errors[service] = str(e)[:300]
+            continue
         inp = {"text": _text(service, texts), "channelId": cid, "schedulingType": mode, "needsApproval": False,
                "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aid}}]}
         if draft:

@@ -225,6 +225,7 @@ BUFFER_PUBLISH = env("BUFFER_PUBLISH", "0") == "1"   # pornit după testul cu ci
 BUFFER_APPROVAL = env("BUFFER_APPROVAL", "1") == "1"
 BUFFER_YT_MODE = env("BUFFER_YT_MODE", "notification")
 BUFFER_YT_TYPE = env("BUFFER_YT_TYPE", "short")        # PostType pentru YouTube Shorts
+BUFFER_IG_STORY = env("BUFFER_IG_STORY", "1") == "1"   # fiecare postare pleacă și ca Story pe Instagram
 BUFFER_FIRST_COMMENT = env("BUFFER_FIRST_COMMENT", "0") == "1"   # doar pe planul plătit Essentials
 MAX_STORY_TRIES = int(env("MAX_STORY_TRIES", 6))     # câte știri de azi încearcă botul pentru un loc
 MAX_TRY_MINUTES = int(env("MAX_TRY_MINUTES", 32))    # după atât, nu mai începe o știre nouă (postarea are ora ei)

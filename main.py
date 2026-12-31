@@ -446,12 +446,14 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
         else "automat"
     head = (f"🟡 DE APROBAT ÎN BUFFER – pentru {local}" if approval else f"📅 PROGRAMAT ÎN BUFFER pentru {local}")
     lines = [head, f"📰 {content['headline']}", ""]
-    for s, label in (("instagram", "Instagram Reels: automat"), ("tiktok", "TikTok: automat"),
+    for s, label in (("instagram", "Instagram Reels: automat"), ("instagram_story", "Instagram Story: automat"),
+                     ("tiktok", "TikTok: automat (Story-ul TikTok îl faci tu)"),
                      ("youtube", f"YouTube Shorts: {yt_note}")):
         lines.append(("✅ " if s in ids else "❌ ") + label + (f" – eroare: {errors[s][:150]}" if s in errors else ""))
     lines += ["", f"🔎 {vrep or 'verificare: -'}", f"🔗 Sursa: {story.main.link}", ""]
     if approval:
-        lines.append(f"✅ Ca să plece: în aplicația Buffer → Drafts (Ciorne), deschide fiecare din cele 3 ciorne și "
+        lines.append(f"✅ Ca să plece: în aplicația Buffer → Drafts (Ciorne), deschide fiecare ciornă (Reel, Story, "
+                     f"TikTok, YouTube) și "
                      f"apasă „Schedule Post” (ora {local} e deja setată). Dacă nu aprobi, nu pleacă nimic "
                      "(nici pe Bluesky).")
     else:
