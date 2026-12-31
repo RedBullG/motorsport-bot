@@ -192,6 +192,14 @@ def introspect():
     try:
         sc = gql("{ __schema { mutationType { fields { name } } } }")["__schema"]
         lines.append("MUTATIONS: " + ", ".join(f["name"] for f in sc["mutationType"]["fields"]))
+        for tn in ("CreateTagPayload", "TagsV2Connection", "TagConnection", "TagsConnection"):
+            t = gql('query($n:String!){ __type(name:$n){ name kind possibleTypes { name fields { name type { name ofType { name } } } } fields { name type { name kind ofType { name ofType { name } } } } } }', {"n": tn})["__type"]
+            if t:
+                lines.append(f"T {tn}: {json.dumps(t)[:700]}")
+        qf2 = gql("{ __schema { queryType { fields { name type { name kind ofType { name } } } } } }")
+        for f in qf2["__schema"]["queryType"]["fields"]:
+            if f["name"] == "tagsV2":
+                lines.append(f"Q tagsV2 -> {f['type']}")
         mt = gql("{ __schema { mutationType { fields { name type { name kind ofType { name } } } } } }")
         for f in mt["__schema"]["mutationType"]["fields"]:
             if f["name"] in ("createTag", "createPost"):
