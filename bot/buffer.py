@@ -157,23 +157,35 @@ def post_exists(post_id):
 
 
 def introspect():
-    """Pentru diagnoză: tipurile de intrare ale API-ului (ce câmpuri acceptă createPost)."""
-    names = ["CreatePostInput", "PostInputMetaData", "YoutubePostMetadataInput", "InstagramPostMetadataInput",
-             "TiktokPostMetadataInput", "AssetsInput", "VideoAssetInput", "SchedulingType", "ShareMode"]
-    out = {}
-    for n in names:
+    """Pentru diagnoză: câmpurile acceptate de API, compact (un rând pe tip)."""
+    def tname(t):
+        out = ""
+        while t:
+            out += t.get("name") or {"NON_NULL": "!", "LIST": "[]"}.get(t["kind"], "")
+            t = t.get("ofType")
+        return out
+    q = ('query($n: String!) { __type(name: $n) { name inputFields { name type { name kind ofType { name kind '
+         'ofType { name kind ofType { name kind } } } } } fields { name } enumValues { name } } }')
+    lines = []
+    for n in ["CreatePostInput", "PostInputMetaData", "YoutubePostMetadataInput", "InstagramPostMetadataInput",
+              "TikTokPostMetadataInput", "AssetInput", "PostAssetInput", "AssetsInput", "VideoAssetInput",
+              "VideoMetadataInput", "SchedulingType", "ShareMode", "PostInput", "Post", "PostStatus",
+              "DeletePostInput", "YoutubePrivacy", "InstagramPostType"]:
         try:
-            t = gql('query($n: String!) { __type(name: $n) { name kind inputFields { name type { name kind '
-                    'ofType { name kind ofType { name } } } } enumValues { name } } }', {"n": n})["__type"]
-            out[n] = t
+            t = gql(q, {"n": n})["__type"]
         except Exception as e:
-            out[n] = str(e)[:200]
+            lines.append(f"{n}: ERR {str(e)[:120]}")
+            continue
+        if not t:
+            lines.append(f"{n}: -")
+            continue
+        parts = [f"{f['name']}:{tname(f['type'])}" for f in (t.get("inputFields") or [])]
+        parts += [f["name"] for f in (t.get("fields") or [])]
+        parts += [e["name"] for e in (t.get("enumValues") or [])]
+        lines.append(f"{n}: " + ", ".join(parts))
     try:
-        q = gql("{ __schema { queryType { fields { name args { name type { name ofType { name } } } } } "
-                "mutationType { fields { name } } } }")["__schema"]
-        out["queries"] = [f["name"] for f in q["queryType"]["fields"]]
-        out["mutations"] = [f["name"] for f in q["mutationType"]["fields"]]
-        out["post_args"] = [f for f in q["queryType"]["fields"] if f["name"] in ("post", "posts")]
+        sc = gql("{ __schema { mutationType { fields { name } } } }")["__schema"]
+        lines.append("MUTATIONS: " + ", ".join(f["name"] for f in sc["mutationType"]["fields"]))
     except Exception as e:
-        out["schema"] = str(e)[:200]
-    return out
+        lines.append(f"MUTATIONS: ERR {e}")
+    return "\n".join(lines)

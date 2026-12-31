@@ -904,7 +904,7 @@ def cmd_buffer_check(args):
     log(f"Organizație: {org}")
     for c in buffer.channels(org):
         log(f"Canal: {c}")
-    log("Introspecție:\n" + _json.dumps(buffer.introspect(), indent=1)[:20000])
+    log("Introspecție:\n" + buffer.introspect())
 
 
 def cmd_reserve_test(args):
