@@ -81,8 +81,8 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
     if breaking_story is not None:
         try:
             return produce_post(conn, breaking_story, dry_run, breaking=True)
-        except StaleStory as e:
-            log(f"Breaking anulat, știre veche: {e}")
+        except (StaleStory, Rejected) as e:
+            log(f"Breaking anulat: {e}")
             return None
     stories = stories if stories is not None else load_stories(conn)
     if not stories:
@@ -101,14 +101,24 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
         story = stories[choice]
         try:
             return produce_post(conn, story, dry_run, video_sample=video_sample, extra=extra)
-        except StaleStory as e:
-            log(f"Sar peste o știre veche: {e}")
+        except (StaleStory, Rejected) as e:
+            log(f"Sar peste știre: {e}")
+            if isinstance(e, Rejected):
+                _day_stat(conn, "rejected")
+                if not dry_run:
+                    storage.mark_seen(conn, story.articles)
             stories = stories[:choice] + stories[choice + 1:]
             if not stories:
                 return None
             choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
                                               topics=storage.recent_topics(conn),
                                       recent_24h=storage.headlines_since(conn, 24))
+    log("Nicio știre n-a trecut verificarea în 3 încercări.")
+    if not dry_run:
+        _day_stat(conn, "empty")
+        from bot import telegram
+        telegram.notify("⚠️ Postarea programată acum n-a ieșit: 3 știri la rând n-au trecut verificarea. "
+                        "Restul zilei merge normal.")
     return None
 
 
@@ -149,6 +159,17 @@ def pick_fx(conn, content, dry_run):
 
 class StaleStory(Exception):
     pass
+
+
+from bot.verify import Rejected  # noqa: E402
+
+
+def _day_stat(conn, key, n=1):
+    """Contoare pe zi pentru raportul de seară: postate, corectate, prudente, respinse, rezerve."""
+    k = f"daystat:{_now_local():%Y-%m-%d}"
+    d = storage.kv_get(conn, k, {}) or {}
+    d[key] = d.get(key, 0) + n
+    storage.kv_set(conn, k, d)
 
 
 def send_engagement_extras(conn, content, bg, accent, folder, test=False):
@@ -199,7 +220,9 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
             raise StaleStory(f"„{story.main.title[:80]}” e din {newest} ({age} zile)")
     elif all("news.google.com" in a.link for a in story.articles):
         log("  Atenție: nu am putut verifica data articolului (doar Google News).")
-    content = writer.write_post(story, full)
+    from bot import verify
+    content, vrep = verify.write_verified(story, full, log=log)
+    content["_verify"] = vrep
     if breaking:
         content["tag"] = "BREAKING"
     log(f"Titlu: {content['headline']}")
@@ -281,6 +304,11 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
     try:
         if config.PUBLISHER == "telegram":
             from bot import channel, telegram
+            vrep = content.get("_verify", "")
+            _day_stat(conn, "posted")
+            if vrep and not vrep.startswith("✅"):
+                _day_stat(conn, "fixed" if vrep.startswith("🔧") else "safe")
+                telegram.notify(f"🔎 Verificare: {vrep}. Aruncă o privire pe text înainte să postezi.")
             if fmt == "video":
                 from bot import video
                 yt_title, yt_desc = video.youtube_texts(content, story)
@@ -483,6 +511,14 @@ def run_specials(conn):
     from bot import telegram
     now = _now_local()
     today = now.date()
+    # 00) Raportul de seară al verificării (un rând), după 21:30
+    if (now.hour, now.minute) >= (21, 30) and not _special_sent(conn, f"daystat-sent:{today}"):
+        _special_done(conn, f"daystat-sent:{today}")
+        d = storage.kv_get(conn, f"daystat:{today}", {}) or {}
+        if d:
+            telegram.notify(f"📊 Azi: {d.get('posted', 0)} postări trimise · {d.get('fixed', 0)} corectate automat · "
+                            f"{d.get('safe', 0)} în varianta prudentă · {d.get('rejected', 0)} știri respinse · "
+                            f"{d.get('reserve', 0)} rezerve folosite · {d.get('empty', 0)} locuri goale")
     # 0) Briefing-ul de dimineață, între 08:00 și 11:00
     if config.BRIEFING_ENABLED and config.BRIEFING_FROM <= now.hour < 11 \
             and not _special_sent(conn, f"briefing:{today}"):

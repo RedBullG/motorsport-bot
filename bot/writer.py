@@ -415,13 +415,18 @@ def basic_post(story, full_texts):
     if len(slides) < 2:
         slides = [{"title": "What happened", "body": sents[0]}]
     words = a.title.split()
-    head = " ".join(words[:10])
+    head = re.sub(r"\s+[-|–]\s+[^-|–]+$", "", a.title).strip()       # fără „ - Sursa”
+    if len(head) > 80:                                                # tăiat la cuvânt, niciodată pe „of/the”
+        cut = head[:80].rsplit(" ", 1)[0].split()
+        while cut and re.sub(r"\W", "", cut[-1].lower()) in ("of", "the", "a", "an", "and", "to", "in", "for", "with", "on"):
+            cut.pop()
+        head = " ".join(cut)
     caps = [w for w in words if w[:1].isupper() and len(w) > 3][:1]
     series = a.series if a.series in config.SERIES_STYLE else "OTHER"
     team = next((t for t in config.TEAM_COLORS if t in a.title.lower()), "")
     return {
         "series": series, "tag": "NEWS", "team": team, "headline": head, "highlight": caps,
-        "dek": sents[0][:110] if len(sents) > 2 else "",
+        "dek": sents[0] if len(sents) > 2 and len(sents[0]) <= 140 else "",
         "slides": slides, "stat": {"value": "", "label": ""},
         "question": "Big news or overhyped?",
         "poll": {"question": "Big news or overhyped?", "a": "Big news", "b": "Overhyped"},

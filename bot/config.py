@@ -199,6 +199,7 @@ VIEWER_ZONES = [("ROMANIA", "Europe/Bucharest"), ("UK", "Europe/London"), ("CENT
                 ("US EAST", "America/New_York"), ("BRAZIL", "America/Sao_Paulo"), ("AUSTRALIA (SYD)", "Australia/Sydney")]
 LAUNCH_TRACKER = env("LAUNCH_TRACKER", "1") == "1"
 LINEUP_TRACKER = env("LINEUP_TRACKER", "1") == "1"   # grila 2027 se publică când o echipă confirmă oficial un pilot nou   # pornit după aprobarea testului: actualizează trackerul din știri
+VERIFY_AI = env("VERIFY_AI", "1") == "1"   # al doilea AI verifică fiecare postare față de sursă
 X_TEXT = env("X_TEXT", "0") == "1"   # George nu mai postează manual pe X (30 dec 2026)
 LETTERBOX_AB = env("LETTERBOX_AB", "0") == "1"   # pornit după ce George aprobă mostra
 FX_TEST = env("FX_TEST", "0") == "1"       # rotația de test (oprită: s-au ales A + C + traseul circuitului)
