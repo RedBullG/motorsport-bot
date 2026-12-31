@@ -20,8 +20,9 @@ SCHEMA = {
                                                       "using ONLY information in the input. It must say something "
                                                       "concrete (who did what, a number, a decision), never just "
                                                       "restate the headline"},
-            "news": {"type": "boolean", "description": "true ONLY if the story reports a concrete new event, "
-                                                        "decision, result, signing, rule change or quote. false for "
+            "news": {"type": "boolean", "description": "true if the story reports something concrete: an event, "
+                                                        "announcement, decision, result, signing, rule change, a "
+                                                        "death or tribute, or a notable quote. false ONLY for "
                                                         "season reviews, 'key moments' or best-of lists, features, "
                                                         "opinion pieces, nostalgia and pop-culture tie-ins (anime, "
                                                         "games, films), or when the input has too little to explain "
