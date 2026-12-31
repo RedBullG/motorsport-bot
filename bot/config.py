@@ -211,7 +211,8 @@ VIEWER_ZONES = [("ROMANIA", "Europe/Bucharest"), ("UK", "Europe/London"), ("CENT
 LAUNCH_TRACKER = env("LAUNCH_TRACKER", "1") == "1"
 LINEUP_TRACKER = env("LINEUP_TRACKER", "1") == "1"   # grila 2027 se publică când o echipă confirmă oficial un pilot nou   # pornit după aprobarea testului: actualizează trackerul din știri
 BUFFER_API_KEY = env("BUFFER_API_KEY")                 # programare automată YouTube + Instagram + TikTok
-BUFFER_DELAY_MIN = int(env("BUFFER_DELAY_MIN", 60))   # ora de veto: George poate șterge postarea din Buffer
+BUFFER_DELAY_MIN = int(env("BUFFER_DELAY_MIN", 60))   # rezervă, dacă nu se dă ora explicit
+BUFFER_MIN_VETO = int(env("BUFFER_MIN_VETO", 15))     # minim de minute între programare și publicare
 # Pe planul gratuit Buffer nu mai publică automat Shorts (dec 2026): „notification” = notificare pe telefon,
 # George publică din aplicația YouTube. Pe Essentials -> BUFFER_YT_MODE=automatic.
 BUFFER_PUBLISH = env("BUFFER_PUBLISH", "0") == "1"   # pornit după testul cu ciorne

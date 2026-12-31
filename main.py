@@ -399,6 +399,23 @@ def _send_video_only(path, caption, info):
                       files={"video": ("short.mp4", fh, "video/mp4")})
 
 
+CURRENT_SLOT = None
+
+
+def buffer_time():
+    """Ora din Buffer: ora fixă a postării, dacă mai sunt cel puțin BUFFER_MIN_VETO minute până la ea;
+    altfel acum + BUFFER_MIN_VETO (știri de ultimă oră sau o postare care a durat mai mult)."""
+    from datetime import timedelta, timezone
+    now = _now_local()
+    soon = now + timedelta(minutes=config.BUFFER_MIN_VETO)
+    if CURRENT_SLOT:
+        hh, mm = (int(x) for x in CURRENT_SLOT.split(":"))
+        at = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if at >= soon:
+            return at.astimezone(timezone.utc)
+    return soon.astimezone(timezone.utc)
+
+
 def breaking_needs_manual(breaking):
     return False                      # și știrile de ultimă oră merg prin Buffer (tot cu ora de veto)
 
@@ -413,7 +430,7 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     tags = [content.get("series") if content.get("series") not in (None, "OTHER") else "NEWS"]
     if vrep and not vrep.startswith("✅"):
         tags.append("CORECTAT")
-    ids, errors, when = buffer.schedule(p, texts, tags=tags)
+    ids, errors, when = buffer.schedule(p, texts, when=buffer_time(), tags=tags)
     local = when.astimezone(ZoneInfo(config.TIMEZONE)).strftime("%H:%M")
     yt_note = "notificare pe telefon (publici tu din aplicația YouTube)" if config.BUFFER_YT_MODE == "notification" \
         else "automat"
@@ -908,6 +925,8 @@ def cmd_run(args):
         log(f"Nu postez acum: {why}.")
         return
     slot, key = due_slot(conn)
+    global CURRENT_SLOT
+    CURRENT_SLOT = slot                               # Buffer programează postarea exact la ora fixă
     storage.kv_set(conn, key, 1)                      # o singură postare pentru fiecare oră fixă
     try:
         folder = run_post(conn, args, stories=stories)
@@ -915,7 +934,7 @@ def cmd_run(args):
         conn.execute("DELETE FROM kv WHERE k=?", (key,))   # a eșuat: ora rămâne liberă, reîncearcă la rularea următoare
         conn.commit()
         raise
-    if folder and not args.dry_run and config.PUBLISHER == "telegram":
+    if folder and not args.dry_run and config.PUBLISHER == "telegram" and not config.BUFFER_PUBLISH:
         from bot import telegram
         telegram.notify(f"🕒 Publică postarea de mai sus la {slot} (ora recomandată pentru Reels).")
 
