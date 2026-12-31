@@ -97,8 +97,12 @@ YT_CATEGORY_SPORTS = "17"
 
 def _metadata(service, texts):
     if service == "youtube":
-        return {"youtube": {"title": texts["yt_title"][:100].replace("<", "").replace(">", ""),
-                            "categoryId": YT_CATEGORY_SPORTS}}
+        m = {"youtube": {"title": texts["yt_title"][:100].replace("<", "").replace(">", ""),
+                         "categoryId": YT_CATEGORY_SPORTS, "privacy": "public", "madeForKids": False,
+                         "notifySubscribers": True}}
+        if config.BUFFER_YT_TYPE:
+            m["youtube"]["type"] = config.BUFFER_YT_TYPE
+        return m
     if service == "instagram":
         m = {"instagram": {"type": "reel", "shouldShareToFeed": True}}
         if texts.get("first_comment") and config.BUFFER_FIRST_COMMENT:
@@ -115,7 +119,7 @@ def _text(service, texts):
     return texts["ig_caption"][:2200]
 
 
-def schedule(path, texts, when=None):
+def schedule(path, texts, when=None, draft=False):
     """Programează videoclipul pe toate canalele conectate. Întoarce {service: post_id} și ora (UTC)."""
     org = organization_id()
     chans = channel_map(org)
@@ -129,8 +133,10 @@ def schedule(path, texts, when=None):
     out, errors = {}, {}
     for service, cid in chans.items():
         mode = config.BUFFER_YT_MODE if service == "youtube" else "automatic"
-        inp = {"text": _text(service, texts), "channelId": cid, "schedulingType": mode,
+        inp = {"text": _text(service, texts), "channelId": cid, "schedulingType": mode, "needsApproval": False,
                "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aid}}]}
+        if draft:
+            inp["saveToDraft"] = True
         meta = _metadata(service, texts)
         if meta:
             inp["metadata"] = meta
@@ -149,7 +155,7 @@ def post_exists(post_id):
     """True dacă postarea mai e în Buffer (programată sau publicată); False dacă George a șters-o."""
     try:
         d = gql("query($i: PostId!) { post(input: {id: $i}) { id status } }", {"i": post_id})
-        return bool(d.get("post"))
+        return bool(d.get("post")) and d["post"].get("status") != "draft"
     except RuntimeError as e:
         if "not found" in str(e).lower() or "notfound" in str(e).lower():
             return False
@@ -170,7 +176,7 @@ def introspect():
     for n in ["CreatePostInput", "PostInputMetaData", "YoutubePostMetadataInput", "InstagramPostMetadataInput",
               "TikTokPostMetadataInput", "AssetInput", "PostAssetInput", "AssetsInput", "VideoAssetInput",
               "VideoMetadataInput", "SchedulingType", "ShareMode", "PostInput", "Post", "PostStatus",
-              "DeletePostInput", "YoutubePrivacy", "InstagramPostType"]:
+              "DeletePostInput", "YoutubePrivacy", "PostType", "YoutubeLicense"]:
         try:
             t = gql(q, {"n": n})["__type"]
         except Exception as e:

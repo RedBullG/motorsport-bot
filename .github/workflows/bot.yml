@@ -11,7 +11,7 @@ on:
       mode:
         description: "Ce să facă (run = postează acum; auto = postează doar dacă e momentul, folosit de cron-job.org)"
         type: choice
-        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio, buffer-check]   # testele sunt în „Teste” (test.yml)
+        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio, buffer-check, buffer-test]   # testele sunt în „Teste” (test.yml)
         default: run
       post_id:
         description: "Doar pentru redo: ID-ul postării de refăcut"
@@ -87,6 +87,10 @@ jobs:
       - name: Buffer – verifică legătura
         if: inputs.mode == 'buffer-check'
         run: python main.py buffer-check
+
+      - name: Buffer – ciornă de test
+        if: inputs.mode == 'buffer-test'
+        run: python main.py buffer-test
 
       - name: Bluesky – descriere
         if: inputs.mode == 'bluesky-bio'

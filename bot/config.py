@@ -215,6 +215,7 @@ BUFFER_DELAY_MIN = int(env("BUFFER_DELAY_MIN", 60))   # ora de veto: George poat
 # Pe planul gratuit Buffer nu mai publică automat Shorts (dec 2026): „notification” = notificare pe telefon,
 # George publică din aplicația YouTube. Pe Essentials -> BUFFER_YT_MODE=automatic.
 BUFFER_YT_MODE = env("BUFFER_YT_MODE", "notification")
+BUFFER_YT_TYPE = env("BUFFER_YT_TYPE", "")             # valoarea PostType pentru Shorts, dacă API-ul o cere
 BUFFER_FIRST_COMMENT = env("BUFFER_FIRST_COMMENT", "0") == "1"   # doar pe planul plătit Essentials
 MAX_STORY_TRIES = int(env("MAX_STORY_TRIES", 6))     # câte știri de azi încearcă botul pentru un loc
 MAX_TRY_MINUTES = int(env("MAX_TRY_MINUTES", 32))    # după atât, nu mai începe o știre nouă (postarea are ora ei)

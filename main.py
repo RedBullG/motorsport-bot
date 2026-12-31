@@ -907,6 +907,22 @@ def cmd_buffer_check(args):
     log("Introspecție:\n" + buffer.introspect())
 
 
+def cmd_buffer_test(args):
+    """Ciornă de test în Buffer pe cele 3 canale, cu un clip Spa: nu se publică nimic."""
+    import requests as _rq
+    from bot import buffer
+    import tempfile as _tf
+    p = Path(_tf.mkdtemp()) / "spa_1966_test.mp4"
+    p.write_bytes(_rq.get("https://github.com/RedBullG/motorsport-bot/releases/download/reserve-clips/spa_1966.mp4",
+                          timeout=120).content)
+    texts = {"yt_title": "TEST – Spa 1966 (ciornă, ștergeți)", "yt_desc": "TEST – ciornă creată de bot, nu se publică.",
+             "ig_caption": "TEST – ciornă creată de bot, nu se publică.", "tiktok": "TEST – ciornă, nu se publică."}
+    import datetime as _d
+    ids, errors, when = buffer.schedule(p, texts, when=_d.datetime(2027, 1, 20, 12, 0, tzinfo=_d.timezone.utc),
+                                        draft=True)
+    log(f"Buffer test: create {ids} · erori {errors}")
+
+
 def cmd_reserve_test(args):
     """Trimite în grupul de test următorul clip de rezervă, exact cum ar pleca la nevoie."""
     from bot import reserve
@@ -1753,6 +1769,7 @@ if __name__ == "__main__":
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
+    bt = sub.add_parser("buffer-test"); bt.set_defaults(f=cmd_buffer_test)
     bc = sub.add_parser("buffer-check"); bc.set_defaults(f=cmd_buffer_check)
     rt = sub.add_parser("reserve-test"); rt.add_argument("--test", action="store_true"); rt.set_defaults(f=cmd_reserve_test)
     ye = sub.add_parser("yearend"); ye.add_argument("--test", action="store_true"); ye.add_argument("--render-only", action="store_true"); ye.set_defaults(f=cmd_yearend)
