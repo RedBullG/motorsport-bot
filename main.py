@@ -186,9 +186,18 @@ from bot.verify import Rejected  # noqa: E402
 def _day_stat(conn, key, n=1):
     """Contoare pe zi pentru raportul de seară: postate, corectate, prudente, respinse, rezerve."""
     k = f"daystat:{_now_local():%Y-%m-%d}"
-    d = storage.kv_get(conn, k, {}) or {}
+    d = _kv_json(conn, k)
     d[key] = d.get(key, 0) + n
-    storage.kv_set(conn, k, d)
+    storage.kv_set(conn, k, json.dumps(d))
+
+
+def _kv_json(conn, k):
+    raw = storage.kv_get(conn, k)
+    try:
+        v = json.loads(raw) if raw else {}
+        return v if isinstance(v, dict) else {}
+    except Exception:
+        return {}
 
 
 def send_engagement_extras(conn, content, bg, accent, folder, test=False):
@@ -627,7 +636,7 @@ def run_specials(conn):
     # 00) Raportul de seară al verificării (un rând), după 21:30
     if (now.hour, now.minute) >= (21, 30) and not _special_sent(conn, f"daystat-sent:{today}"):
         _special_done(conn, f"daystat-sent:{today}")
-        d = storage.kv_get(conn, f"daystat:{today}", {}) or {}
+        d = _kv_json(conn, f"daystat:{today}")
         if d:
             telegram.notify(f"📊 Azi: {d.get('posted', 0)} postări trimise · {d.get('fixed', 0)} corectate automat · "
                             f"{d.get('safe', 0)} în varianta prudentă · {d.get('rejected', 0)} știri respinse · "

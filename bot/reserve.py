@@ -120,7 +120,7 @@ def clips():
 def next_clip(conn, today):
     """Primul clip aprobat, construit, disponibil azi și nefolosit; altfel cel mai vechi folosit (după 30 de zile)."""
     from . import storage
-    used = storage.kv_get(conn, "reserve_used", {}) or {}
+    used = json.loads(storage.kv_get(conn, "reserve_used") or "{}")
     ok = [c for c in clips() if c.get("approved") and c.get("built") and c.get("available_from", "") <= str(today)]
     fresh = [c for c in ok if c["id"] not in used]
     if fresh:
@@ -131,7 +131,7 @@ def next_clip(conn, today):
 
 def stock(conn, today):
     from . import storage
-    used = storage.kv_get(conn, "reserve_used", {}) or {}
+    used = json.loads(storage.kv_get(conn, "reserve_used") or "{}")
     return sum(1 for c in clips() if c.get("approved") and c.get("built") and c["id"] not in used
                and c.get("available_from", "") <= str(today))
 
@@ -153,6 +153,6 @@ def send(conn, clip, today, test=False):
                              clip["caption"], 0, clip["title"], clip.get("episode_url") or config.YOUTUBE_URL,
                              tiktok=clip["tiktok"])
     if not test:
-        used = storage.kv_get(conn, "reserve_used", {}) or {}
+        used = json.loads(storage.kv_get(conn, "reserve_used") or "{}")
         used[clip["id"]] = str(today.toordinal())
-        storage.kv_set(conn, "reserve_used", used)
+        storage.kv_set(conn, "reserve_used", json.dumps(used))
