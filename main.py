@@ -889,7 +889,12 @@ def cmd_run(args):
         process_feedback(conn)
         process_buffer_due(conn)
     if args.dry_run or args.force or args.video_sample:
-        run_post(conn, args)
+        res = run_post(conn, args)
+        if res and args.force and not args.dry_run and not args.video_sample:
+            slot, key = due_slot(conn)
+            if key:                                   # postarea forțată ține locul orei fixe apropiate:
+                storage.kv_set(conn, key, 1)          # altfel ar ieși două postări la 10 minute (31 dec)
+                log(f"Postarea forțată ține locul orei {slot}.")
         return
     stories = None
     # 0) Postări speciale programate (calendar, săptămâna cursei, „Cum funcționează”)
