@@ -117,7 +117,8 @@ VERIFY_SCHEMA = {
                                     "languages. Empty if none. Do not list style preferences."}},
     "required": ["is_news", "claims", "problems"]}
 
-VERIFY_SYSTEM = ("You are a strict fact-checker for a motorsport news account. You get the SOURCE articles and our "
+VERIFY_SYSTEM = ("You are a strict fact-checker for a motorsport news account. You get the SOURCE articles (they may "
+                 "be in Romanian or another language: compare meaning, not wording) and our "
                  "POST. List every factual claim in the post and check it against the SOURCE only, never against "
                  "your own memory: a claim that is true in real life but not in the source is NOT supported. "
                  "Opinions in the poll ('Big news or overhyped?') are not claims. Be precise and do not invent "

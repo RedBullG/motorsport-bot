@@ -94,7 +94,12 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
     choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
                                       topics=storage.recent_topics(conn),
                                       recent_24h=storage.headlines_since(conn, 24))
-    for attempt in range(3):
+    import time as _time
+    t_start = _time.time()
+    for attempt in range(config.MAX_STORY_TRIES):
+        if attempt and _time.time() - t_start > config.MAX_TRY_MINUTES * 60:
+            log("Timpul pentru încercări s-a terminat.")
+            break
         log(f"Alegere ({config.TEXT_AI}): {choice} – {reason}")
         if choice < 0 or choice >= len(stories):
             return None
@@ -113,13 +118,13 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
             choice, reason = writer.pick_story(stories, storage.recent_headlines(conn), feedback,
                                               topics=storage.recent_topics(conn),
                                       recent_24h=storage.headlines_since(conn, 24))
-    log("Nicio știre n-a trecut verificarea în 3 încercări.")
+    log("Nicio știre n-a trecut verificarea.")
     if not dry_run:
         from bot import reserve, telegram
         today = _now_local().date()
         clip = None
         try:
-            clip = reserve.next_clip(conn, today)
+            clip = reserve.next_clip(conn, today) if config.RESERVE_ENABLED else None
             if clip:
                 reserve.send(conn, clip, today)
                 _day_stat(conn, "reserve")
@@ -131,8 +136,8 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
         except Exception as e:
             log(f"Rezerva a eșuat: {e}")
         _day_stat(conn, "empty")
-        telegram.notify("⚠️ Postarea programată acum n-a ieșit: 3 știri la rând n-au trecut verificarea"
-                        + (" și nici rezerva n-a mers" if clip else " și nu mai am rezerve") + ". Restul zilei merge normal.")
+        telegram.notify("⚠️ Postarea programată acum n-a ieșit: nicio știre de azi n-a trecut verificarea"
+                        + (" și nici rezerva n-a mers" if clip else "") + ". Restul zilei merge normal.")
     return None
 
 

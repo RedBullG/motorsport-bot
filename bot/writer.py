@@ -111,6 +111,10 @@ WHAT OUR AUDIENCE WATCHES MOST (Instagram + YouTube analytics, Dec 2026), in ord
 2) Useful, saveable stories: calendars, launch dates, rule changes explained, line-ups.
 3) Light, fun, personality stories (pranks, Secret Santa, funny quotes, off-track moments).
 WEC, WRC, Dakar and others stay welcome when the story is big or has a strong personality angle.
+4) Romanian drivers and riders, at home and abroad (F4, Formula Regional, GT, WEC, rallies), and the
+   road to F1 (F3, F4 prospects): our owner is Romanian and these stories are rare elsewhere in English.
+   A concrete Romanian result, signing or milestone is a strong pick, especially on quiet news days.
+   Sources may be in Romanian: that is fine, the post is written in English.
 We post only 3 times a day, so every pick must be strong.
 Return -1 if nothing is genuinely worth posting."""
 
@@ -176,7 +180,10 @@ WRITE_SCHEMA = {
     "type": "object",
     "properties": {
         "series": {"type": "string", "enum": ["F1", "F2", "MOTOGP", "MOTO2", "WSBK", "WRC", "DAKAR", "WEC",
-                                              "GT", "DTM", "FORMULA E", "INDYCAR", "NASCAR", "OTHER"]},
+                                              "GT", "DTM", "FORMULA E", "INDYCAR", "NASCAR", "F3", "JUNIOR",
+                                              "ROMANIA", "OTHER"],
+                   "description": "ROMANIA for any story about a Romanian driver or rider (in any series) or a "
+                                  "Romanian event; JUNIOR for F4 / Formula Regional / karting"},
         "tag": {"type": "string",
                 "enum": ["BREAKING", "OFFICIAL", "RESULT", "ANALYSIS", "TECH", "RUMOUR", "QUOTE", "NEWS"],
                 "description": "RUMOUR whenever the main claim comes from media reports, sources or talks and is "
@@ -349,11 +356,13 @@ Rules:
 
 SERIES_TAGS = {"F1": "#F1", "F2": "#F2", "MOTOGP": "#MotoGP", "MOTO2": "#Moto2", "WSBK": "#WorldSBK",
                "WRC": "#WRC", "DAKAR": "#Dakar", "WEC": "#WEC", "GT": "#GTRacing", "DTM": "#DTM",
-               "FORMULA E": "#FormulaE", "INDYCAR": "#IndyCar", "NASCAR": "#NASCAR", "OTHER": "#Racing"}
+               "FORMULA E": "#FormulaE", "INDYCAR": "#IndyCar", "NASCAR": "#NASCAR", "F3": "#F3", "JUNIOR": "#RoadToF1",
+               "ROMANIA": "#RomanianMotorsport", "OTHER": "#Racing"}
 SERIES_WORDS = {"F1": "Formula One", "F2": "Formula 2", "MOTOGP": "MotoGP", "MOTO2": "Moto2",
                 "WSBK": "Superbike World Championship", "WRC": "World Rally Championship", "DAKAR": "Dakar Rally",
                 "WEC": "World Endurance Championship", "GT": "GT3 race", "DTM": "DTM", "FORMULA E": "Formula E",
-                "INDYCAR": "IndyCar", "NASCAR": "NASCAR Cup Series", "OTHER": "motor racing"}
+                "INDYCAR": "IndyCar", "NASCAR": "NASCAR Cup Series", "F3": "Formula 3",
+                "JUNIOR": "Formula 4 race car", "ROMANIA": "motor racing", "OTHER": "motor racing"}
 
 
 def _normalize(data, story):
@@ -448,7 +457,8 @@ def write_post(story, full_texts, extra=""):
         for a in story.articles[:3]:
             body = full_texts.get(a.link) or a.summary
             src_blocks.append(f"SOURCE: {a.source}\nTITLE: {a.title}\nTEXT:\n{body}")
-        user = "Write the post for this story.\n\n" + (extra + "\n\n" if extra else "") + \
+        user = "Write the post for this story (in English; if a source is in Romanian or another language, " \
+               "translate its facts faithfully).\n\n" + (extra + "\n\n" if extra else "") + \
                "\n\n---\n\n".join(src_blocks)
         try:
             data = _normalize(structured(WRITE_SYSTEM, user, WRITE_SCHEMA, "post_content"), story)

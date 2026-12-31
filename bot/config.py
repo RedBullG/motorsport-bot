@@ -42,6 +42,7 @@ BRAND_RED = (225, 6, 0)
 MS = "https://www.motorsport.com/rss/{}/news/"
 AS = "https://www.autosport.com/rss/{}/news/"
 GN = "https://news.google.com/rss/search?q={}+when:1d&hl=en-US&gl=US&ceid=US:en"
+GNRO = "https://news.google.com/rss/search?q={}+when:2d&hl=ro&gl=RO&ceid=RO:ro"   # presa românească
 FEEDS = {
     # Formula 1
     "Motorsport.com F1":      (MS.format("f1"), "F1"),
@@ -96,6 +97,15 @@ FEEDS = {
     "Motorsport.com NASCAR":  (MS.format("nascar-cup"), "NASCAR"),
     "Autosport NASCAR":       (AS.format("nascar"), "NASCAR"),
     "Google News NASCAR":     (GN.format("NASCAR+Cup+Series"), "NASCAR"),
+    # Juniori (F3, FRECA, F4) – drumul spre F1
+    "Motorsport.com F3":      (MS.format("fia-f3"), "F3"),
+    "Formula Scout":          ("https://formulascout.com/feed/", "JUNIOR"),
+    "Google News F4/FRECA":   (GN.format("%22Formula+4%22+OR+%22F4%22+championship+OR+%22Formula+Regional%22"), "JUNIOR"),
+    # Piloții români, acasă și în afară (31 dec 2026, cerut de George)
+    "Google News RO piloți":  (GNRO.format("%22pilotul+rom%C3%A2n%22+OR+%22pilot+rom%C3%A2n%22+OR+%22pilotii+romani%22"), "ROMANIA"),
+    "Google News RO nume":    (GNRO.format("%22Cosma+Cristofor%22+OR+Vii%C8%99oreanu+OR+Tempestini+OR+Ugran+OR+Tudurachi+OR+%22Victor+Ionescu%22"), "ROMANIA"),
+    "Google News RO raliuri": (GNRO.format("%22Campionatul+Na%C8%9Bional+de+Raliuri%22+OR+%22Raliul%22+automobilism"), "ROMANIA"),
+    "Google News Romanian":   (GN.format("%22Romanian+driver%22+OR+%22Romanian+racing%22+OR+%22Romanian+rider%22"), "ROMANIA"),
 }
 
 # Doar articole mai noi de atât sunt luate în calcul
@@ -202,6 +212,9 @@ LINEUP_TRACKER = env("LINEUP_TRACKER", "1") == "1"   # grila 2027 se publică c�
 BUFFER_API_KEY = env("BUFFER_API_KEY")                 # programare automată YouTube + Instagram + TikTok
 BUFFER_DELAY_MIN = int(env("BUFFER_DELAY_MIN", 60))   # ora de veto: George poate șterge postarea din Buffer
 BUFFER_FIRST_COMMENT = env("BUFFER_FIRST_COMMENT", "0") == "1"   # doar pe planul plătit Essentials
+MAX_STORY_TRIES = int(env("MAX_STORY_TRIES", 6))     # câte știri de azi încearcă botul pentru un loc
+MAX_TRY_MINUTES = int(env("MAX_TRY_MINUTES", 32))    # după atât, nu mai începe o știre nouă (postarea are ora ei)
+RESERVE_ENABLED = env("RESERVE_ENABLED", "0") == "1"  # clipurile fixe din Circuit Stories: oprite (George vrea știri)
 VERIFY_AI = env("VERIFY_AI", "1") == "1"   # al doilea AI verifică fiecare postare față de sursă
 X_TEXT = env("X_TEXT", "0") == "1"   # George nu mai postează manual pe X (30 dec 2026)
 LETTERBOX_AB = env("LETTERBOX_AB", "0") == "1"   # pornit după ce George aprobă mostra
@@ -229,6 +242,9 @@ SERIES_STYLE = {
     "GT":        {"accent": (160, 90, 255), "dark": (12, 6, 22),   "label": "GT RACING"},
     "DTM":       {"accent": (240, 200, 0),  "dark": (18, 16, 4),   "label": "DTM"},
     "NASCAR":    {"accent": (255, 210, 0),  "dark": (18, 16, 6),   "label": "NASCAR"},
+    "F3":        {"accent": (230, 60, 140), "dark": (20, 6, 14),   "label": "FORMULA 3"},
+    "JUNIOR":    {"accent": (255, 140, 0),  "dark": (20, 12, 4),   "label": "ROAD TO F1"},
+    "ROMANIA":   {"accent": (252, 209, 22), "dark": (6, 10, 28),   "label": "ROMANIAN MOTORSPORT"},
     "OTHER":     {"accent": (225, 6, 0),    "dark": (14, 14, 18),  "label": "MOTORSPORT"},
 }
 
