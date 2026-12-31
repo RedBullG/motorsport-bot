@@ -217,6 +217,9 @@ BUFFER_DELAY_MIN = int(env("BUFFER_DELAY_MIN", 60))   # rezervă, dacă nu se d�
 BUFFER_MIN_VETO = int(env("BUFFER_MIN_VETO", 15))     # minim de minute între programare și publicare
 # Pe planul gratuit Buffer nu mai publică automat Shorts (dec 2026): „notification” = notificare pe telefon,
 # George publică din aplicația YouTube. Pe Essentials -> BUFFER_YT_MODE=automatic.
+YT_CLIENT_ID = env("YT_CLIENT_ID")                     # comentariul automat pe YouTube (OAuth al lui George)
+YT_CLIENT_SECRET = env("YT_CLIENT_SECRET")
+YT_REFRESH_TOKEN = env("YT_REFRESH_TOKEN")
 BUFFER_PUBLISH = env("BUFFER_PUBLISH", "0") == "1"   # pornit după testul cu ciorne
 # Aprobare: botul creează CIORNE la ora fixă; pleacă doar ce aprobă George în Buffer („Schedule Post”).
 BUFFER_APPROVAL = env("BUFFER_APPROVAL", "1") == "1"

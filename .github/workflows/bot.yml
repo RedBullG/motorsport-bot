@@ -39,6 +39,9 @@ jobs:
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
       BUFFER_PUBLISH: "1"   # postările zilnice merg prin Buffer (31 dec 2026)
       BUFFER_YT_MODE: automatic        # plan Essentials: YouTube Shorts publicate automat
       BUFFER_FIRST_COMMENT: "1"        # Essentials: primul comentariu pe Instagram automat

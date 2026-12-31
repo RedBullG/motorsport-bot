@@ -470,7 +470,7 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     file_id = ((sent or {}).get("video") or (sent or {}).get("document") or {}).get("file_id")
     queue_bluesky(conn, post_id, file_id, content)
     due = json.loads(storage.kv_get(conn, "buffer_due", "[]"))
-    due.append({"pid": post_id, "at": when.timestamp(), "ids": ids})
+    due.append({"pid": post_id, "at": when.timestamp(), "ids": ids, "first": first or ""})
     storage.kv_set(conn, "buffer_due", json.dumps(due))
     hist = json.loads(storage.kv_get(conn, "buffer_log", "[]"))[-30:]
     hist.append({"pid": post_id, "at": when.timestamp(), "ids": ids, "errors": errors})
@@ -502,16 +502,45 @@ def process_buffer_due(conn):
             continue
         alive = [s for s, v in st.items() if v in ("sent", "sending")]
         waiting = [s for s, v in st.items() if v in ("draft", "scheduled")]
+        if st.get("youtube") == "sent" and d.get("first") and not d.get("yt_commented"):
+            if yt_first_comment(d):
+                d["yt_commented"] = True
+            elif _t.time() < d["at"] + 3 * 3600:
+                waiting.append("youtube-comment")
         if not alive and waiting and _t.time() < d["at"] + 3 * 3600:
             left.append(d)                    # încă neaprobată / neplecată: mai verificăm până la 3 ore
             continue
         if alive:
             storage.update_post(conn, pid, status="posted")
-            publish_bluesky(conn, pid)
+            publish_bluesky(conn, pid)             # o singură dată (bsky_done)
+            if "youtube-comment" in waiting or (st.get("youtube") in ("draft", "scheduled")
+                                                and _t.time() < d["at"] + 3 * 3600):
+                left.append(d)                     # mai așteptăm comentariul YouTube / aprobarea YouTube
         else:
             storage.update_post(conn, pid, status="rejected")
             log(f"Buffer: postarea {pid} a fost ștearsă de George – nu pleacă pe Bluesky.")
     storage.kv_set(conn, "buffer_due", json.dumps(left))
+
+
+def yt_first_comment(d):
+    """Pune primul comentariu sub Short-ul publicat de Buffer. True dacă a reușit (sau nu e configurat)."""
+    from bot import buffer, telegram, ytcomment
+    if not ytcomment.enabled():
+        return True
+    try:
+        link = buffer.gql("query($i: PostId!) { post(input: {id: $i}) { externalLink } }",
+                          {"i": d["ids"]["youtube"]})["post"].get("externalLink")
+        vid = ytcomment.video_id(link)
+        if not vid:
+            log(f"YouTube: încă nu am linkul videoclipului ({link})")
+            return False
+        ytcomment.comment(vid, d["first"])
+        telegram.notify(f"💬 Comentariul a fost pus pe YouTube (youtube.com/shorts/{vid}). Fixează-l cu pin.")
+        log(f"YouTube: comentariu pus la {vid}")
+        return True
+    except Exception as e:
+        log(f"YouTube: comentariul a eșuat: {e}")
+        return False
 
 
 def queue_bluesky(conn, post_id, file_id, content):
@@ -1033,6 +1062,14 @@ def cmd_buffer_check(args):
         return
     org = buffer.organization_id()
     log(f"Organizație: {org}")
+    from bot import ytcomment
+    if ytcomment.enabled():
+        try:
+            log(f"YouTube (comentarii): conectat la canalul „{ytcomment.my_channel()}”")
+        except Exception as e:
+            log(f"YouTube (comentarii): EROARE {e}")
+    else:
+        log("YouTube (comentarii): lipsesc secretele YT_CLIENT_ID / YT_CLIENT_SECRET / YT_REFRESH_TOKEN")
     for c in buffer.channels(org):
         log(f"Canal: {c}")
     log("Introspecție:\n" + buffer.introspect())
