@@ -70,7 +70,7 @@ def _srt(cues, path):
 
 
 def build_clip(episode_mp4, info, texts, clip, out_path):
-    """Un clip vertical: episodul 16:9 pe fundal estompat, titlu sus, subtitrare mare, card final."""
+    """Un clip vertical: episodul 16:9 (fără banda de subtitrare mică de jos) pe fundal estompat, titlu sus, subtitrare mare, card final."""
     from .wow_video import subtitle_cues
     tmp = Path(tempfile.mkdtemp())
     seg = info["seg"]
@@ -86,14 +86,14 @@ def build_clip(episode_mp4, info, texts, clip, out_path):
     ov, ec = tmp / "ov.png", tmp / "end.png"
     overlay(ov, clip["title"], clip.get("label", "CIRCUIT STORIES"))
     end_card(ec, clip["episode_name"])
-    style = ("FontName=Barlow Condensed ExtraBold,FontSize=10,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+    style = ("FontName=Barlow Condensed ExtraBold,FontSize=11,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
              "BorderStyle=1,Outline=1.6,Shadow=0,Alignment=2,MarginV=55")
     body = tmp / "body.mp4"
     subprocess.run([
         "ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t0:.2f}", "-t", f"{d:.2f}", "-i", str(episode_mp4),
         "-i", str(ov), "-filter_complex",
         "[0:v]split[a][b];[a]scale=-2:1920,crop=1080:1920,boxblur=24:2,eq=brightness=-0.22[bg];"
-        "[b]scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2-60[v1];[v1][1:v]overlay=0:0[v2];"
+        "[b]crop=iw:ih*0.86:0:0,scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2-60[v1];[v1][1:v]overlay=0:0[v2];"
         f"[v2]subtitles={srt}:fontsdir={config.FONTS_DIR}:force_style='{style}',"
         f"fade=t=in:st=0:d=0.2,fade=t=out:st={d - 0.2:.2f}:d=0.2[v]",
         "-map", "[v]", "-map", "0:a", "-af", f"afade=t=in:d=0.15,afade=t=out:st={d - 0.25:.2f}:d=0.25",
