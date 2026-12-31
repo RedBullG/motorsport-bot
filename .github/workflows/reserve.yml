@@ -1,0 +1,21 @@
+name: reserve-clips
+on:
+  workflow_dispatch:
+    inputs:
+      args: {description: "--all = reconstruiește tot", default: ""}
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q -r requirements.txt
+      - run: which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: python scripts/build_reserve.py ${{ inputs.args }}
+      - run: |
+          git config user.name "motorsport-bot"; git config user.email "bot@users.noreply.github.com"
+          git add data/reserve && git commit -qm "Clipuri de rezervă construite" && (git push -q || (git pull --rebase -q && git push -q)) || echo "nimic nou"

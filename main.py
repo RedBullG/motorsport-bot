@@ -115,10 +115,24 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
                                       recent_24h=storage.headlines_since(conn, 24))
     log("Nicio știre n-a trecut verificarea în 3 încercări.")
     if not dry_run:
+        from bot import reserve, telegram
+        today = _now_local().date()
+        clip = None
+        try:
+            clip = reserve.next_clip(conn, today)
+            if clip:
+                reserve.send(conn, clip, today)
+                _day_stat(conn, "reserve")
+                log(f"Rezervă folosită: {clip['id']}")
+                left = reserve.stock(conn, today)
+                if left < 3:
+                    telegram.notify(f"🛟 Mai sunt doar {left} clipuri de rezervă nefolosite. Spune-i lui Claude să mai facă.")
+                return "reserve"
+        except Exception as e:
+            log(f"Rezerva a eșuat: {e}")
         _day_stat(conn, "empty")
-        from bot import telegram
-        telegram.notify("⚠️ Postarea programată acum n-a ieșit: 3 știri la rând n-au trecut verificarea. "
-                        "Restul zilei merge normal.")
+        telegram.notify("⚠️ Postarea programată acum n-a ieșit: 3 știri la rând n-au trecut verificarea"
+                        + (" și nici rezerva n-a mers" if clip else " și nu mai am rezerve") + ". Restul zilei merge normal.")
     return None
 
 
