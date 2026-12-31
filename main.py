@@ -410,7 +410,10 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     first = writer.first_comment(content)
     texts = {"yt_title": yt_title, "yt_desc": yt_desc, "ig_caption": caption, "tiktok": video.tiktok_text(content),
              "first_comment": first}
-    ids, errors, when = buffer.schedule(p, texts)
+    tags = [content.get("series") if content.get("series") not in (None, "OTHER") else "NEWS"]
+    if vrep and not vrep.startswith("✅"):
+        tags.append("CORECTAT")
+    ids, errors, when = buffer.schedule(p, texts, tags=tags)
     local = when.astimezone(ZoneInfo(config.TIMEZONE)).strftime("%H:%M")
     yt_note = "notificare pe telefon (publici tu din aplicația YouTube)" if config.BUFFER_YT_MODE == "notification" \
         else "automat"

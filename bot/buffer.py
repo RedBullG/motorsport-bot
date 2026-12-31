@@ -94,6 +94,39 @@ def upload_video(path, org=None):
 
 YT_CATEGORY_SPORTS = "17"
 
+TAG_COLORS = {"F1": "#E10600", "MOTOGP": "#FF5C00", "WRC": "#009CDE", "WEC": "#00C88C", "ROMANIA": "#FCD116",
+              "JUNIOR": "#FF8C00", "NEWS": "#8A8A8A", "BRIEFING": "#7B61FF", "CORECTAT": "#F5A623"}
+
+
+def tag_ids(names, org):
+    """Etichete interne în Buffer (doar pentru filtrare și statistici; nu apar pe rețele). Le creează la nevoie."""
+    q = "query($o: OrganizationId!) { tagsV2(first: 100, input: {organizationId: $o}) { edges { node { id name } } } }"
+    try:
+        have = {e["node"]["name"].lower(): e["node"]["id"] for e in gql(q, {"o": org})["tagsV2"]["edges"]}
+    except Exception as e:
+        print(f"  [buffer] etichete indisponibile: {e}")
+        return []
+    out = []
+    m = ("mutation($o: OrganizationId!, $t: TagToCreateInput!) { createTag(input: {organizationId: $o, tag: $t}) { "
+         "... on TagActionSuccess { tag { id } } ... on InvalidInputError { message } ... on DuplicateError { message } "
+         "... on LimitReachedError { message } } }")
+    for n in names:
+        if not n:
+            continue
+        if n.lower() in have:
+            out.append(have[n.lower()])
+            continue
+        try:
+            res = gql(m, {"o": org, "t": {"name": n, "color": TAG_COLORS.get(n.upper(), "#8A8A8A")}})["createTag"]
+            if res.get("tag"):
+                out.append(res["tag"]["id"])
+                have[n.lower()] = res["tag"]["id"]
+            else:
+                print(f"  [buffer] eticheta {n}: {res.get('message')}")
+        except Exception as e:
+            print(f"  [buffer] eticheta {n}: {e}")
+    return out
+
 
 def _metadata(service, texts):
     if service == "youtube":
@@ -119,13 +152,14 @@ def _text(service, texts):
     return texts["ig_caption"][:2200]
 
 
-def schedule(path, texts, when=None, draft=False):
+def schedule(path, texts, when=None, draft=False, tags=()):
     """Programează videoclipul pe toate canalele conectate. Întoarce {service: post_id} și ora (UTC)."""
     org = organization_id()
     chans = channel_map(org)
     if not chans:
         raise RuntimeError("Buffer: niciun canal YouTube/Instagram/TikTok conectat")
     aid = upload_video(path, org)
+    tids = tag_ids(list(tags), org) if tags else []
     when = when or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=config.BUFFER_DELAY_MIN))
     due = when.strftime("%Y-%m-%dT%H:%M:%S.000Z")
     q = ("mutation($in: CreatePostInput!) { createPost(input: $in) { "
@@ -137,6 +171,8 @@ def schedule(path, texts, when=None, draft=False):
                "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aid}}]}
         if draft:
             inp["saveToDraft"] = True
+        if tids:
+            inp["tagIds"] = tids
         meta = _metadata(service, texts)
         if meta:
             inp["metadata"] = meta
