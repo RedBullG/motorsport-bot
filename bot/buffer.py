@@ -187,6 +187,17 @@ def schedule(path, texts, when=None, draft=False, tags=()):
     return out, errors, when
 
 
+def post_status(post_id):
+    """draft / scheduled / sending / sent / error, sau None dacă postarea a fost ștearsă."""
+    try:
+        d = gql("query($i: PostId!) { post(input: {id: $i}) { id status } }", {"i": post_id})
+        return (d.get("post") or {}).get("status")
+    except RuntimeError as e:
+        if "not found" in str(e).lower() or "notfound" in str(e).lower():
+            return None
+        raise
+
+
 def post_exists(post_id):
     """True dacă postarea mai e în Buffer (programată sau publicată); False dacă George a șters-o."""
     try:

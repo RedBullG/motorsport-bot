@@ -40,6 +40,8 @@ jobs:
       BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
       BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       BUFFER_PUBLISH: "1"   # postările zilnice merg prin Buffer (31 dec 2026)
+      BUFFER_YT_MODE: automatic        # plan Essentials: YouTube Shorts publicate automat
+      BUFFER_FIRST_COMMENT: "1"        # Essentials: primul comentariu pe Instagram automat
       UPLOADPOST_API_KEY: ${{ secrets.UPLOADPOST_API_KEY }}
       UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}

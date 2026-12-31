@@ -439,24 +439,33 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     tags = [content.get("series") if content.get("series") not in (None, "OTHER") else "NEWS"]
     if vrep and not vrep.startswith("✅"):
         tags.append("CORECTAT")
-    ids, errors, when = buffer.schedule(p, texts, when=buffer_time(), tags=tags)
+    approval = config.BUFFER_APPROVAL
+    ids, errors, when = buffer.schedule(p, texts, when=buffer_time(), tags=tags, draft=approval)
     local = when.astimezone(ZoneInfo(config.TIMEZONE)).strftime("%H:%M")
     yt_note = "notificare pe telefon (publici tu din aplicația YouTube)" if config.BUFFER_YT_MODE == "notification" \
         else "automat"
-    lines = [f"📅 PROGRAMAT ÎN BUFFER pentru {local}", f"📰 {content['headline']}", ""]
+    head = (f"🟡 DE APROBAT ÎN BUFFER – pentru {local}" if approval else f"📅 PROGRAMAT ÎN BUFFER pentru {local}")
+    lines = [head, f"📰 {content['headline']}", ""]
     for s, label in (("instagram", "Instagram Reels: automat"), ("tiktok", "TikTok: automat"),
                      ("youtube", f"YouTube Shorts: {yt_note}")):
         lines.append(("✅ " if s in ids else "❌ ") + label + (f" – eroare: {errors[s][:150]}" if s in errors else ""))
-    lines += ["", f"🔎 {vrep or 'verificare: -'}", f"🔗 Sursa: {story.main.link}", "",
-              f"Dacă e ceva greșit, șterge postarea din aplicația Buffer până la {local}. "
-              "Dacă nu faci nimic, pleacă singură (și pe Bluesky)."]
+    lines += ["", f"🔎 {vrep or 'verificare: -'}", f"🔗 Sursa: {story.main.link}", ""]
+    if approval:
+        lines.append(f"✅ Ca să plece: în aplicația Buffer → Drafts (Ciorne), deschide fiecare din cele 3 ciorne și "
+                     f"apasă „Schedule Post” (ora {local} e deja setată). Dacă nu aprobi, nu pleacă nimic "
+                     "(nici pe Bluesky).")
+    else:
+        lines.append(f"Dacă e ceva greșit, șterge postarea din aplicația Buffer până la {local}. "
+                     "Dacă nu faci nimic, pleacă singură (și pe Bluesky).")
     with open(p, "rb") as fh:
         sent = telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "\n".join(lines)[:1024],
                                                 "supports_streaming": "true", "width": 1080, "height": 1920,
                                                 "duration": int(info.get("duration", 0))},
                              files={"video": ("short.mp4", fh, "video/mp4")})
-    if first and not config.BUFFER_FIRST_COMMENT:
-        telegram.notify("💬 Primul comentariu (opțional, pune-l și fixează-l după ce apare):")
+    if first:
+        telegram.notify("💬 Primul comentariu – " + ("pe Instagram îl pune Buffer automat; fixează-l cu pin. Pe "
+                        "TikTok și YouTube pune-l tu și fixează-l:" if config.BUFFER_FIRST_COMMENT else
+                        "pune-l și fixează-l după ce apare:"))
         telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": first})
     file_id = ((sent or {}).get("video") or (sent or {}).get("document") or {}).get("file_id")
     queue_bluesky(conn, post_id, file_id, content)
@@ -480,16 +489,21 @@ def process_buffer_due(conn):
     due = json.loads(storage.kv_get(conn, "buffer_due", "[]"))
     left = []
     for d in due:
-        if _t.time() < d["at"] + 300:
+        if _t.time() < d["at"] + 600:
             left.append(d)
             continue
         pid = d["pid"]
         try:
-            alive = [s for s, i in d["ids"].items() if s != "youtube" and buffer.post_exists(i)]
+            st = {s: buffer.post_status(i) for s, i in d["ids"].items()}
         except Exception as e:
             log(f"Buffer: nu pot verifica postarea {pid}: {e}")
             if _t.time() < d["at"] + 6 * 3600:
                 left.append(d)
+            continue
+        alive = [s for s, v in st.items() if v in ("sent", "sending")]
+        waiting = [s for s, v in st.items() if v in ("draft", "scheduled")]
+        if not alive and waiting and _t.time() < d["at"] + 3 * 3600:
+            left.append(d)                    # încă neaprobată / neplecată: mai verificăm până la 3 ore
             continue
         if alive:
             storage.update_post(conn, pid, status="posted")
