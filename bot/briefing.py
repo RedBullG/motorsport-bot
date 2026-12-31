@@ -31,8 +31,11 @@ SCHEMA = {
         "pick_why": {"type": "string", "description": "In ENGLISH, max 90 characters: why the most important "
                                                      "real news story is the biggest of the night, a confident "
                                                      "pundit's take using ONLY facts given"},
-        "pick": {"type": "integer", "description": "The story number (n) that pick_why is about"}},
-    "required": ["items", "pick_why", "pick"]}
+        "pick": {"type": "integer", "description": "The story number (n) that pick_why is about"},
+        "ro": {"type": "string", "description": "Entirely in Romanian (with diacritics, no English words or "
+                                                "phrases), one natural sentence, max 200 characters, summing up "
+                                                "the real news stories"}},
+    "required": ["items", "pick_why", "pick", "ro"]}
 
 SYSTEM = ("You write a morning motorsport news briefing for Instagram Reels. For each numbered story write a short "
           "headline and one sentence with the key fact. Use ONLY facts in the given text: never add roles, teams, "
@@ -75,7 +78,7 @@ def write(stories, n=4):
     base = [{"title": re.sub(r"\s+-\s+[^-]+$", "", s.main.title).strip(),
              "line": _first_sentence(s.main.summary), "series": s.main.series,
              "source": display_source(s.main), "link": s.main.link} for s in stories]
-    extra = {"pick_why": "", "pick": 1}
+    extra = {"pick_why": "", "pick": 1, "ro": ""}
     keep = list(range(len(base)))
     try:
         from .writer import structured
@@ -91,7 +94,8 @@ def write(stories, n=4):
                 if it.get("news") is False:
                     drop.add(i)
         keep = [i for i in range(len(base)) if i not in drop]
-        extra = {"pick_why": str(res.get("pick_why") or "").strip()[:110], "pick": int(res.get("pick") or 1)}
+        extra = {"pick_why": str(res.get("pick_why") or "").strip()[:110], "pick": int(res.get("pick") or 1),
+                 "ro": str(res.get("ro") or "").strip()[:240]}
         print(f"  [briefing] eliminate (nu sunt știri): {[base[i]['title'] for i in sorted(drop)]}")
     except Exception as e:
         print(f"  [briefing] fără AI: {e}")
@@ -151,9 +155,10 @@ def texts(items, now_local):
             tags.append(t)
     tags = (tags + ["#MotorsportNews", "#Racing"])[:5]
     sources = ", ".join(sorted({it["source"] for it in items if it["source"]})) or "News"
+    ro = (items[0].get("_extra") or {}).get("ro", "")
     caption = (f"☕ {items[0]['title']} – and {len(items) - 1} more stories you missed overnight\n\n{long_lines}\n\n"
                f"🗳️ Which one matters most? Reply with its number 👇\n"
-               f"🔔 Follow for your briefing every morning.\n\n" +
+               f"🔔 Follow for your briefing every morning.\n\n" + (f"🇷🇴 {ro}\n\n" if ro else "") +
                f"Source: {sources}\n\n" + " ".join(tags))
     yt_title = f"Motorsport Morning Briefing – {day} #Shorts"
     yt_desc = (f"☕ {len(items)} motorsport stories from overnight, in under a minute.\n\n{long_lines}\n\n"
