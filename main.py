@@ -328,7 +328,13 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
             if vrep and not vrep.startswith("✅"):
                 _day_stat(conn, "fixed" if vrep.startswith("🔧") else "safe")
                 telegram.notify(f"🔎 Verificare: {vrep}. Aruncă o privire pe text înainte să postezi.")
-            if fmt == "video":
+            if fmt == "video" and config.BUFFER_PUBLISH and not breaking_needs_manual(breaking):
+                from bot import video
+                yt_title, yt_desc = video.youtube_texts(content, story)
+                p, info, _ = videos[0]
+                send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep)
+                channel.publish_video(p, caption, info, story.main.link)
+            elif fmt == "video":
                 from bot import video
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
@@ -391,6 +397,74 @@ def _send_video_only(path, caption, info):
                                          "supports_streaming": "true", "width": 1080, "height": 1920,
                                          "duration": int(info.get("duration", 0))},
                       files={"video": ("short.mp4", fh, "video/mp4")})
+
+
+def breaking_needs_manual(breaking):
+    return False                      # și știrile de ultimă oră merg prin Buffer (tot cu ora de veto)
+
+
+def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep=""):
+    """Programează în Buffer (Instagram + TikTok automat, YouTube cu notificare) și trimite lui George o fișă."""
+    from zoneinfo import ZoneInfo
+    from bot import buffer, telegram, video, writer
+    first = writer.first_comment(content)
+    texts = {"yt_title": yt_title, "yt_desc": yt_desc, "ig_caption": caption, "tiktok": video.tiktok_text(content),
+             "first_comment": first}
+    ids, errors, when = buffer.schedule(p, texts)
+    local = when.astimezone(ZoneInfo(config.TIMEZONE)).strftime("%H:%M")
+    yt_note = "notificare pe telefon (publici tu din aplicația YouTube)" if config.BUFFER_YT_MODE == "notification" \
+        else "automat"
+    lines = [f"📅 PROGRAMAT ÎN BUFFER pentru {local}", f"📰 {content['headline']}", ""]
+    for s, label in (("instagram", "Instagram Reels: automat"), ("tiktok", "TikTok: automat"),
+                     ("youtube", f"YouTube Shorts: {yt_note}")):
+        lines.append(("✅ " if s in ids else "❌ ") + label + (f" – eroare: {errors[s][:150]}" if s in errors else ""))
+    lines += ["", f"🔎 {vrep or 'verificare: -'}", f"🔗 Sursa: {story.main.link}", "",
+              f"Dacă e ceva greșit, șterge postarea din aplicația Buffer până la {local}. "
+              "Dacă nu faci nimic, pleacă singură (și pe Bluesky)."]
+    with open(p, "rb") as fh:
+        sent = telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "\n".join(lines)[:1024],
+                                                "supports_streaming": "true", "width": 1080, "height": 1920,
+                                                "duration": int(info.get("duration", 0))},
+                             files={"video": ("short.mp4", fh, "video/mp4")})
+    if first and not config.BUFFER_FIRST_COMMENT:
+        telegram.notify("💬 Primul comentariu (opțional, pune-l și fixează-l după ce apare):")
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": first})
+    file_id = ((sent or {}).get("video") or (sent or {}).get("document") or {}).get("file_id")
+    queue_bluesky(conn, post_id, file_id, content)
+    due = json.loads(storage.kv_get(conn, "buffer_due", "[]"))
+    due.append({"pid": post_id, "at": when.timestamp(), "ids": ids})
+    storage.kv_set(conn, "buffer_due", json.dumps(due))
+    if errors and not ids:
+        raise RuntimeError(f"Buffer n-a programat nimic: {errors}")
+
+
+def process_buffer_due(conn):
+    """După ora programată: dacă postarea mai e în Buffer (George n-a șters-o), pleacă și pe Bluesky."""
+    import time as _t
+    from bot import buffer
+    if not buffer.enabled():
+        return
+    due = json.loads(storage.kv_get(conn, "buffer_due", "[]"))
+    left = []
+    for d in due:
+        if _t.time() < d["at"] + 300:
+            left.append(d)
+            continue
+        pid = d["pid"]
+        try:
+            alive = [s for s, i in d["ids"].items() if s != "youtube" and buffer.post_exists(i)]
+        except Exception as e:
+            log(f"Buffer: nu pot verifica postarea {pid}: {e}")
+            if _t.time() < d["at"] + 6 * 3600:
+                left.append(d)
+            continue
+        if alive:
+            storage.update_post(conn, pid, status="posted")
+            publish_bluesky(conn, pid)
+        else:
+            storage.update_post(conn, pid, status="rejected")
+            log(f"Buffer: postarea {pid} a fost ștearsă de George – nu pleacă pe Bluesky.")
+    storage.kv_set(conn, "buffer_due", json.dumps(left))
 
 
 def queue_bluesky(conn, post_id, file_id, content):
@@ -780,6 +854,7 @@ def cmd_run(args):
     conn = storage.connect()
     if not args.dry_run and not args.video_sample:     # testele nu ating butoanele/istoricul
         process_feedback(conn)
+        process_buffer_due(conn)
     if args.dry_run or args.force or args.video_sample:
         run_post(conn, args)
         return

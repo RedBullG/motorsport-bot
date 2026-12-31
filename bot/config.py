@@ -214,6 +214,7 @@ BUFFER_API_KEY = env("BUFFER_API_KEY")                 # programare automată Yo
 BUFFER_DELAY_MIN = int(env("BUFFER_DELAY_MIN", 60))   # ora de veto: George poate șterge postarea din Buffer
 # Pe planul gratuit Buffer nu mai publică automat Shorts (dec 2026): „notification” = notificare pe telefon,
 # George publică din aplicația YouTube. Pe Essentials -> BUFFER_YT_MODE=automatic.
+BUFFER_PUBLISH = env("BUFFER_PUBLISH", "0") == "1"   # pornit după testul cu ciorne
 BUFFER_YT_MODE = env("BUFFER_YT_MODE", "notification")
 BUFFER_YT_TYPE = env("BUFFER_YT_TYPE", "short")        # PostType pentru YouTube Shorts
 BUFFER_FIRST_COMMENT = env("BUFFER_FIRST_COMMENT", "0") == "1"   # doar pe planul plătit Essentials
