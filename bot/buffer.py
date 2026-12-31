@@ -176,7 +176,7 @@ def introspect():
     for n in ["CreatePostInput", "PostInputMetaData", "YoutubePostMetadataInput", "InstagramPostMetadataInput",
               "TikTokPostMetadataInput", "AssetInput", "PostAssetInput", "AssetsInput", "VideoAssetInput",
               "VideoMetadataInput", "SchedulingType", "ShareMode", "PostInput", "Post", "PostStatus",
-              "DeletePostInput", "YoutubePrivacy", "PostType", "YoutubeLicense", "CreateTagInput", "TagsInput", "Tag", "TagResponse"]:
+              "DeletePostInput", "YoutubePrivacy", "PostType", "YoutubeLicense", "CreateTagInput", "TagToCreateInput", "TagsInput", "TagsFiltersInput", "Tag", "Organization", "CreateTagPayload", "CreateTagResponse"]:
         try:
             t = gql(q, {"n": n})["__type"]
         except Exception as e:
@@ -192,9 +192,13 @@ def introspect():
     try:
         sc = gql("{ __schema { mutationType { fields { name } } } }")["__schema"]
         lines.append("MUTATIONS: " + ", ".join(f["name"] for f in sc["mutationType"]["fields"]))
+        mt = gql("{ __schema { mutationType { fields { name type { name kind ofType { name } } } } } }")
+        for f in mt["__schema"]["mutationType"]["fields"]:
+            if f["name"] in ("createTag", "createPost"):
+                lines.append(f"M {f['name']} -> {f['type']}")
         qf = gql("{ __schema { queryType { fields { name args { name type { name ofType { name } } } } } } }")
         for f in qf["__schema"]["queryType"]["fields"]:
-            if f["name"] in ("tags", "tag", "post", "posts"):
+            if "tag" in f["name"].lower():
                 lines.append(f"Q {f['name']}(" + ", ".join(a["name"] + ":" + str((a["type"].get("name") or (a["type"].get("ofType") or {}).get("name"))) for a in f["args"]) + ")")
     except Exception as e:
         lines.append(f"MUTATIONS: ERR {e}")
