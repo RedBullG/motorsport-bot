@@ -176,7 +176,7 @@ def introspect():
     for n in ["CreatePostInput", "PostInputMetaData", "YoutubePostMetadataInput", "InstagramPostMetadataInput",
               "TikTokPostMetadataInput", "AssetInput", "PostAssetInput", "AssetsInput", "VideoAssetInput",
               "VideoMetadataInput", "SchedulingType", "ShareMode", "PostInput", "Post", "PostStatus",
-              "DeletePostInput", "YoutubePrivacy", "PostType", "YoutubeLicense"]:
+              "DeletePostInput", "YoutubePrivacy", "PostType", "YoutubeLicense", "CreateTagInput", "TagsInput", "Tag", "TagResponse"]:
         try:
             t = gql(q, {"n": n})["__type"]
         except Exception as e:
@@ -192,6 +192,10 @@ def introspect():
     try:
         sc = gql("{ __schema { mutationType { fields { name } } } }")["__schema"]
         lines.append("MUTATIONS: " + ", ".join(f["name"] for f in sc["mutationType"]["fields"]))
+        qf = gql("{ __schema { queryType { fields { name args { name type { name ofType { name } } } } } } }")
+        for f in qf["__schema"]["queryType"]["fields"]:
+            if f["name"] in ("tags", "tag", "post", "posts"):
+                lines.append(f"Q {f['name']}(" + ", ".join(a["name"] + ":" + str((a["type"].get("name") or (a["type"].get("ofType") or {}).get("name"))) for a in f["args"]) + ")")
     except Exception as e:
         lines.append(f"MUTATIONS: ERR {e}")
     return "\n".join(lines)
