@@ -17,13 +17,21 @@ SCHEMA = {
             "n": {"type": "integer", "description": "The story number given in the input"},
             "title": {"type": "string", "description": "Max 8 words, punchy, factual headline"},
             "line": {"type": "string", "description": "One sentence, max 130 characters: the key fact, "
-                                                      "using ONLY information in the input"}},
-        "required": ["n", "title", "line"]}},
-        "pick_why": {"type": "string", "description": "Max 90 characters: why story 1 is the biggest of the night, "
-                                                     "a confident pundit's take using ONLY facts given"},
-        "ro": {"type": "string", "description": "One natural Romanian sentence (with diacritics), max 200 "
-                                                "characters, summing up the four stories"}},
-    "required": ["items", "pick_why", "ro"]}
+                                                      "using ONLY information in the input. It must say something "
+                                                      "concrete (who did what, a number, a decision), never just "
+                                                      "restate the headline"},
+            "news": {"type": "boolean", "description": "true ONLY if the story reports a concrete new event, "
+                                                        "decision, result, signing, rule change or quote. false for "
+                                                        "season reviews, 'key moments' or best-of lists, features, "
+                                                        "opinion pieces, nostalgia and pop-culture tie-ins (anime, "
+                                                        "games, films), or when the input has too little to explain "
+                                                        "it to a casual fan"}},
+        "required": ["n", "title", "line", "news"]}},
+        "pick_why": {"type": "string", "description": "In ENGLISH, max 90 characters: why the most important "
+                                                     "real news story is the biggest of the night, a confident "
+                                                     "pundit's take using ONLY facts given"},
+        "pick": {"type": "integer", "description": "The story number (n) that pick_why is about"}},
+    "required": ["items", "pick_why", "pick"]}
 
 SYSTEM = ("You write a morning motorsport news briefing for Instagram Reels. For each numbered story write a short "
           "headline and one sentence with the key fact. Use ONLY facts in the given text: never add roles, teams, "
@@ -38,7 +46,9 @@ WEIGHT = {"F1": 3.0, "MOTOGP": 2.0, "WEC": 1.2, "WRC": 1.2, "DAKAR": 1.4, "INDYC
 def pick(stories, since_ts, n=4):
     """Știrile de peste noapte, după importanță (surse multe, campionate mari), cel mult 2 pe campionat."""
     roundup = re.compile(r"\b(review|reviewed|ranking|ranked|rated|ratings|best of|top \d+|quiz|podcast|live|"
-                         r"moments of|year in|recap|gallery|in pictures|power rankings)\b", re.I)
+                         r"moments of|key moments|moments from|year in|recap|gallery|in pictures|power rankings|season review|"
+                         r"looking back|look back|lookback|what we learned|highs and lows|report card|verdict|"
+                         r"story of|biggest|greatest|memorable|unforgettable)\b", re.I)
     fresh = [s for s in stories if s.newest >= since_ts and s.main.title and not roundup.search(s.main.title)]
     fresh.sort(key=lambda s: -(s.score() * WEIGHT.get(s.main.series, 0.6)))
     out, per = [], {}
@@ -58,31 +68,41 @@ def _first_sentence(text, limit=130):
     return s if len(s) <= limit else s[:limit].rsplit(" ", 1)[0] + "…"
 
 
-def write(stories):
+def write(stories, n=4):
     """Titlu + o propoziție pentru fiecare știre (Gemini), cu variantă de rezervă din titlul și rezumatul sursei."""
     from .sources import display_source
     base = [{"title": re.sub(r"\s+-\s+[^-]+$", "", s.main.title).strip(),
              "line": _first_sentence(s.main.summary), "series": s.main.series,
              "source": display_source(s.main), "link": s.main.link} for s in stories]
-    extra = {"pick_why": "", "ro": ""}
+    extra = {"pick_why": "", "pick": 1}
+    keep = list(range(len(base)))
     try:
         from .writer import structured
         user = "\n\n".join(f"{i + 1}. {b['title']}\n{(s.main.summary or '')[:700]}"
                            for i, (b, s) in enumerate(zip(base, stories)))
         res = structured(SYSTEM, user, SCHEMA, "briefing", heavy=False, max_tokens=1500)
+        drop = set()
         for it in res.get("items", []):
             i = int(it.get("n", 0)) - 1
             if 0 <= i < len(base) and it.get("title") and it.get("line"):
                 base[i]["title"] = it["title"].strip()[:80]
                 base[i]["line"] = it["line"].strip()[:160]
-        extra = {"pick_why": str(res.get("pick_why") or "").strip()[:110], "ro": str(res.get("ro") or "").strip()[:240]}
+                if it.get("news") is False:
+                    drop.add(i)
+        keep = [i for i in range(len(base)) if i not in drop]
+        extra = {"pick_why": str(res.get("pick_why") or "").strip()[:110], "pick": int(res.get("pick") or 1)}
+        print(f"  [briefing] eliminate (nu sunt știri): {[base[i]['title'] for i in sorted(drop)]}")
     except Exception as e:
         print(f"  [briefing] fără AI: {e}")
     for b in base:
         if not b["line"]:
             b["line"] = b["title"]
-    base[0]["_extra"] = extra
-    return base
+    pick_i = extra["pick"] - 1
+    order = ([pick_i] if pick_i in keep else []) + [i for i in keep if i != pick_i]
+    out = [base[i] for i in order][:n]
+    if out:
+        out[0]["_extra"] = extra
+    return out
 
 
 def build(items, out_dir, now_local, seed=None):
@@ -130,10 +150,9 @@ def texts(items, now_local):
             tags.append(t)
     tags = (tags + ["#MotorsportNews", "#Racing"])[:5]
     sources = ", ".join(sorted({it["source"] for it in items if it["source"]})) or "News"
-    ro = (items[0].get("_extra") or {}).get("ro", "")
     caption = (f"☕ {items[0]['title']} – and {len(items) - 1} more stories you missed overnight\n\n{long_lines}\n\n"
                f"🗳️ Which one matters most? Reply with its number 👇\n"
-               f"🔔 Follow for your briefing every morning.\n\n" + (f"🇷🇴 {ro}\n\n" if ro else "") +
+               f"🔔 Follow for your briefing every morning.\n\n" +
                f"Source: {sources}\n\n" + " ".join(tags))
     yt_title = f"Motorsport Morning Briefing – {day} #Shorts"
     yt_desc = (f"☕ {len(items)} motorsport stories from overnight, in under a minute.\n\n{long_lines}\n\n"

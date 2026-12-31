@@ -605,11 +605,11 @@ def send_briefing(conn, test=False):
     from bot import briefing, channel, telegram
     now = _now_local()
     since = (now - __import__("datetime").timedelta(days=1)).replace(hour=20, minute=0, second=0, microsecond=0)
-    stories = briefing.pick(load_stories(conn), since.timestamp(), n=config.BRIEFING_STORIES)
-    if len(stories) < 3:
-        log(f"Briefing: doar {len(stories)} știri noi peste noapte, sar peste.")
+    stories = briefing.pick(load_stories(conn), since.timestamp(), n=config.BRIEFING_STORIES + 4)
+    items = briefing.write(stories, n=config.BRIEFING_STORIES) if len(stories) >= 3 else []
+    if len(items) < 3:
+        log(f"Briefing: doar {len(items)} știri adevărate peste noapte, sar peste.")
         return False
-    items = briefing.write(stories)
     out = Path("output") / f"briefing_{now:%Y%m%d}"
     files, p, info = briefing.build(items, out, now, seed=random.randint(0, 10**6))
     caption, yt_title, yt_desc, tiktok, sky = briefing.texts(items, now)
