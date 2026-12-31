@@ -54,14 +54,17 @@ def _gemini(model, system, user, schema, max_tokens, think=True):
     return json.loads(text)
 
 
-def structured(system, user, schema, name, heavy=True, max_tokens=4000):
+def structured(system, user, schema, name, heavy=True, max_tokens=4000, lite_first=False):
     """Întoarce un dict conform schemei, folosind furnizorul configurat."""
     if config.TEXT_AI == "anthropic":
         model = config.MODEL_WRITE if heavy else config.MODEL_PICK
         return _anthropic(model, system, user, schema, name, max_tokens)
     if config.TEXT_AI == "gemini":
         last = None
-        for model in config.GEMINI_MODELS:
+        models = list(config.GEMINI_MODELS)
+        if lite_first:                      # verificarea începe cu modelele lite: altă cotă decât scrierea
+            models = [m for m in models if "lite" in m] + [m for m in models if "lite" not in m]
+        for model in models:
             for attempt in range(2):
                 try:
                     return _gemini(model, system, user, schema, max_tokens)

@@ -38,7 +38,9 @@ def _truncated(text, sentence):
     last = re.sub(r"[^\w']", "", t.split()[-1].lower())
     if last in STOP_END:
         return True
-    return sentence and not re.search(r"[.!?\"”')]$", t)
+    if not t[-1].isalnum():                       # se termină în punctuație sau emoji: e întreagă
+        return False
+    return sentence
 
 
 def _english_fields(c):
@@ -59,6 +61,22 @@ def _english_fields(c):
     if cap:
         out.append(("caption", cap, 2200, False))
     return out
+
+
+def repair(c, issues):
+    """Repară local ce se poate fără AI: un text tăiat se scurtează la ultima propoziție întreagă."""
+    left = []
+    for field, prob in issues:
+        if prob != "cut off mid-sentence" or field not in ("tiktok", "dek"):
+            left.append((field, prob))
+            continue
+        text = str(c.get(field) or "")
+        m = list(re.finditer(r"[.!?](?=\s|$)", text))
+        if m and m[-1].end() >= len(text) * 0.4:
+            c[field] = text[:m[-1].end()].strip()
+        else:
+            c[field] = ""                               # mai bine lipsă decât tăiat
+    return left
 
 
 def mechanical(c):
@@ -120,7 +138,8 @@ def _post_for_check(c):
 def ai_check(c, source_text):
     from .writer import structured
     user = f"SOURCE:\n{source_text[:9000]}\n\n=====\nPOST:\n{_post_for_check(c)}"
-    res = structured(VERIFY_SYSTEM, user, VERIFY_SCHEMA, "verify", heavy=False, max_tokens=3000)
+    res = structured(VERIFY_SYSTEM, user, VERIFY_SCHEMA, "verify", heavy=False, max_tokens=3000,
+                     lite_first=True)
     bad = [(x.get("field", "?"), f"not in source: “{x.get('claim', '')}”" + (f" (source: {x['note']})" if x.get("note") else ""))
            for x in res.get("claims", []) if x.get("supported") is False]
     bad += [("post", p) for p in res.get("problems", []) if str(p).strip()]
@@ -143,7 +162,7 @@ def write_verified(story, full, log=print, extra=""):
     note = extra
     for attempt in range(3):                       # prima scriere + cel mult 2 corecturi
         c = writer.write_post(story, full, extra=note)
-        issues = mechanical(c)
+        issues = repair(c, mechanical(c))
         is_news = True
         if use_ai:
             try:
