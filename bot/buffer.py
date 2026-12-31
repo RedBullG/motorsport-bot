@@ -128,7 +128,8 @@ def schedule(path, texts, when=None):
          "... on PostActionSuccess { post { id } } ... on MutationError { message } } }")
     out, errors = {}, {}
     for service, cid in chans.items():
-        inp = {"text": _text(service, texts), "channelId": cid, "schedulingType": "automatic",
+        mode = config.BUFFER_YT_MODE if service == "youtube" else "automatic"
+        inp = {"text": _text(service, texts), "channelId": cid, "schedulingType": mode,
                "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aid}}]}
         meta = _metadata(service, texts)
         if meta:
