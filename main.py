@@ -888,6 +888,20 @@ def cmd_explained(args):
     send_explained(conn, args.id, test=args.test)
 
 
+def cmd_buffer_check(args):
+    """Verifică legătura cu Buffer: organizația, canalele conectate și câmpurile acceptate de API."""
+    import json as _json
+    from bot import buffer
+    if not buffer.enabled():
+        log("BUFFER_API_KEY lipsește (GitHub → Settings → Secrets → Actions).")
+        return
+    org = buffer.organization_id()
+    log(f"Organizație: {org}")
+    for c in buffer.channels(org):
+        log(f"Canal: {c}")
+    log("Introspecție:\n" + _json.dumps(buffer.introspect(), indent=1)[:20000])
+
+
 def cmd_reserve_test(args):
     """Trimite în grupul de test următorul clip de rezervă, exact cum ar pleca la nevoie."""
     from bot import reserve
@@ -1734,6 +1748,7 @@ if __name__ == "__main__":
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
+    bc = sub.add_parser("buffer-check"); bc.set_defaults(f=cmd_buffer_check)
     rt = sub.add_parser("reserve-test"); rt.add_argument("--test", action="store_true"); rt.set_defaults(f=cmd_reserve_test)
     ye = sub.add_parser("yearend"); ye.add_argument("--test", action="store_true"); ye.add_argument("--render-only", action="store_true"); ye.set_defaults(f=cmd_yearend)
     bf = sub.add_parser("briefing"); bf.add_argument("--test", action="store_true"); bf.set_defaults(f=cmd_briefing)

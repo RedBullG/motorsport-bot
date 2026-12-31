@@ -1,0 +1,178 @@
+"""Buffer: programează videoclipul pe YouTube Shorts, Instagram Reels și TikTok (planul gratuit, 3 canale).
+
+Fluxul: botul urcă videoclipul în Buffer, îl programează peste BUFFER_DELAY_MIN minute pe cele 3 canale și îi
+trimite lui George o fișă în Telegram. Dacă ceva e greșit, George șterge postarea din Buffer înainte de oră.
+Nu se mai apasă niciun buton în Telegram.
+"""
+import base64
+import datetime as dt
+import json
+import time
+
+import requests
+
+from . import config
+
+API = "https://api.buffer.com"
+UPLOAD = "https://uploads.buffer.com/uploads"
+SERVICES = ("youtube", "instagram", "tiktok")
+
+
+def enabled():
+    return bool(config.BUFFER_API_KEY)
+
+
+def _h(extra=None):
+    h = {"Authorization": f"Bearer {config.BUFFER_API_KEY}"}
+    h.update(extra or {})
+    return h
+
+
+def gql(query, variables=None):
+    r = requests.post(API, headers=_h({"Content-Type": "application/json"}),
+                      json={"query": query, "variables": variables or {}}, timeout=60)
+    if r.status_code != 200:
+        raise RuntimeError(f"Buffer HTTP {r.status_code}: {r.text[:400]}")
+    data = r.json()
+    if data.get("errors"):
+        raise RuntimeError(f"Buffer: {json.dumps(data['errors'])[:600]}")
+    return data["data"]
+
+
+def organization_id():
+    orgs = gql("query { account { organizations { id name } } }")["account"]["organizations"]
+    if not orgs:
+        raise RuntimeError("Buffer: contul nu are nicio organizație")
+    return orgs[0]["id"]
+
+
+def channels(org=None):
+    org = org or organization_id()
+    q = "query($o: OrganizationId!) { channels(input: {organizationId: $o}) { id name displayName service isQueuePaused } }"
+    try:
+        return gql(q, {"o": org})["channels"]
+    except RuntimeError:
+        q = q.replace("OrganizationId!", "String!")
+        return gql(q, {"o": org})["channels"]
+
+
+def channel_map(org=None):
+    """{"youtube": id, "instagram": id, "tiktok": id} pentru canalele conectate."""
+    out = {}
+    for c in channels(org):
+        s = str(c.get("service", "")).lower()
+        if s in SERVICES and s not in out and not c.get("isQueuePaused"):
+            out[s] = c["id"]
+    return out
+
+
+def upload_video(path, org=None):
+    """Urcă fișierul (tus, o singură cerere; videoclipurile noastre au sub 100 MB). Întoarce id-ul asset-ului."""
+    org = org or organization_id()
+    data = open(path, "rb").read()
+    meta = ",".join(f"{k} {base64.b64encode(v.encode()).decode()}" for k, v in
+                    (("filename", path.name), ("organizationId", org)))
+    r = requests.post(UPLOAD, data=data, timeout=600, headers=_h({
+        "Tus-Resumable": "1.0.0", "Content-Type": "application/offset+octet-stream",
+        "Upload-Length": str(len(data)), "Upload-Metadata": meta}))
+    if r.status_code not in (200, 201):
+        raise RuntimeError(f"Buffer upload HTTP {r.status_code}: {r.text[:300]}")
+    asset = r.json()
+    asset = asset.get("asset", asset)
+    aid = asset["id"]
+    for _ in range(40):                       # așteptăm procesarea (de obicei e gata imediat)
+        if str(asset.get("status", "ready")).lower() == "ready":
+            return aid
+        time.sleep(6)
+        q = "query($o: OrganizationId!, $i: [AssetId!]!) { assets(input: {organizationId: $o, ids: $i}) { id status } }"
+        try:
+            asset = (gql(q, {"o": org, "i": [aid]}).get("assets") or [asset])[0]
+        except RuntimeError:
+            return aid                        # dacă interogarea nu merge, lăsăm createPost să ne spună
+    return aid
+
+
+YT_CATEGORY_SPORTS = "17"
+
+
+def _metadata(service, texts):
+    if service == "youtube":
+        return {"youtube": {"title": texts["yt_title"][:100].replace("<", "").replace(">", ""),
+                            "categoryId": YT_CATEGORY_SPORTS}}
+    if service == "instagram":
+        m = {"instagram": {"type": "reel", "shouldShareToFeed": True}}
+        if texts.get("first_comment") and config.BUFFER_FIRST_COMMENT:
+            m["instagram"]["firstComment"] = texts["first_comment"][:2200]
+        return m
+    return None
+
+
+def _text(service, texts):
+    if service == "youtube":
+        return texts["yt_desc"].replace("<", "").replace(">", "")[:4900]
+    if service == "tiktok":
+        return texts["tiktok"][:2200]
+    return texts["ig_caption"][:2200]
+
+
+def schedule(path, texts, when=None):
+    """Programează videoclipul pe toate canalele conectate. Întoarce {service: post_id} și ora (UTC)."""
+    org = organization_id()
+    chans = channel_map(org)
+    if not chans:
+        raise RuntimeError("Buffer: niciun canal YouTube/Instagram/TikTok conectat")
+    aid = upload_video(path, org)
+    when = when or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=config.BUFFER_DELAY_MIN))
+    due = when.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    q = ("mutation($in: CreatePostInput!) { createPost(input: $in) { "
+         "... on PostActionSuccess { post { id } } ... on MutationError { message } } }")
+    out, errors = {}, {}
+    for service, cid in chans.items():
+        inp = {"text": _text(service, texts), "channelId": cid, "schedulingType": "automatic",
+               "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aid}}]}
+        meta = _metadata(service, texts)
+        if meta:
+            inp["metadata"] = meta
+        try:
+            res = gql(q, {"in": inp})["createPost"]
+            if res.get("post"):
+                out[service] = res["post"]["id"]
+            else:
+                errors[service] = res.get("message", "eroare necunoscută")
+        except Exception as e:
+            errors[service] = str(e)[:300]
+    return out, errors, when
+
+
+def post_exists(post_id):
+    """True dacă postarea mai e în Buffer (programată sau publicată); False dacă George a șters-o."""
+    try:
+        d = gql("query($i: PostId!) { post(input: {id: $i}) { id status } }", {"i": post_id})
+        return bool(d.get("post"))
+    except RuntimeError as e:
+        if "not found" in str(e).lower() or "notfound" in str(e).lower():
+            return False
+        raise
+
+
+def introspect():
+    """Pentru diagnoză: tipurile de intrare ale API-ului (ce câmpuri acceptă createPost)."""
+    names = ["CreatePostInput", "PostInputMetaData", "YoutubePostMetadataInput", "InstagramPostMetadataInput",
+             "TiktokPostMetadataInput", "AssetsInput", "VideoAssetInput", "SchedulingType", "ShareMode"]
+    out = {}
+    for n in names:
+        try:
+            t = gql('query($n: String!) { __type(name: $n) { name kind inputFields { name type { name kind '
+                    'ofType { name kind ofType { name } } } } enumValues { name } } }', {"n": n})["__type"]
+            out[n] = t
+        except Exception as e:
+            out[n] = str(e)[:200]
+    try:
+        q = gql("{ __schema { queryType { fields { name args { name type { name ofType { name } } } } } "
+                "mutationType { fields { name } } } }")["__schema"]
+        out["queries"] = [f["name"] for f in q["queryType"]["fields"]]
+        out["mutations"] = [f["name"] for f in q["mutationType"]["fields"]]
+        out["post_args"] = [f for f in q["queryType"]["fields"] if f["name"] in ("post", "posts")]
+    except Exception as e:
+        out["schema"] = str(e)[:200]
+    return out

@@ -11,7 +11,7 @@ on:
       mode:
         description: "Ce să facă (run = postează acum; auto = postează doar dacă e momentul, folosit de cron-job.org)"
         type: choice
-        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio]   # testele sunt în „Teste” (test.yml)
+        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio, buffer-check]   # testele sunt în „Teste” (test.yml)
         default: run
       post_id:
         description: "Doar pentru redo: ID-ul postării de refăcut"
@@ -28,7 +28,7 @@ concurrency:
 jobs:
   post:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       PYTHONUNBUFFERED: "1"
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -38,6 +38,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
       UPLOADPOST_API_KEY: ${{ secrets.UPLOADPOST_API_KEY }}
       UPLOADPOST_USER: ${{ secrets.UPLOADPOST_USER }}
       IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -82,6 +83,10 @@ jobs:
       - name: Bluesky – verifică conexiunea
         if: inputs.mode == 'bluesky-check'
         run: python main.py bluesky-check
+
+      - name: Buffer – verifică legătura
+        if: inputs.mode == 'buffer-check'
+        run: python main.py buffer-check
 
       - name: Bluesky – descriere
         if: inputs.mode == 'bluesky-bio'
