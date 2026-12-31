@@ -888,6 +888,17 @@ def cmd_explained(args):
     send_explained(conn, args.id, test=args.test)
 
 
+def cmd_reserve_test(args):
+    """Trimite în grupul de test următorul clip de rezervă, exact cum ar pleca la nevoie."""
+    from bot import reserve
+    conn = storage.connect()
+    today = _now_local().date()
+    clip = reserve.next_clip(conn, today)
+    log(f"Rezervă: {clip and clip['id']} · în stoc: {reserve.stock(conn, today)}")
+    if clip:
+        reserve.send(conn, clip, today, test=True)
+
+
 def cmd_yearend(args):
     """Reel de final de an („The best moments of 2026 weren't about trophies”)."""
     from bot import telegram, yearend
@@ -1723,6 +1734,7 @@ if __name__ == "__main__":
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
+    rt = sub.add_parser("reserve-test"); rt.add_argument("--test", action="store_true"); rt.set_defaults(f=cmd_reserve_test)
     ye = sub.add_parser("yearend"); ye.add_argument("--test", action="store_true"); ye.add_argument("--render-only", action="store_true"); ye.set_defaults(f=cmd_yearend)
     bf = sub.add_parser("briefing"); bf.add_argument("--test", action="store_true"); bf.set_defaults(f=cmd_briefing)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)
