@@ -573,6 +573,8 @@ def due_slot(conn, now=None):
         at = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
         mins = (now - at).total_seconds() / 60
         key = f"slot:{now.date().isoformat()}:{hh:02d}{mm:02d}"
+        if f"{now.date().isoformat()} {hh:02d}:{mm:02d}" in config.SKIP_SLOTS:
+            continue
         if -config.SLOT_LEAD_MIN <= mins <= config.SLOT_LATE_MIN and storage.kv_get(conn, key) is None:
             return f"{hh:02d}:{mm:02d}", key
     return None, None

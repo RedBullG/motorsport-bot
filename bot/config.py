@@ -130,6 +130,8 @@ TIMEZONE = env("BOT_TIMEZONE", "Europe/Bucharest")
 # ca rularea de la :17 + randarea (~5–10 min) să aducă postarea pe Telegram chiar în jurul orei, gata de postat
 # pe toate trei deodată.
 POST_SLOTS_WEEKDAY = env("POST_SLOTS_WEEKDAY", "13:30,18:30,20:30").split(",")
+# Ore sărite manual ("AAAA-LL-ZZ HH:MM"), de ex. după o seară cu prea multe postări
+SKIP_SLOTS = set(x.strip() for x in env("SKIP_SLOTS", "2026-12-31 20:30").split(",") if x.strip())
 POST_SLOTS_WEEKEND = env("POST_SLOTS_WEEKEND", "10:30,16:30,20:30").split(",")
 SLOT_LEAD_MIN = int(env("SLOT_LEAD_MIN", 45))   # timp pentru verificare + rezerve
 SLOT_LATE_MIN = int(env("SLOT_LATE_MIN", 90))      # dacă o rulare a fost ratată, mai încearcă până la 90 min după
