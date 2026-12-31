@@ -92,8 +92,8 @@ def build_clip(episode_mp4, info, texts, clip, out_path):
     subprocess.run([
         "ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t0:.2f}", "-t", f"{d:.2f}", "-i", str(episode_mp4),
         "-i", str(ov), "-filter_complex",
-        "[0:v]split[a][b];[a]scale=-2:1920,crop=1080:1920,boxblur=24:2,eq=brightness=-0.22[bg];"
-        "[b]crop=iw:ih*0.86:0:0,scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2-60[v1];[v1][1:v]overlay=0:0[v2];"
+        "[0:v]crop=iw:ih*0.86:0:0,split[a][b];[a]scale=-2:1920,crop=1080:1920,boxblur=24:2,eq=brightness=-0.22[bg];"
+        "[b]scale=1080:-2[fg];[bg][fg]overlay=0:(H-h)/2-60[v1];[v1][1:v]overlay=0:0[v2];"
         f"[v2]subtitles={srt}:fontsdir={config.FONTS_DIR}:force_style='{style}',"
         f"fade=t=in:st=0:d=0.2,fade=t=out:st={d - 0.2:.2f}:d=0.2[v]",
         "-map", "[v]", "-map", "0:a", "-af", f"afade=t=in:d=0.15,afade=t=out:st={d - 0.25:.2f}:d=0.25",
