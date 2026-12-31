@@ -93,8 +93,16 @@ def write(stories, n=4):
                 base[i]["line"] = it["line"].strip()[:160]
                 if it.get("news") is False:
                     drop.add(i)
+        from .verify import RO_CHARS, RO_WORDS, _similar, _truncated
+        for i, b in enumerate(base):           # verificări mecanice: repetă titlul, tăiat, română în engleză
+            if _similar(b["line"], b["title"]) > 0.82 or _truncated(b["line"], True) or \
+                    RO_CHARS.search(b["title"] + b["line"]) or RO_WORDS.search(b["title"] + " " + b["line"]):
+                drop.add(i)
         keep = [i for i in range(len(base)) if i not in drop]
-        extra = {"pick_why": str(res.get("pick_why") or "").strip()[:110], "pick": int(res.get("pick") or 1),
+        why = str(res.get("pick_why") or "").strip()[:110]
+        if RO_CHARS.search(why) or RO_WORDS.search(why) or _truncated(why, False):
+            why = ""
+        extra = {"pick_why": why, "pick": int(res.get("pick") or 1),
                  "ro": str(res.get("ro") or "").strip()[:240]}
         print(f"  [briefing] eliminate (nu sunt știri): {[base[i]['title'] for i in sorted(drop)]}")
     except Exception as e:
