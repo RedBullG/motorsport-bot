@@ -102,7 +102,9 @@ FEEDS = {
     "Google News F4/FRECA":   (GN.format("%22Formula+4%22+OR+%22F4%22+championship+OR+%22Formula+Regional%22"), "JUNIOR"),
     # Piloții români, acasă și în afară (31 dec 2026, cerut de George)
     "Google News RO piloți":  (GNRO.format("(%22pilotul+rom%C3%A2n%22+OR+%22pilot+rom%C3%A2n%22)+(Formula+OR+raliu+OR+automobilism+OR+karting+OR+motorsport+OR+circuit)"), "ROMANIA"),
-    "Google News RO nume":    (GNRO.format("%22Cosma+Cristofor%22+OR+Vii%C8%99oreanu+OR+Tempestini+OR+Ugran+OR+Tudurachi+OR+%22Victor+Ionescu%22"), "ROMANIA"),
+    "Google News RO nume":    (GNRO.format("%22Cosma+Cristofor%22+OR+Vii%C8%99oreanu+OR+%22Florescu+Potolea%22+OR+%22Thomas+Gorun%22+OR+%22Norbert+Maior%22+OR+Sc%C3%AErlet"), "ROMANIA"),
+    "Google News RO nume 2":  (GNRO.format("Tempestini+OR+%22Filip+Ugran%22+OR+Tudurachi+OR+%22Victor+Ionescu%22+pilot"), "ROMANIA"),
+    "Google News RO moto":    (GNRO.format("Hosciuc+OR+%22Patrick+Pascot%C4%83%22+OR+%22Nicolas+Cociu%22"), "ROMANIA"),
     "Google News RO raliuri": (GNRO.format("raliu+OR+raliul+OR+%22viteza+in+coasta%22+automobilism"), "ROMANIA"),
     "Google News Romanian":   (GN.format("%22Romanian+driver%22+OR+%22Romanian+racing%22+OR+%22Romanian+rider%22"), "ROMANIA"),
 }
