@@ -463,6 +463,10 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     due = json.loads(storage.kv_get(conn, "buffer_due", "[]"))
     due.append({"pid": post_id, "at": when.timestamp(), "ids": ids})
     storage.kv_set(conn, "buffer_due", json.dumps(due))
+    hist = json.loads(storage.kv_get(conn, "buffer_log", "[]"))[-30:]
+    hist.append({"pid": post_id, "at": when.timestamp(), "ids": ids, "errors": errors})
+    storage.kv_set(conn, "buffer_log", json.dumps(hist))
+    log(f"Buffer: programat {ids} pentru {when.isoformat()} · erori {errors}")
     if errors and not ids:
         raise RuntimeError(f"Buffer n-a programat nimic: {errors}")
 
@@ -1011,6 +1015,15 @@ def cmd_buffer_check(args):
     for c in buffer.channels(org):
         log(f"Canal: {c}")
     log("Introspecție:\n" + buffer.introspect())
+    ids = ["6b367d5f1ce30ac4b78e044f", "6b367d5f0ddb17bb3e81fd8c", "6b367d605871fb99d5f16e4e"]
+    ids += [i for d in json.loads(storage.kv_get(storage.connect(), "buffer_log", "[]")) for i in d.get("ids", {}).values()]
+    for i in ids[-12:]:
+        try:
+            p = buffer.gql("query($i: PostId!) { post(input: {id: $i}) { id status channelService dueAt sentAt "
+                           "schedulingType notificationStatus externalLink error { message } } }", {"i": i})
+            log(f"POST {i}: {p}")
+        except Exception as e:
+            log(f"POST {i}: EROARE {e}")
 
 
 def cmd_buffer_test(args):
