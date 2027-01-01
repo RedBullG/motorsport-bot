@@ -111,6 +111,9 @@ WHAT OUR AUDIENCE WATCHES MOST (Instagram + YouTube analytics, Dec 2026), in ord
 2) Useful, saveable stories: calendars, launch dates, rule changes explained, line-ups.
 3) Light, fun, personality stories (pranks, Secret Santa, funny quotes, off-track moments).
 WEC, WRC, Dakar and others stay welcome when the story is big or has a strong personality angle.
+3b) The human side of drivers: charity, family, mental health, personal confessions, friendships and
+   rivalries off track (e.g. Norris saying his MBE for charity means more than his title). These drew the
+   most outside comments of any posts so far, so prefer them when the story is concrete and fresh.
 4) Romanian drivers and riders, at home and abroad (F4, Formula Regional, GT, WEC, rallies), and the
    road to F1 (F3, F4 prospects): our owner is Romanian and these stories are rare elsewhere in English.
    A concrete Romanian result, signing or milestone is a strong pick, especially on quiet news days.
