@@ -1149,7 +1149,7 @@ def cmd_buffer_check(args):
     for c in buffer.channels(org):
         log(f"Canal: {c}")
     log("Introspecție:\n" + buffer.introspect())
-    ids = ["6b367d5f1ce30ac4b78e044f", "6b367d5f0ddb17bb3e81fd8c", "6b367d605871fb99d5f16e4e"]
+    ids = ["6b3789937dc5efb2732cc98b", "6b37899457624d7ef7b13b24", "6b37899485d68a419c277656", "6b378994bb0f54f22d618a8c"]
     ids += [i for d in json.loads(storage.kv_get(storage.connect(), "buffer_log", "[]")) for i in d.get("ids", {}).values()]
     for i in ids[-12:]:
         try:
