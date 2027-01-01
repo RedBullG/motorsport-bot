@@ -103,7 +103,7 @@ jobs:
         run: python main.py launches --live ${{ inputs.mode == 'tracker-f1' && 'F1' || 'MOTOGP' }} --team "${{ inputs.post_id }}"
       - name: Test poze Unsplash
         if: inputs.mode == 'photo-test'
-        run: python scripts/test_unsplash.py
+        run: PYTHONPATH=. python scripts/test_unsplash.py
       - name: Reel de început de an
         if: inputs.mode == 'newyear'
         run: |
