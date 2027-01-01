@@ -1004,6 +1004,18 @@ def cmd_run(args):
         telegram.notify(f"🕒 Publică postarea de mai sus la {slot} (ora recomandată pentru Reels).")
 
 
+def cmd_launches(args):
+    """Calendarul lansărilor (carusel + Reel), trimis pe Telegram pentru aprobare."""
+    from bot import launches, telegram
+    out = Path("output") / "launches"
+    files, cap = launches.post(args.name, out)
+    telegram.notify(("🧪 TEST – " if args.test else "") + "🗓️ CALENDARUL LANSĂRILOR MotoGP 2027 – carusel pentru Instagram:")
+    telegram.send_album(files, cap)
+    send_static_reel(files, cap, "MOTOGP", "calendarul lansărilor MotoGP 2027", test=args.test,
+                     cta="SAVE THE DATES")
+    telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": writer.cap_hashtags(cap)})
+
+
 def cmd_calendar(args):
     """Calendarul sezonului (F1 / MotoGP): carusel + Reel, trimise pe Telegram."""
     from pathlib import Path
@@ -1948,6 +1960,8 @@ if __name__ == "__main__":
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
+    la = sub.add_parser("launches"); la.add_argument("--name", default="motogp_2027")
+    la.add_argument("--test", action="store_true"); la.set_defaults(f=cmd_launches)
     bt = sub.add_parser("buffer-test"); bt.set_defaults(f=cmd_buffer_test)
     bc = sub.add_parser("buffer-check"); bc.set_defaults(f=cmd_buffer_check)
     rt = sub.add_parser("reserve-test"); rt.add_argument("--test", action="store_true"); rt.set_defaults(f=cmd_reserve_test)

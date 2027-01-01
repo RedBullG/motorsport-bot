@@ -1,0 +1,16 @@
+{
+ "season": 2027,
+ "series": "MOTOGP",
+ "_note": "Doar date confirmate oficial sau de presa de încredere. Actualizat manual de Claude când apar date noi.",
+ "events": [
+  {"date": "2027-01-14", "team": "Trackhouse", "what": "2027 season launch event", "place": "", "src": "Trackhouse MotoGP (Instagram)"},
+  {"date": "2027-01-17", "team": "Gresini Racing", "what": "Team launch", "place": "Casino di Venezia", "src": "Motorsport Week"},
+  {"date": "2027-01-18", "team": "Ducati Lenovo", "what": "Campioni in Pista", "place": "Madonna di Campiglio", "src": "Crash.net / Speedweek"},
+  {"date": "2027-01-29", "team": "SHAKEDOWN TEST", "what": "29–30 Jan", "place": "Sepang", "src": "motogp.com", "kind": "test"},
+  {"date": "2027-01-31", "team": "SEPANG TEST", "what": "31 Jan – 1 Feb", "place": "Sepang", "src": "motogp.com", "kind": "test"},
+  {"date": "2027-02-06", "team": "BURIRAM TEST", "what": "6–7 Feb", "place": "Buriram", "src": "motogp.com", "kind": "test"},
+  {"date": "2027-02-10", "team": "Aprilia Racing", "what": "RS-GP 850cc + 2027 livery", "place": "Noale", "src": "Motorsport Week"},
+  {"date": "2027-02-21", "team": "MotoGP SEASON LAUNCH", "what": "Official season launch", "place": "Rio de Janeiro", "src": "motogp.com", "kind": "series"}
+ ],
+ "tba": ["VR46", "Yamaha", "Honda HRC", "Honda LCR", "Red Bull KTM", "KTM Tech3", "Pramac"]
+}
