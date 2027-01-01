@@ -122,7 +122,9 @@ We post only 3 times a day, so every pick must be strong.
 Return -1 if nothing is genuinely worth posting."""
 
 JUNK = re.compile(r"(?i)\b(how to watch|what time|live (blog|updates|stream)|as it happened|gallery|"
-                  r"quiz|podcast|betting|odds|tv schedule|start time)\b")
+                  r"quiz|podcast|betting|odds|tv schedule|start time|farewell to|tribute to|remembering|"
+                  r"looking back|look back|in memoriam|career in pictures|the story of|why we'll miss|"
+                  r"rated|ranked|ranking|review of)\b")
 
 
 def _similar(a, b):
@@ -271,7 +273,9 @@ WRITE_SCHEMA = {
         "question": {"type": "string", "description": "Debate question for comments, max 10 words"},
         "poll": {"type": "object",
                  "description": "A binary either/or question people can answer in one tap or one letter. It must be "
-                                "a real opinion split about THIS story, never a fact quiz. E.g. {question: 'Right "
+                                "a real opinion split about THIS story, never a fact quiz, and never about something "
+                                "already decided (no 'Can Ducati find a replacement?' if the replacement is signed; "
+                                "ask about what is still open, e.g. 'Will Acosta beat Marquez's record?'). E.g. {question: 'Right "
                                 "call by Yamaha?', a: 'Yes', b: 'No'} or {question: 'Who wins the 2027 title?', "
                                 "a: 'Verstappen', b: 'Norris'}.",
                  "properties": {

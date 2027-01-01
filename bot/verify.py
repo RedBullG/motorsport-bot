@@ -101,9 +101,11 @@ def mechanical(c):
 VERIFY_SCHEMA = {
     "type": "object",
     "properties": {
-        "is_news": {"type": "boolean", "description": "true if the source reports something concrete (event, "
-                    "announcement, decision, result, signing, death or tribute, notable quote). false for season "
-                    "reviews, best-of lists, opinion pieces, nostalgia and pop-culture tie-ins"},
+        "is_news": {"type": "boolean", "description": "true if the source reports something concrete and NEW "
+                    "(event, announcement, decision, result, signing, death, notable quote) that happened in the "
+                    "last day or two. false for season reviews, best-of lists, opinion pieces, nostalgia, pop-culture "
+                    "tie-ins, and for farewell/tribute/look-back features about something announced or decided "
+                    "days or weeks earlier (if the post presents an old event as if it just happened, false)"},
         "claims": {"type": "array", "items": {"type": "object", "properties": {
             "field": {"type": "string"},
             "claim": {"type": "string", "description": "One factual claim from our post (name, number, team, "
@@ -113,8 +115,10 @@ VERIFY_SCHEMA = {
             "required": ["field", "claim", "supported", "note"]}},
         "problems": {"type": "array", "items": {"type": "string"},
                      "description": "Other real problems a fan would notice: wrong person or team, misleading "
-                                    "headline, poll that makes no sense, a sentence that says nothing, mixed "
-                                    "languages. Empty if none. Do not list style preferences."}},
+                                    "headline, an old event presented as today's news, a poll asking about "
+                                    "something the source shows is already decided (e.g. 'Can X find a "
+                                    "replacement?' when the replacement is already signed), a sentence that says "
+                                    "nothing, mixed languages. Empty if none. Do not list style preferences."}},
     "required": ["is_news", "claims", "problems"]}
 
 VERIFY_SYSTEM = ("You are a strict fact-checker for a motorsport news account. You get the SOURCE articles (they may "

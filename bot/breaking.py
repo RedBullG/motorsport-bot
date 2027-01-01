@@ -28,6 +28,9 @@ sackings, retirements, serious crashes or injuries, deaths, race or title result
 big penalties, major regulation or calendar changes, team/manufacturer entries or exits.
 NOT breaking: features, opinion, interviews without news, previews, TV guides, rumours without
 a solid source, minor updates, stories already covered (see recent headlines).
+NOT breaking either: tributes, farewells, season reviews and any article looking back at something that
+was ANNOUNCED OR HAPPENED DAYS OR WEEKS AGO (e.g. a 'Farewell to Marc Marquez' feature published after
+his retirement was already announced). Ask yourself: did this happen in the last few hours?
 Be strict: when in doubt, answer -1."""
 
 CONFIRM_SCHEMA = {
