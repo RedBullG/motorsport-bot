@@ -11,7 +11,7 @@ on:
       mode:
         description: "Ce să facă (run = postează acum; auto = postează doar dacă e momentul, folosit de cron-job.org)"
         type: choice
-        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio, buffer-check, buffer-test]   # testele sunt în „Teste” (test.yml)
+        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio, buffer-check, buffer-test, newyear]   # testele sunt în „Teste” (test.yml)
         default: run
       post_id:
         description: "Doar pentru redo: ID-ul postării de refăcut"
@@ -97,6 +97,12 @@ jobs:
       - name: Buffer – ciornă de test
         if: inputs.mode == 'buffer-test'
         run: python main.py buffer-test
+      - name: Reel de început de an
+        if: inputs.mode == 'newyear'
+        run: |
+          sudo apt-get install -y -qq espeak-ng >/dev/null
+          pip install -q "torch==2.7.1" --index-url https://download.pytorch.org/whl/cpu && pip install -q "kokoro>=0.9.4" soundfile
+          python main.py newyear --at 17:00
 
       - name: Bluesky – descriere
         if: inputs.mode == 'bluesky-bio'
@@ -111,7 +117,7 @@ jobs:
         run: python main.py bluesky-banner
 
       - name: Generează și trimite
-        if: inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample' && inputs.mode != 'redo' && inputs.mode != 'calendar-motogp' && inputs.mode != 'channel-hello' && inputs.mode != 'bluesky-check' && inputs.mode != 'bluesky-banner' && inputs.mode != 'tg-debug' && inputs.mode != 'bluesky-bio'
+        if: inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample' && inputs.mode != 'redo' && inputs.mode != 'calendar-motogp' && inputs.mode != 'channel-hello' && inputs.mode != 'bluesky-check' && inputs.mode != 'bluesky-banner' && inputs.mode != 'tg-debug' && inputs.mode != 'bluesky-bio' && inputs.mode != 'newyear'
         run: python main.py run ${{ inputs.mode == 'run' && '--force' || '' }}
 
       - name: Păstrează slide-urile generate (7 zile)

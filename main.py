@@ -499,13 +499,13 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
 
 
 def buffer_generic(conn, p, info, headline, caption, yt_title, yt_desc, tiktok, first="", tags=(), post_id=None,
-                   bsky_content=None, source_link=""):
+                   bsky_content=None, source_link="", when=None):
     """Orice videoclip (briefing, tracker, calendar, săptămâna cursei…) -> ciorne în Buffer + fișă în Telegram."""
     from zoneinfo import ZoneInfo
     from bot import buffer, telegram
     texts = {"yt_title": yt_title, "yt_desc": yt_desc, "ig_caption": caption, "tiktok": tiktok, "first_comment": first}
     approval = config.BUFFER_APPROVAL
-    ids, errors, when = buffer.schedule(p, texts, when=buffer_time(), tags=list(tags), draft=approval)
+    ids, errors, when = buffer.schedule(p, texts, when=when or buffer_time(), tags=list(tags), draft=approval)
     local = when.astimezone(ZoneInfo(config.TIMEZONE)).strftime("%H:%M")
     lines = [(f"🟡 DE APROBAT ÎN BUFFER – pentru {local}" if approval else f"📅 PROGRAMAT ÎN BUFFER pentru {local}"),
              f"📰 {headline}", ""]
@@ -1205,6 +1205,24 @@ def cmd_yearend(args):
                              xtext=xtext)
     telegram.notify("💬 Primul comentariu (pune-l și fixează-l cu pin):")
     telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": first})
+
+
+def cmd_newyear(args):
+    """Reel de început de an („Happy New Year! 2027 starts now”) -> ciorne în Buffer pentru aprobare."""
+    from datetime import timedelta, timezone
+    from bot import newyear
+    out = Path("output") / "newyear"
+    out.mkdir(parents=True, exist_ok=True)
+    p = out / "happy_new_year_2027.mp4"
+    info = newyear.make(p)
+    info.update({"width": 1080, "height": 1920})
+    caption, yt_title, yt_desc, tiktok, xtext, first = newyear.texts(info)
+    now = _now_local()
+    hh, mm = (int(x) for x in (args.at or "17:00").split(":"))
+    at = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
+    at = max(at, now + timedelta(minutes=config.BUFFER_MIN_VETO))
+    buffer_generic(storage.connect(), p, info, "🎆 Happy New Year! 2027 starts now (special de început de an)",
+                   caption, yt_title, yt_desc, tiktok, first=first, tags=("SPECIAL",), when=at.astimezone(timezone.utc))
 
 
 def cmd_briefing(args):
@@ -2025,6 +2043,7 @@ if __name__ == "__main__":
     bt = sub.add_parser("buffer-test"); bt.set_defaults(f=cmd_buffer_test)
     bc = sub.add_parser("buffer-check"); bc.set_defaults(f=cmd_buffer_check)
     rt = sub.add_parser("reserve-test"); rt.add_argument("--test", action="store_true"); rt.set_defaults(f=cmd_reserve_test)
+    ny = sub.add_parser("newyear"); ny.add_argument("--at", default="17:00"); ny.set_defaults(f=cmd_newyear)
     ye = sub.add_parser("yearend"); ye.add_argument("--test", action="store_true"); ye.add_argument("--render-only", action="store_true"); ye.set_defaults(f=cmd_yearend)
     bf = sub.add_parser("briefing"); bf.add_argument("--test", action="store_true"); bf.set_defaults(f=cmd_briefing)
     rw = sub.add_parser("raceweek"); rw.add_argument("--test", action="store_true"); rw.set_defaults(f=cmd_raceweek)
