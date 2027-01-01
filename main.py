@@ -1306,7 +1306,10 @@ def send_launch_tracker(conn, series, new_team=None, test=False):
 
 
 def cmd_launches(args):
-    """Test: trackerul de lansări (F1 + MotoGP) în grupul de teste."""
+    """Test: trackerul de lansări (F1 + MotoGP) în grupul de teste. Cu --live SERIE --team ECHIPA: postare reală."""
+    if getattr(args, "live", None):
+        send_launch_tracker(storage.connect(), args.live, args.team or None)
+        return
     send_launch_tracker(None, "F1", "Ferrari", test=True)
     send_launch_tracker(None, "MOTOGP", None, test=True)
 
@@ -2021,7 +2024,7 @@ if __name__ == "__main__":
     sub.add_parser("bluesky-bio").set_defaults(f=cmd_bluesky_bio)
     sub.add_parser("test-setup").set_defaults(f=cmd_test_setup)
     rd = sub.add_parser("redo"); rd.add_argument("post_id", type=int); rd.set_defaults(f=cmd_redo)
-    sub.add_parser("launches").set_defaults(f=cmd_launches)
+    la = sub.add_parser("launches"); la.add_argument("--live"); la.add_argument("--team"); la.set_defaults(f=cmd_launches)
     sub.add_parser("grid").set_defaults(f=cmd_grid)
     sub.add_parser("static-reels").set_defaults(f=cmd_static_reels)
     sub.add_parser("longform-sample").set_defaults(f=cmd_longform_sample)

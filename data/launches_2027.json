@@ -1,6 +1,6 @@
 {
  "_verified": "2026-12-21",
- "_sources": "Ferrari (CEO Vigna, prânzul de Crăciun, 2026-12-16): SF-27 pe 17 feb la Maranello; Williams: FW50 pe 8 feb la Londra (50 de ani de la înființare); F1 Live Milano 18 feb (toate echipele); MotoGP: Gresini 17 ian Veneția, Ducati Lenovo 18 ian Madonna di Campiglio, Aprilia 10 feb Noale",
+ "_sources": "Ferrari (CEO Vigna, prânzul de Crăciun, 2026-12-16): SF-27 pe 17 feb la Maranello; Williams: FW50 pe 8 feb la Londra (50 de ani de la înființare); F1 Live Milano 18 feb (toate echipele); MotoGP: Gresini 17 ian Veneția, Ducati Lenovo 18 ian Madonna di Campiglio, Aprilia 10 feb Noale; LCR Honda: 27 ian, 09:00 CET (story oficial @motogp/@lcr.team, 2027-01-01)",
  "F1": {
   "event": {
    "label": "ALL 11 TEAMS · F1 LIVE MILAN",
@@ -189,7 +189,9 @@
      230,
      230,
      230
-    ]
+    ],
+    "date": "2027-01-27",
+    "note": "Team launch · 09:00 CET"
    },
    {
     "team": "Yamaha",
