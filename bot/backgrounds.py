@@ -134,13 +134,13 @@ def unsplash_background(query, used=(), min_score=0.6):
         raise RuntimeError("fără UNSPLASH_ACCESS_KEY")
     r = requests.get("https://api.unsplash.com/search/photos", timeout=20,
                      headers={"Authorization": f"Client-ID {key}", "Accept-Version": "v1"},
-                     params={"query": query, "per_page": 30, "orientation": "portrait", "content_filter": "high"})
+                     params={"query": query, "per_page": 30, "content_filter": "high"})
     r.raise_for_status()
     best = []
     for ph in r.json().get("results", []):
         if ph.get("premium") or ph.get("plus") or f"unsplash:{ph.get('id')}" in used:
             continue
-        if ph.get("width", 0) < 1200 or ph.get("height", 0) < 1500:
+        if ph.get("width", 0) < 1200 or ph.get("height", 0) < 1000:
             continue
         hay = " ".join([ph.get("description") or "", ph.get("alt_description") or "",
                         " ".join(t.get("title", "") for t in ph.get("tags", []) or [])])
@@ -478,22 +478,21 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                 queries += GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"])     # dacă subiectul exact nu are poze, una a campionatului
                 last = None
                 generic = set(GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"]))
-                for q in queries[:9]:
-                    try:
-                        img, credit, title = commons_background(q, used_commons,
-                                                                min_score=0.5 if q in generic else 0.6)
-                        return img, "commons", credit, title
-                    except Exception as e:
-                        last = e
-                        print(f"  [fundal] '{q}': {e}")
-                for q in [x for x in queries[:4] if x not in generic]:      # același subiect, pe Unsplash
-                    try:
-                        img, credit, title = unsplash_background(q, used_commons)
-                        return img, "commons", credit, title
-                    except Exception as e:
-                        print(f"  [fundal] Unsplash '{q}': {e}")
-                        if "UNSPLASH_ACCESS_KEY" in str(e):
-                            break
+                unsplash_ok = bool(config.UNSPLASH_ACCESS_KEY)
+                for q in queries[:9]:          # Commons și Unsplash pe picior de egalitate, căutare cu căutare
+                    ms = 0.5 if q in generic else 0.6
+                    srcs = [("commons", commons_background), ("unsplash", unsplash_background)]
+                    if q in generic:
+                        rnd.shuffle(srcs)      # la pozele generale alternăm sursele, ca să nu fie mereu aceeași
+                    for name, fn in srcs:
+                        if name == "unsplash" and not unsplash_ok:
+                            continue
+                        try:
+                            img, credit, title = fn(q, used_commons, min_score=ms)
+                            return img, "commons", credit, title
+                        except Exception as e:
+                            last = e
+                            print(f"  [fundal] {name} '{q}': {e}")
                 for q in GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"]):      # a doua trecere, mai îngăduitoare
                     try:
                         img, credit, title = commons_background(q, used_commons, min_score=0.3)

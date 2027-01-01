@@ -11,7 +11,7 @@ on:
       mode:
         description: "Ce să facă (run = postează acum; auto = postează doar dacă e momentul, folosit de cron-job.org)"
         type: choice
-        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio, buffer-check, buffer-test, newyear, tracker-motogp, tracker-f1]   # testele sunt în „Teste” (test.yml)
+        options: [run, auto, check, sources, redo, calendar-motogp, channel-hello, bluesky-check, bluesky-banner, tg-debug, bluesky-bio, buffer-check, buffer-test, newyear, tracker-motogp, tracker-f1, photo-test]   # testele sunt în „Teste” (test.yml)
         default: run
       post_id:
         description: "Doar pentru redo: ID-ul postării de refăcut"
@@ -101,6 +101,9 @@ jobs:
       - name: Launch tracker (post_id = echipa nouă)
         if: inputs.mode == 'tracker-motogp' || inputs.mode == 'tracker-f1'
         run: python main.py launches --live ${{ inputs.mode == 'tracker-f1' && 'F1' || 'MOTOGP' }} --team "${{ inputs.post_id }}"
+      - name: Test poze Unsplash
+        if: inputs.mode == 'photo-test'
+        run: python scripts/test_unsplash.py
       - name: Reel de început de an
         if: inputs.mode == 'newyear'
         run: |
@@ -121,7 +124,7 @@ jobs:
         run: python main.py bluesky-banner
 
       - name: Generează și trimite
-        if: inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample' && inputs.mode != 'redo' && inputs.mode != 'calendar-motogp' && inputs.mode != 'channel-hello' && inputs.mode != 'bluesky-check' && inputs.mode != 'bluesky-banner' && inputs.mode != 'tg-debug' && inputs.mode != 'bluesky-bio' && inputs.mode != 'newyear' && inputs.mode != 'tracker-motogp' && inputs.mode != 'tracker-f1'
+        if: inputs.mode != 'check' && inputs.mode != 'sources' && inputs.mode != 'video-sample' && inputs.mode != 'redo' && inputs.mode != 'calendar-motogp' && inputs.mode != 'channel-hello' && inputs.mode != 'bluesky-check' && inputs.mode != 'bluesky-banner' && inputs.mode != 'tg-debug' && inputs.mode != 'bluesky-bio' && inputs.mode != 'newyear' && inputs.mode != 'tracker-motogp' && inputs.mode != 'tracker-f1' && inputs.mode != 'photo-test'
         run: python main.py run ${{ inputs.mode == 'run' && '--force' || '' }}
 
       - name: Păstrează slide-urile generate (7 zile)
