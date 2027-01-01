@@ -389,6 +389,14 @@ def send_static_reel(files, caption, series, title, test=False, cta="SAVE IT FOR
         accent = config.SERIES_STYLE.get(series, config.SERIES_STYLE["OTHER"])["accent"]
         p = Path(files[0]).parent / "reel.mp4"
         info = slideshow.make_slideshow(files, p, accent, cta=cta, seed=random.randint(0, 10**6))
+        if config.BUFFER_PUBLISH and not test:
+            head = caption.strip().split("\n")[0][:95]
+            yt_title = (head if len(head) <= 88 else head[:85].rsplit(" ", 1)[0] + "…") + " #Shorts"
+            tags_line = " ".join(w for w in caption.split() if w.startswith("#"))[:150]
+            tiktok = head + "\n\n" + tags_line
+            buffer_generic(None, p, info, title, writer.cap_hashtags(caption), yt_title, caption, tiktok,
+                           tags=[series if series != "OTHER" else "NEWS"])
+            return p
         _send_video_only(p, ("🧪 TEST – " if test else "") + f"🎬 REEL – {title} ({info['duration']}s), "
                          "pentru Instagram Reels + YouTube Shorts. Descrierea e cea de la imagini.", info)
         # Canalul de Telegram primește o singură postare: caruselul (publicat de cel care cheamă funcția).
@@ -482,6 +490,43 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
         raise RuntimeError(f"Buffer n-a programat nimic: {errors}")
 
 
+def buffer_generic(conn, p, info, headline, caption, yt_title, yt_desc, tiktok, first="", tags=(), post_id=None,
+                   bsky_content=None, source_link=""):
+    """Orice videoclip (briefing, tracker, calendar, săptămâna cursei…) -> ciorne în Buffer + fișă în Telegram."""
+    from zoneinfo import ZoneInfo
+    from bot import buffer, telegram
+    texts = {"yt_title": yt_title, "yt_desc": yt_desc, "ig_caption": caption, "tiktok": tiktok, "first_comment": first}
+    approval = config.BUFFER_APPROVAL
+    ids, errors, when = buffer.schedule(p, texts, when=buffer_time(), tags=list(tags), draft=approval)
+    local = when.astimezone(ZoneInfo(config.TIMEZONE)).strftime("%H:%M")
+    lines = [(f"🟡 DE APROBAT ÎN BUFFER – pentru {local}" if approval else f"📅 PROGRAMAT ÎN BUFFER pentru {local}"),
+             f"📰 {headline}", ""]
+    for s, label in (("instagram", "Instagram Reels"), ("instagram_story", "Instagram Story"),
+                     ("tiktok", "TikTok (Story-ul TikTok îl faci tu)"), ("youtube", "YouTube Shorts")):
+        lines.append(("✅ " if s in ids else "❌ ") + label + (f" – eroare: {errors[s][:150]}" if s in errors else ""))
+    if source_link:
+        lines += ["", f"🔗 {source_link}"]
+    lines += ["", ("✅ Ca să plece: Buffer → Drafts, deschide fiecare ciornă și apasă „Schedule Post”." if approval
+                   else f"Dacă e ceva greșit, șterge din Buffer până la {local}.")]
+    with open(p, "rb") as fh:
+        sent = telegram._api("sendVideo", data={"chat_id": config.TELEGRAM_CHAT_ID, "caption": "\n".join(lines)[:1024],
+                                                "supports_streaming": "true", "width": 1080, "height": 1920,
+                                                "duration": int(info.get("duration", 0))},
+                             files={"video": ("short.mp4", fh, "video/mp4")})
+    if first:
+        telegram.notify("💬 Primul comentariu – pe Instagram îl pune Buffer; pe TikTok pune-l tu. Fixează-l cu pin:")
+        telegram._api("sendMessage", data={"chat_id": config.TELEGRAM_CHAT_ID, "text": first})
+    file_id = ((sent or {}).get("video") or {}).get("file_id")
+    if conn is not None and post_id and bsky_content is not None:
+        queue_bluesky(conn, post_id, file_id, bsky_content)
+    if conn is not None:
+        due = json.loads(storage.kv_get(conn, "buffer_due", "[]"))
+        due.append({"pid": post_id or 0, "at": when.timestamp(), "ids": ids, "first": first or ""})
+        storage.kv_set(conn, "buffer_due", json.dumps(due))
+    log(f"Buffer (special): {headline} → {ids} · erori {errors}")
+    return ids
+
+
 def process_buffer_due(conn):
     """După ora programată: dacă postarea mai e în Buffer (George n-a șters-o), pleacă și pe Bluesky."""
     import time as _t
@@ -512,13 +557,15 @@ def process_buffer_due(conn):
         if not alive and waiting and _t.time() < d["at"] + 3 * 3600:
             left.append(d)                    # încă neaprobată / neplecată: mai verificăm până la 3 ore
             continue
-        if alive:
+        if alive and not pid:
+            pass                                   # postare specială fără rând în istoric: doar comentariul YouTube
+        elif alive:
             storage.update_post(conn, pid, status="posted")
             publish_bluesky(conn, pid)             # o singură dată (bsky_done)
             if "youtube-comment" in waiting or (st.get("youtube") in ("draft", "scheduled")
                                                 and _t.time() < d["at"] + 3 * 3600):
                 left.append(d)                     # mai așteptăm comentariul YouTube / aprobarea YouTube
-        else:
+        elif pid:
             storage.update_post(conn, pid, status="rejected")
             log(f"Buffer: postarea {pid} a fost ștearsă de George – nu pleacă pe Bluesky.")
     storage.kv_set(conn, "buffer_due", json.dumps(left))
@@ -830,6 +877,13 @@ def send_briefing(conn, test=False):
         post_id = storage.add_post(conn, series="OTHER", headline=sky["headline"], topic_key=f"briefing {now:%Y-%m-%d}",
                                    links=[it["link"] for it in items], bg_type="generated", n_slides=len(files),
                                    status="draft", format="video", kind="briefing")
+    if config.BUFFER_PUBLISH and not test:
+        buffer_generic(conn, p, info, "☕ " + sky["headline"], caption, yt_title, yt_desc, tiktok,
+                       first=sky["first_comment"], tags=["BRIEFING"], post_id=post_id, bsky_content=sky)
+        channel.publish_video(p, caption, info)
+        storage.update_post(conn, post_id, status="sent")
+        log(f"Briefing trimis prin Buffer: {len(items)} știri.")
+        return True
     telegram.notify(("🧪 TEST – " if test else "") + "☕ MORNING BRIEFING – postează-l acum, e cel de dimineață.")
     fid = telegram.send_video_post(p, info, yt_title, yt_desc, caption, post_id or 0, sky["headline"],
                                    items[0]["link"], tiktok=tiktok, xtext=xtext)
