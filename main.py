@@ -1960,7 +1960,7 @@ if __name__ == "__main__":
     sub.add_parser("channel-hello").set_defaults(f=cmd_channel_hello)
     c = sub.add_parser("calendar"); c.add_argument("series", nargs="*", default=["F1", "MOTOGP"])
     c.add_argument("--reel", action="store_true"); c.set_defaults(f=cmd_calendar)
-    la = sub.add_parser("launches"); la.add_argument("--name", default="motogp_2027")
+    la = sub.add_parser("launch-cal"); la.add_argument("--name", default="motogp_2027")
     la.add_argument("--test", action="store_true"); la.set_defaults(f=cmd_launches)
     bt = sub.add_parser("buffer-test"); bt.set_defaults(f=cmd_buffer_test)
     bc = sub.add_parser("buffer-check"); bc.set_defaults(f=cmd_buffer_check)
