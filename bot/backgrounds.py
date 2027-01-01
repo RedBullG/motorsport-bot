@@ -126,6 +126,62 @@ def commons_background(query, used=(), min_score=0.6):
     raise RuntimeError(f"nicio poză relevantă pentru '{query}'")
 
 
+CATEGORY_POOLS = {       # rezervă sigură: poze reale din categorii Commons ale campionatului (fără scor de relevanță)
+    "F1": ["Category:2026 Formula One season", "Category:2025 Formula One season", "Category:Formula One cars in 2025"],
+    "MOTOGP": ["Category:2026 MotoGP season", "Category:2025 MotoGP season", "Category:MotoGP motorcycles"],
+    "WEC": ["Category:2025 24 Hours of Le Mans", "Category:2025 FIA World Endurance Championship"],
+    "WRC": ["Category:2025 World Rally Championship", "Category:Rally1 cars"],
+    "DAKAR": ["Category:2025 Dakar Rally", "Category:2024 Dakar Rally"],
+    "WSBK": ["Category:2025 Superbike World Championship"],
+    "INDYCAR": ["Category:2025 IndyCar Series"],
+    "NASCAR": ["Category:2025 NASCAR Cup Series"],
+    "FORMULA E": ["Category:2025–26 Formula E World Championship", "Category:2024–25 Formula E World Championship"],
+    "OTHER": ["Category:Motorsport in 2025"],
+}
+
+
+def commons_category_background(series, used=(), seed=None):
+    """Ultima rezervă reală: o poză aleatoare dintr-o categorie Commons a campionatului."""
+    rnd = random.Random(seed)
+    cats = CATEGORY_POOLS.get(series) or CATEGORY_POOLS["OTHER"]
+    for allow_used in (False, True):
+        for cat in cats:
+            try:
+                r = requests.get(COMMONS_API, headers=COMMONS_UA, timeout=20, params={
+                    "action": "query", "format": "json", "generator": "categorymembers", "gcmtitle": cat,
+                    "gcmtype": "file", "gcmlimit": 80, "prop": "imageinfo",
+                    "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1600})
+                r.raise_for_status()
+            except Exception as e:
+                print(f"  [fundal] categorie {cat}: {e}")
+                continue
+            pool = []
+            for p in (r.json().get("query") or {}).get("pages", {}).values():
+                info = (p.get("imageinfo") or [{}])[0]
+                meta = info.get("extmetadata") or {}
+                lic = _strip_html((meta.get("LicenseShortName") or {}).get("value"))
+                t = (p.get("title") or "").lower()
+                if not FREE_LICENSE.match(lic) or info.get("mime") != "image/jpeg":
+                    continue
+                if info.get("width", 0) < 1400 or info.get("height", 0) < 800:
+                    continue
+                if (p.get("title") in used and not allow_used) or any(w in t for w in ("logo", "map", "ticket", "poster")):
+                    continue
+                pool.append((p, info, meta, lic))
+            rnd.shuffle(pool)
+            for p, info, meta, lic in pool[:3]:
+                img_r = requests.get(info.get("thumburl") or info.get("url"), headers=COMMONS_UA, timeout=30)
+                if img_r.status_code != 200:
+                    continue
+                artist = _strip_html((meta.get("Artist") or {}).get("value"))[:60] or "Unknown"
+                print(f"  [fundal] Wikimedia (categorie {cat}): {p.get('title')}")
+                raw = Image.open(io.BytesIO(img_r.content)).convert("RGB")
+                out = fit_cover(raw, focus_y=0.45)
+                out.info["raw"] = raw
+                return out, f"Photo: {artist} / Wikimedia Commons, {lic}", p.get("title")
+    raise RuntimeError(f"nicio poză în categoriile {series}")
+
+
 # ------------------------------------------------------------------ local
 def local_background(series):
     files = [p for p in config.LOCAL_BG_DIR.glob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png", ".webp")]
@@ -383,6 +439,22 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                         return img, "commons", credit, title
                     except Exception as e:
                         last = e
+                        print(f"  [fundal] '{q}': {e}")
+                for q in GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"]):      # a doua trecere, mai îngăduitoare
+                    try:
+                        img, credit, title = commons_background(q, used_commons, min_score=0.3)
+                        return img, "commons", credit, title
+                    except Exception as e:
+                        last = e
+                try:
+                    img, credit, title = commons_category_background(series, used_commons, seed)
+                    return img, "commons", credit, title
+                except Exception as e:
+                    last = e
+                try:
+                    return local_background(series), "local", "", ""
+                except Exception:
+                    pass
                 raise RuntimeError(last or "fără căutări de imagine")
             if kind == "local":
                 return local_background(series), "local", "", ""
