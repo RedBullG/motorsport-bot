@@ -168,6 +168,9 @@ def check_feeds():
     """Diagnostic: pentru fiecare sursă -> (nume, status, total articole, articole recente, cel mai nou titlu)."""
     def one(item):
         name, (url, _series) = item
+        if url.startswith("bsky:"):
+            arts = _fetch_bsky(name, url[5:], _series)
+            return name, "OK", len(arts), len(arts), arts[0].title[:60] if arts else ""
         try:
             r = requests.get(url, headers=UA, timeout=15)
             if r.status_code != 200:
