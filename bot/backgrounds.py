@@ -429,6 +429,12 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                 queries = list(content.get("image_queries") or [])
                 if content.get("image_query"):
                     queries.append(content["image_query"])
+                names = []                     # „Diogo Moreira Honda” -> întâi doar „Diogo Moreira” (poza omului)
+                for q in queries[:2]:
+                    w = q.split()
+                    if len(w) >= 3 and w[0][:1].isupper() and w[1][:1].isupper():
+                        names.append(" ".join(w[:2]))
+                queries = list(dict.fromkeys(queries[:1] + names + queries[1:]))
                 queries += GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"])     # dacă subiectul exact nu are poze, una a campionatului
                 last = None
                 generic = set(GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"]))

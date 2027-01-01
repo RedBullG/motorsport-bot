@@ -228,7 +228,8 @@ def scene_layer(s, content, accent, fx=(), stat_value=None):
             if content.get("place"):
                 dp += "  ·  " + content["place"].upper()
             text((MX, y - 70), dp, font("cond", 44), accent)
-            label(MX, y, s["hook"].upper(), font("cond", 50), accent, h=72, pad=26)
+            if s.get("hook"):                  # fără kicker nu desenăm blocul gol (se lipea de prima literă)
+                label(MX, y, s["hook"].upper(), font("cond", 50), accent, h=72, pad=26)
         else:
             block(MX, y + 30, 130, 16, accent)
         y += kick_h
