@@ -341,7 +341,8 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                 from bot import video
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
-                send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep)
+                send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep,
+                                breaking=breaking)
                 channel.publish_video(p, caption, info, story.main.link)
             elif fmt == "video":
                 from bot import video
@@ -437,7 +438,7 @@ def breaking_needs_manual(breaking):
     return False                      # și știrile de ultimă oră merg prin Buffer (tot cu ora de veto)
 
 
-def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep=""):
+def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep="", breaking=False):
     """Programează în Buffer (Instagram + TikTok automat, YouTube cu notificare) și trimite lui George o fișă."""
     from zoneinfo import ZoneInfo
     from bot import buffer, telegram, video, writer
@@ -445,6 +446,8 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     texts = {"yt_title": yt_title, "yt_desc": yt_desc, "ig_caption": caption, "tiktok": video.tiktok_text(content),
              "first_comment": first}
     tags = [content.get("series") if content.get("series") not in (None, "OTHER") else "NEWS"]
+    if breaking:
+        tags.append("BREAKING")
     if vrep and not vrep.startswith("✅"):
         tags.append("CORECTAT")
     approval = config.BUFFER_APPROVAL
@@ -453,6 +456,8 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     yt_note = "notificare pe telefon (publici tu din aplicația YouTube)" if config.BUFFER_YT_MODE == "notification" \
         else "automat"
     head = (f"🟡 DE APROBAT ÎN BUFFER – pentru {local}" if approval else f"📅 PROGRAMAT ÎN BUFFER pentru {local}")
+    if breaking:
+        head = "🚨 BREAKING – " + head + " (aprobă repede: știrea e fierbinte)"
     lines = [head, f"📰 {content['headline']}", ""]
     for s, label in (("instagram", "Instagram Reels: automat"), ("instagram_story", "Instagram Story: automat"),
                      ("tiktok", "TikTok: automat (Story-ul TikTok îl faci tu)"),
