@@ -42,6 +42,7 @@ BRAND_RED = (225, 6, 0)
 MS = "https://www.motorsport.com/rss/{}/news/"
 AS = "https://www.autosport.com/rss/{}/news/"
 GN = "https://news.google.com/rss/search?q={}+when:1d&hl=en-US&gl=US&ceid=US:en"
+YT = "https://www.youtube.com/feeds/videos.xml?channel_id={}"   # canale YouTube oficiale
 GNRO = "https://news.google.com/rss/search?q={}+when:2d&hl=ro&gl=RO&ceid=RO:ro"   # presa românească
 FEEDS = {
     # Formula 1
@@ -97,6 +98,27 @@ FEEDS = {
     "Motorsport.com NASCAR":  (MS.format("nascar-cup"), "NASCAR"),
     "Autosport NASCAR":       (AS.format("nascar"), "NASCAR"),
     "Google News NASCAR":     (GN.format("NASCAR+Cup+Series"), "NASCAR"),
+    # Surse OFICIALE (1 ian 2027): comunicatele FIA, canalele YouTube oficiale, conturile Bluesky verificate prin
+    # domeniu (motogp.com, indycar.com, nascar.com). Instagram/X nu se pot citi gratuit.
+    "Official FIA":           ("https://www.fia.com/rss/press-release", "F1"),
+    "Official F1 YouTube":    (YT.format("UCd8iY-kEHtaB8qt8MH--zGw"), "F1"),
+    "Official Red Bull Racing YouTube": (YT.format("UCQIyqMWCdx1GBvbw_Yi6lEA"), "F1"),
+    "Official Haas F1 YouTube": (YT.format("UCaGImPpcZdJ_8Iu20lCbHHw"), "F1"),
+    "Official VCARB YouTube": (YT.format("UCU56G7ZKkB7xkua6EhMz5dg"), "F1"),
+    "Official F1 Academy YouTube": (YT.format("UCNtiHO5dvgowvZScesaKUqA"), "JUNIOR"),
+    "Official MotoGP YouTube": (YT.format("UCeQf8mZkzUswAL42uQs84iA"), "MOTOGP"),
+    "Official Yamaha MotoGP YouTube": (YT.format("UCAfSlaiwnHOGvbXQLvVmnLw"), "MOTOGP"),
+    "Official WorldSBK YouTube": (YT.format("UC8pYaQzbBBXg9GIOHRvTmDQ"), "WSBK"),
+    "Official WRC YouTube":   (YT.format("UC5G6kTnHXDz0WIBC2VGBOqg"), "WRC"),
+    "Official ERC YouTube":   (YT.format("UCmvH9672W7cW6AsmGqjdwig"), "WRC"),
+    "Official M-Sport YouTube": (YT.format("UC09rqifyTNif_2HAPLJCvrQ"), "WRC"),
+    "Official WEC YouTube":   (YT.format("UCzH4Iwlm8kI09wXbgHvFfIg"), "WEC"),
+    "Official IndyCar YouTube": (YT.format("UCSihlA2prskLkYQkHpfrxmA"), "INDYCAR"),
+    "Official NASCAR YouTube": (YT.format("UCPSc8x8cAdI6-dKk61I4tGA"), "NASCAR"),
+    "Official Formula E YouTube": (YT.format("UC7wvKWegeU9FGzEcVhJVoDw"), "FORMULA E"),
+    "Official MotoGP Bluesky": ("bsky:motogp.com", "MOTOGP"),
+    "Official IndyCar Bluesky": ("bsky:indycar.com", "INDYCAR"),
+    "Official NASCAR Bluesky": ("bsky:nascar.com", "NASCAR"),
     # Juniori (F3, FRECA, F4) – drumul spre F1
     "Motorsport.com F3":      (MS.format("fia-f3"), "F3"),
     "Google News F4/FRECA":   (GN.format("%22Formula+4%22+OR+%22F4%22+championship+OR+%22Formula+Regional%22"), "JUNIOR"),

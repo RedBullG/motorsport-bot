@@ -61,8 +61,8 @@ class Story:
 
     def score(self):
         age_h = (time.time() - self.newest) / 3600
-        return self.n_sources * 3 + max(0, 6 - age_h) + (1 if "Formula1.com" in
-                                                         [a.source for a in self.articles] else 0)
+        official = any(a.source.startswith("Official") or a.source == "Formula1.com" for a in self.articles)
+        return self.n_sources * 3 + max(0, 6 - age_h) + (2 if official else 0)
 
 
 def clean_text(text):
@@ -79,8 +79,45 @@ def _clean_title(title, source):
     return t
 
 
+def _fetch_bsky(name, handle, series):
+    """Postările unui cont oficial de Bluesky (API public, fără cont)."""
+    try:
+        r = requests.get("https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed", headers=UA, timeout=15,
+                         params={"actor": handle, "limit": 25, "filter": "posts_no_replies"})
+        r.raise_for_status()
+        feed = r.json().get("feed", [])
+    except Exception as e:
+        print(f"  [!] {name}: {e}")
+        return []
+    out, now = [], time.time()
+    for it in feed:
+        if it.get("reason"):                       # repostări: nu sunt ale lor
+            continue
+        post = it.get("post", {})
+        rec = post.get("record", {})
+        text = clean_text(rec.get("text", ""))
+        if len(text) < 40:
+            continue
+        try:
+            published = calendar.timegm(time.strptime(rec.get("createdAt", "")[:19], "%Y-%m-%dT%H:%M:%S"))
+        except Exception:
+            published = now
+        if now - published > config.MAX_ARTICLE_AGE_HOURS * 3600:
+            continue
+        ext = (post.get("embed") or {}).get("external") or {}
+        rkey = post.get("uri", "").rsplit("/", 1)[-1]
+        link = ext.get("uri") or f"https://bsky.app/profile/{handle}/post/{rkey}"
+        title = re.split(r"(?<=[.!?])\s", text)[0][:140]
+        out.append(Article(title=title, summary=(text + " " + clean_text(ext.get("description", "")))[:1200],
+                           link=link, source=name, series=series, published=published))
+    print(f"  [ok] {name}: {len(out)} postări recente")
+    return out
+
+
 def _fetch_feed(item):
     name, (url, series) = item
+    if url.startswith("bsky:"):
+        return _fetch_bsky(name, url[5:], series)
     feed = None
     for attempt in range(3):                     # Google News răspunde uneori 429/503: mai încercăm
         try:
