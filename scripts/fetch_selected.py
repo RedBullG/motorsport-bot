@@ -29,6 +29,7 @@ PICK_YE = {"candidates_ye/abudhabi_19": "ye_intro", "candidates_ye/nascar_00": "
            "candidates_ye2/ferrari_14": "ye_ferrari", "candidates_ye/wrc_08": "ye_wrc",
            "candidates_ye/abudhabi_14": "ye_lights", "candidates_ye/ducati_00": "ye_ducati",
            "candidates_ye2/redbull_13": "ye_redbull", "candidates_ye/abudhabi_11": "ye_sunset"}
+PICK_NY = {"candidates_ny/bahrain_04": "ny_bahrain", "candidates_ny/lemans_01": "ny_lemans"}
 PICK = {"c013": "ep_valley", "c019": "ep_spray", "c020": "ep_dust", "c037": "ep_dunes_ssv", "c045": "ep_rocks",
         "c047": "ep_jump", "c111": "ep_storm", "c134": "ep_erg_gold", "c138": "ep_erg_caravan",
         "c117": "ep_bigdune", "c040": "ep_dunes2"}
@@ -37,7 +38,7 @@ try:
     meta = json.load(open(out / "credits.json"))
 except Exception:
     meta = {}
-picks = PICK_YE if "--ye" in _sys.argv else PICK_MONZA if "--monza" in _sys.argv else PICK_SPA2 if "--spa2" in _sys.argv else PICK_SPA if "--spa" in _sys.argv else PICK_MC if "--mc" in _sys.argv else {"candidates/" + k: v for k, v in PICK.items()}
+picks = PICK_NY if "--ny" in _sys.argv else PICK_YE if "--ye" in _sys.argv else PICK_MONZA if "--monza" in _sys.argv else PICK_SPA2 if "--spa2" in _sys.argv else PICK_SPA if "--spa" in _sys.argv else PICK_MC if "--mc" in _sys.argv else {"candidates/" + k: v for k, v in PICK.items()}
 for k, name in picks.items():
     d, key = k.split("/")
     m = json.load(open(f"assets/longform/{d}/meta.json"))[key + ".jpg"]
