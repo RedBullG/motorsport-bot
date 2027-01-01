@@ -172,7 +172,16 @@ def pick_story(stories, recent_headlines, feedback, topics=None, recent_24h=()):
                 "\n\nEDITOR FEEDBACK:\n" + json.dumps(feedback))
         try:
             out = structured(PICK_SYSTEM, user, PICK_SCHEMA, "pick_story", heavy=False, max_tokens=1500)
-            return int(out.get("choice", -1)), out.get("reason", "")
+            ch = int(out.get("choice", -1))
+            if ch < 0:                             # zi liniștită: a doua încercare, cu ștacheta mai jos
+                user2 = user + ("\n\nQUIET NEWS DAY: this is a scheduled post slot and the account must post. "
+                                "Pick the BEST AVAILABLE genuine news story (a concrete event, announcement, quote, "
+                                "signing, date or result), even if it is not huge. Return -1 ONLY if every candidate "
+                                "is a recap, best-of list, betting piece, opinion column or a duplicate of ALREADY "
+                                "POSTED.")
+                out = structured(PICK_SYSTEM, user2, PICK_SCHEMA, "pick_story", heavy=False, max_tokens=1500)
+                ch = int(out.get("choice", -1))
+            return ch, out.get("reason", "")
         except Exception as e:
             print(f"  [AI] alegere fără AI: {e}")
     return candidates[0], "cel mai mare scor (surse + noutate)"

@@ -102,6 +102,8 @@ def make_post(conn, dry_run, video_sample=False, stories=None, breaking_story=No
             break
         log(f"Alegere ({config.TEXT_AI}): {choice} – {reason}")
         if choice < 0 or choice >= len(stories):
+            global LAST_SKIP_REASON
+            LAST_SKIP_REASON = reason
             return None
         story = stories[choice]
         try:
@@ -418,6 +420,7 @@ def _send_video_only(path, caption, info):
 
 
 CURRENT_SLOT = None
+LAST_SKIP_REASON = ""
 
 
 def buffer_time():
@@ -1058,6 +1061,18 @@ def cmd_run(args):
         conn.execute("DELETE FROM kv WHERE k=?", (key,))   # a eșuat: ora rămâne liberă, reîncearcă la rularea următoare
         conn.commit()
         raise
+    if not folder and not args.dry_run:
+        # nicio știre bună acum: ora rămâne liberă, botul mai încearcă la fiecare rulare până la ora fixă
+        hh, mm = (int(x) for x in slot.split(":"))
+        now = _now_local()
+        if (now.hour * 60 + now.minute) < hh * 60 + mm + config.SLOT_LATE_MIN - 10:
+            conn.execute("DELETE FROM kv WHERE k=?", (key,))
+            conn.commit()
+        if not storage.kv_get(conn, f"skipnote:{key}"):
+            storage.kv_set(conn, f"skipnote:{key}", 1)
+            from bot import telegram
+            telegram.notify(f"ℹ️ Pentru postarea de {slot} încă n-am găsit o știre reală și nouă (doar recapitulări "
+                            f"sau subiecte deja postate). Mai caut până la ora fixă. Motiv: {LAST_SKIP_REASON[:180]}")
     if folder and not args.dry_run and config.PUBLISHER == "telegram" and not config.BUFFER_PUBLISH:
         from bot import telegram
         telegram.notify(f"🕒 Publică postarea de mai sus la {slot} (ora recomandată pentru Reels).")
