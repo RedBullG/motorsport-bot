@@ -81,12 +81,22 @@ def _clean_title(title, source):
 
 def _fetch_feed(item):
     name, (url, series) = item
-    try:
-        r = requests.get(url, headers=UA, timeout=15)
-        r.raise_for_status()
-        feed = feedparser.parse(r.content)
-    except Exception as e:
-        print(f"  [!] {name}: {e}")
+    feed = None
+    for attempt in range(3):                     # Google News răspunde uneori 429/503: mai încercăm
+        try:
+            r = requests.get(url, headers=UA, timeout=15)
+            if r.status_code in (429, 500, 502, 503) and attempt < 2:
+                time.sleep(3 + 4 * attempt)
+                continue
+            r.raise_for_status()
+            feed = feedparser.parse(r.content)
+            break
+        except Exception as e:
+            if attempt == 2:
+                print(f"  [!] {name}: {e}")
+                return []
+            time.sleep(2)
+    if feed is None:
         return []
     out, now = [], time.time()
     for e in feed.entries[:25]:
@@ -107,8 +117,13 @@ def _fetch_feed(item):
 
 
 def fetch_all():
+    items = list(config.FEEDS.items())
+    gn = [i for i in items if "news.google.com" in i[1][0]]
+    rest = [i for i in items if "news.google.com" not in i[1][0]]
     with ThreadPoolExecutor(max_workers=8) as ex:
-        results = ex.map(_fetch_feed, config.FEEDS.items())
+        results = list(ex.map(_fetch_feed, rest))
+    with ThreadPoolExecutor(max_workers=2) as ex:      # Google News: puține cereri deodată (altfel 429/503)
+        results += list(ex.map(_fetch_feed, gn))
     return [a for lst in results for a in lst if a.title]
 
 
