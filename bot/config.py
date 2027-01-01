@@ -116,6 +116,18 @@ FEEDS = {
     "Official IndyCar YouTube": (YT.format("UCSihlA2prskLkYQkHpfrxmA"), "INDYCAR"),
     "Official NASCAR YouTube": (YT.format("UCPSc8x8cAdI6-dKk61I4tGA"), "NASCAR"),
     "Official Formula E YouTube": (YT.format("UC7wvKWegeU9FGzEcVhJVoDw"), "FORMULA E"),
+    # Paginile de știri ale echipelor (citite direct; Ferrari, Ducati.com, Aprilia.com, Trackhouse.com blochează
+    # roboții, iar echipele MotoGP le luăm de pe paginile lor de pe motogp.com)
+    "Official Mercedes F1 site": ("html:https://www.mercedesamgf1.com/|/news/", "F1"),
+    "Official Honda F1 site":  ("html:https://honda.racing/f1/|/f1/post/", "F1"),
+    "Official Honda MotoGP site": ("html:https://honda.racing/motogp|/motogp/post/", "MOTOGP"),
+    "Official Ducati Lenovo (motogp.com)": ("html:https://www.motogp.com/en/teams/motogp/ducati-lenovo-team/892fff2f-7402-4fbd-99fb-5fd567d8a80c?tab=news|/en/news/20", "MOTOGP"),
+    "Official Aprilia Racing (motogp.com)": ("html:https://www.motogp.com/en/teams/motogp/aprilia-racing/11d18b37-baba-400a-80c2-f8ddf040f97e?tab=news|/en/news/20", "MOTOGP"),
+    "Official Trackhouse (motogp.com)": ("html:https://www.motogp.com/en/teams/motogp/superfile-trackhouse-motogp-team/8532f5e4-c2f3-417b-8c76-09302a826dd4?tab=news|/en/news/20", "MOTOGP"),
+    "Official Red Bull KTM (motogp.com)": ("html:https://www.motogp.com/en/teams/motogp/red-bull-ktm-factory-racing/0b6cc118-a286-4343-9020-fb53c6f77c1a?tab=news|/en/news/20", "MOTOGP"),
+    "Official Yamaha Factory (motogp.com)": ("html:https://www.motogp.com/en/teams/motogp/yamaha-factory-racing-team/3863560b-e4e2-441a-86a9-f764204e9857?tab=news|/en/news/20", "MOTOGP"),
+    "Official Gresini (motogp.com)": ("html:https://www.motogp.com/en/teams/motogp/bk8-gresini-racing-motogp/11729e67-d2cb-41ad-b3a8-4a0ac5768a5f?tab=news|/en/news/20", "MOTOGP"),
+    "Official VR46 (motogp.com)": ("html:https://www.motogp.com/en/teams/motogp/pertamina-enduro-vr46-racing-team/4130a48f-fa91-48be-a50c-f8a2e3f863a0?tab=news|/en/news/20", "MOTOGP"),
     "Official MotoGP Bluesky": ("bsky:motogp.com", "MOTOGP"),
     "Official IndyCar Bluesky": ("bsky:indycar.com", "INDYCAR"),
     "Official NASCAR Bluesky": ("bsky:nascar.com", "NASCAR"),

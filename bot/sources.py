@@ -114,8 +114,73 @@ def _fetch_bsky(name, handle, series):
     return out
 
 
+HTML_SEEN = config.ROOT / "data" / "html_seen.json"
+import threading  # noqa: E402
+_HTML_LOCK = threading.Lock()
+
+
+def _fetch_html(name, spec, series):
+    """Pagina de știri a unei echipe: linkurile noi (nevăzute la rulările trecute) devin articole.
+    spec = "URL|fragment-de-link". Data: din link (/2026/11/28/) sau momentul în care le-am văzut prima dată."""
+    import json
+    from urllib.parse import urljoin
+    url, pat = spec.split("|", 1)
+    try:
+        r = requests.get(url, headers={**UA, "Accept-Language": "en-GB,en;q=0.9"}, timeout=20)
+        r.raise_for_status()
+    except Exception as e:
+        print(f"  [!] {name}: {e}")
+        return []
+    links = {}
+    for m in re.finditer(r'<a[^>]+href="([^"#]+)"[^>]*>(.*?)</a>', r.text, re.S | re.I):
+        href = urljoin(r.url, html.unescape(m.group(1)))
+        text = clean_text(m.group(2)).lstrip("-> ").strip()
+        if pat in href and len(text) > 15 and href not in links:
+            links[href] = text
+    _HTML_LOCK.acquire()
+    try:
+        seen = json.loads(HTML_SEEN.read_text()) if HTML_SEEN.exists() else {}
+    except Exception:
+        seen = {}
+    now = time.time()
+    first_run = name not in seen
+    known = seen.setdefault(name, {})
+    out = []
+    for href, text in links.items():
+        m = re.search(r"/(20\d\d)/(\d\d)/(\d\d)/", href)
+        if m:
+            published = calendar.timegm((int(m.group(1)), int(m.group(2)), int(m.group(3)), 12, 0, 0))
+        elif href in known:
+            published = known[href]
+        else:
+            published = now
+        if href not in known:
+            known[href] = published
+            if first_run and not m:
+                continue                           # prima citire: doar memorăm ce există deja
+        if now - published > config.MAX_ARTICLE_AGE_HOURS * 3600:
+            continue
+        # la motogp.com textul linkului = titlu + rezumat lipite; titlul e până la prima frază scurtă
+        title = text[:140]
+        out.append(Article(title=title, summary=text[:1200], link=href, source=name, series=series,
+                           published=published))
+    if len(known) > 300:
+        for k in sorted(known, key=known.get)[:len(known) - 300]:
+            known.pop(k)
+    try:
+        HTML_SEEN.write_text(json.dumps(seen, indent=0))
+    except Exception:
+        pass
+    finally:
+        _HTML_LOCK.release()
+    print(f"  [ok] {name}: {len(links)} linkuri, {len(out)} noi/recente")
+    return out
+
+
 def _fetch_feed(item):
     name, (url, series) = item
+    if url.startswith("html:"):
+        return _fetch_html(name, url[5:], series)
     if url.startswith("bsky:"):
         return _fetch_bsky(name, url[5:], series)
     feed = None
@@ -168,6 +233,9 @@ def check_feeds():
     """Diagnostic: pentru fiecare sursă -> (nume, status, total articole, articole recente, cel mai nou titlu)."""
     def one(item):
         name, (url, _series) = item
+        if url.startswith("html:"):
+            arts = _fetch_html(name, url[5:], _series)
+            return name, "OK", len(arts), len(arts), arts[0].title[:60] if arts else ""
         if url.startswith("bsky:"):
             arts = _fetch_bsky(name, url[5:], _series)
             return name, "OK", len(arts), len(arts), arts[0].title[:60] if arts else ""
