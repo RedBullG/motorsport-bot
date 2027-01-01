@@ -126,6 +126,46 @@ def commons_background(query, used=(), min_score=0.6):
     raise RuntimeError(f"nicio poză relevantă pentru '{query}'")
 
 
+def unsplash_background(query, used=(), min_score=0.6):
+    """Poză gratuită de pe Unsplash (licența Unsplash: folosire comercială liberă). Sare peste Unsplash+ (plătit,
+    adesea Getty). Cere UNSPLASH_ACCESS_KEY. Întoarce (imagine, credit, id)."""
+    key = config.UNSPLASH_ACCESS_KEY
+    if not key:
+        raise RuntimeError("fără UNSPLASH_ACCESS_KEY")
+    r = requests.get("https://api.unsplash.com/search/photos", timeout=20,
+                     headers={"Authorization": f"Client-ID {key}", "Accept-Version": "v1"},
+                     params={"query": query, "per_page": 30, "orientation": "portrait", "content_filter": "high"})
+    r.raise_for_status()
+    best = []
+    for ph in r.json().get("results", []):
+        if ph.get("premium") or ph.get("plus") or f"unsplash:{ph.get('id')}" in used:
+            continue
+        if ph.get("width", 0) < 1200 or ph.get("height", 0) < 1500:
+            continue
+        hay = " ".join([ph.get("description") or "", ph.get("alt_description") or "",
+                        " ".join(t.get("title", "") for t in ph.get("tags", []) or [])])
+        sc = _score(query, hay, {})
+        if sc >= min_score:
+            best.append((sc, ph))
+    best.sort(key=lambda x: -x[0])
+    for sc, ph in best[:3]:
+        img_r = requests.get(ph["urls"]["regular"].split("?")[0] + "?w=1600&q=85&fm=jpg", timeout=30)
+        if img_r.status_code != 200:
+            continue
+        try:                                                  # cerință API Unsplash: anunțăm descărcarea
+            requests.get(ph["links"]["download_location"], timeout=10,
+                         headers={"Authorization": f"Client-ID {key}"})
+        except Exception:
+            pass
+        name = (ph.get("user") or {}).get("name") or "Unknown"
+        print(f"  [fundal] Unsplash '{query}': {ph.get('id')} de {name} (scor {sc:.2f})")
+        raw = Image.open(io.BytesIO(img_r.content)).convert("RGB")
+        out = fit_cover(raw, focus_y=0.45)
+        out.info["raw"] = raw
+        return out, f"Photo: {name} / Unsplash", f"unsplash:{ph.get('id')}"
+    raise RuntimeError(f"nicio poză Unsplash pentru '{query}'")
+
+
 CATEGORY_POOLS = {       # rezervă sigură: poze reale din categorii Commons ale campionatului (fără scor de relevanță)
     "F1": ["Category:2026 Formula One season", "Category:2025 Formula One season", "Category:Formula One cars in 2025"],
     "MOTOGP": ["Category:2026 MotoGP season", "Category:2025 MotoGP season", "Category:MotoGP motorcycles"],
@@ -446,6 +486,14 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                     except Exception as e:
                         last = e
                         print(f"  [fundal] '{q}': {e}")
+                for q in [x for x in queries[:4] if x not in generic]:      # același subiect, pe Unsplash
+                    try:
+                        img, credit, title = unsplash_background(q, used_commons)
+                        return img, "commons", credit, title
+                    except Exception as e:
+                        print(f"  [fundal] Unsplash '{q}': {e}")
+                        if "UNSPLASH_ACCESS_KEY" in str(e):
+                            break
                 for q in GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"]):      # a doua trecere, mai îngăduitoare
                     try:
                         img, credit, title = commons_background(q, used_commons, min_score=0.3)
