@@ -479,6 +479,13 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
                      ("youtube", f"YouTube Shorts: {yt_note}")):
         lines.append(("✅ " if s in ids else "❌ ") + label + (f" – eroare: {errors[s][:150]}" if s in errors else ""))
     lines += ["", f"🔎 {vrep or 'verificare: -'}", f"🔗 Sursa: {story.main.link}", ""]
+    blob = " ".join([content.get("headline", ""), content.get("dek", ""),
+                     " ".join(sl.get("body", "") for sl in content.get("slides", []))]).lower()
+    for name, handle in config.RO_DRIVERS.items():       # pilot român în știre -> sugestie de Collab pe Instagram
+        if name.lower() in blob:
+            who = f"@{handle}" if handle else "caută-i contul pe Instagram"
+            lines += [f"🤝 Pilot român: {name} – invită-l la Collab pe Instagram ({who}): postarea apare și la "
+                      "urmăritorii lui. În Instagram: postarea → ⋯ → Invite collaborator.", ""]
     if approval:
         lines.append(f"✅ Ca să plece: în aplicația Buffer → Drafts (Ciorne), deschide fiecare ciornă (Reel, Story, "
                      f"TikTok, YouTube) și "

@@ -205,6 +205,14 @@ MODEL_WRITE = env("MODEL_WRITE", "claude-sonnet-5-5")  # scrie conținutul
 #   "ai"        – imagine generată cu AI (OpenAI, PLĂTIT; folosit doar dacă există OPENAI_API_KEY)
 # Dacă o sursă nu e disponibilă, se trece automat la următoarea.
 OPENAI_API_KEY = env("OPENAI_API_KEY")
+# Piloți români -> cont de Instagram (doar conturi verificate de noi; None = botul îți spune să-l cauți).
+# Folosit în fișa din Telegram: postările despre ei sunt bune de „Collab” (apar și la urmăritorii pilotului).
+RO_DRIVERS = {
+    "Victor Ionescu": "victor.ionescu14",
+    "Cosma Cristofor": None, "Viișoreanu": None, "Florescu Potolea": None, "Thomas Gorun": None,
+    "Norbert Maior": None, "Scîrlet": None, "Tempestini": None, "Filip Ugran": None, "Tudurachi": None,
+    "Hosciuc": None, "Patrick Pascotă": None, "Nicolas Cociu": None,
+}
 TIKTOK_CUT = env("TIKTOK_CUT", "1") == "1"          # TikTok primește o tăietură proprie de 12-15 s
 UNSPLASH_ACCESS_KEY = env("UNSPLASH_ACCESS_KEY")     # poze gratuite Unsplash (opțional; fără cheie se sare peste)
 BG_WEIGHTS = {
