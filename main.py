@@ -343,8 +343,18 @@ def produce_post(conn, story, dry_run, video_sample=False, breaking=False, force
                 from bot import video
                 yt_title, yt_desc = video.youtube_texts(content, story)
                 p, info, _ = videos[0]
+                tk = None
+                if config.TIKTOK_CUT:          # tăietură separată, mai scurtă, doar pentru TikTok
+                    try:
+                        tk = p.with_name(p.stem + "_tiktok.mp4")
+                        tinfo = video.make_video(content, bg, accent, tk, with_voice=False, seed=seed, fmt="v2", fx=(),
+                                                 tiktok=True)
+                        log(f"Video TikTok: {tinfo}")
+                    except Exception as e:
+                        log(f"Tăietura TikTok a eșuat, pleacă videoclipul comun: {e}")
+                        tk = None
                 send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep,
-                                breaking=breaking)
+                                breaking=breaking, tiktok_path=tk)
                 channel.publish_video(p, caption, info, story.main.link)
             elif fmt == "video":
                 from bot import video
@@ -441,7 +451,8 @@ def breaking_needs_manual(breaking):
     return False                      # și știrile de ultimă oră merg prin Buffer (tot cu ora de veto)
 
 
-def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep="", breaking=False):
+def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, yt_desc, vrep="", breaking=False,
+                    tiktok_path=None):
     """Programează în Buffer (Instagram + TikTok automat, YouTube cu notificare) și trimite lui George o fișă."""
     from zoneinfo import ZoneInfo
     from bot import buffer, telegram, video, writer
@@ -454,7 +465,8 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
     if vrep and not vrep.startswith("✅"):
         tags.append("CORECTAT")
     approval = config.BUFFER_APPROVAL
-    ids, errors, when = buffer.schedule(p, texts, when=buffer_time(), tags=tags, draft=approval)
+    ids, errors, when = buffer.schedule(p, texts, when=buffer_time(), tags=tags, draft=approval,
+                                        paths={"tiktok": tiktok_path} if tiktok_path else None)
     local = when.astimezone(ZoneInfo(config.TIMEZONE)).strftime("%H:%M")
     yt_note = "notificare pe telefon (publici tu din aplicația YouTube)" if config.BUFFER_YT_MODE == "notification" \
         else "automat"

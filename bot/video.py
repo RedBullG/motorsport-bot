@@ -69,6 +69,32 @@ def build_scenes_v2(content):
     return sc
 
 
+def tiktok_scenes(scenes):
+    """Tăietura TikTok (12-15 s): fără cifra separată și fără zoom, doar primele 2 idei, totul mai alert."""
+    out, pts = [], 0
+    for s in scenes:
+        if s["kind"] in ("stat", "focus"):
+            continue
+        if s["kind"] == "point":
+            pts += 1
+            if pts > 2:
+                continue
+        out.append(s)
+    return out
+
+
+def duration_tiktok(s):
+    if s["kind"] == "tease":
+        return 0.7
+    if s["kind"] == "hook":
+        return 1.7                          # oamenii plecau la 0:02: trecem repede la prima informație
+    if s["kind"] == "point":
+        return float(np.clip(len(s["body"]) / 24 + 0.7, 2.4, 3.8))
+    if s["kind"] == "end" and s.get("poll"):
+        return 2.6
+    return 1.6
+
+
 def duration_v2(s):
     if s["kind"] == "tease":
         return 0.8                          # + 0.4 s adăugate primei scene = ~1,2 s
@@ -514,7 +540,8 @@ def ease(x):
     return 1 - (1 - x) ** 3
 
 
-def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_style=None, fmt=None, fx=None):
+def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_style=None, fmt=None, fx=None,
+               tiktok=False):
     style = config.SERIES_STYLE.get(content["series"], config.SERIES_STYLE["OTHER"])
     v2 = (fmt or config.VIDEO_STYLE) == "v2"
     if v2:
@@ -531,6 +558,8 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
             focus = None
         content = {**content, "_focus": bool(focus)}
     scenes = build_scenes_v2(content) if v2 else build_scenes(content)
+    if tiktok and v2:
+        scenes = tiktok_scenes(scenes)
     tmp = Path(tempfile.mkdtemp())
 
     # 1) Durate (din voce, dacă există)
@@ -545,7 +574,7 @@ def make_video(content, bg, accent, out_path, with_voice=True, seed=0, music_sty
             clips.append((t + 0.15, tmp / f"v{i}.wav"))
             s["dur"] = max(dur + 0.55, 2.4)
         elif v2:
-            s["dur"] = duration_v2(s)
+            s["dur"] = duration_tiktok(s) if tiktok else duration_v2(s)
         else:
             s["dur"] = silent_duration(s) if not (with_voice and used_voice) else 2.4
         s["start"] = t

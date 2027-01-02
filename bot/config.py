@@ -205,6 +205,7 @@ MODEL_WRITE = env("MODEL_WRITE", "claude-sonnet-5-5")  # scrie conținutul
 #   "ai"        – imagine generată cu AI (OpenAI, PLĂTIT; folosit doar dacă există OPENAI_API_KEY)
 # Dacă o sursă nu e disponibilă, se trece automat la următoarea.
 OPENAI_API_KEY = env("OPENAI_API_KEY")
+TIKTOK_CUT = env("TIKTOK_CUT", "1") == "1"          # TikTok primește o tăietură proprie de 12-15 s
 UNSPLASH_ACCESS_KEY = env("UNSPLASH_ACCESS_KEY")     # poze gratuite Unsplash (opțional; fără cheie se sare peste)
 BG_WEIGHTS = {
     "ai": float(env("BG_WEIGHT_AI", 0.5 if OPENAI_API_KEY else 0)),

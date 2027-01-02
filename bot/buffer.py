@@ -152,13 +152,20 @@ def _text(service, texts):
     return texts["ig_caption"][:2200]
 
 
-def schedule(path, texts, when=None, draft=False, tags=()):
+def schedule(path, texts, when=None, draft=False, tags=(), paths=None):
     """Programează videoclipul pe toate canalele conectate. Întoarce {service: post_id} și ora (UTC)."""
     org = organization_id()
     chans = channel_map(org)
     if not chans:
         raise RuntimeError("Buffer: niciun canal YouTube/Instagram/TikTok conectat")
     aid = upload_video(path, org)
+    aids = {}
+    for svc, pth in (paths or {}).items():      # ex. {"tiktok": tăietura scurtă}; la eroare rămâne videoclipul comun
+        if svc in chans and pth:
+            try:
+                aids[svc] = upload_video(pth, org)
+            except Exception as e:
+                print(f"  [buffer] încărcare {svc} eșuată, folosesc videoclipul comun: {e}")
     tids = tag_ids(list(tags), org) if tags else []
     when = when or (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=config.BUFFER_DELAY_MIN))
     due = when.strftime("%Y-%m-%dT%H:%M:%S.000Z")
@@ -188,7 +195,7 @@ def schedule(path, texts, when=None, draft=False, tags=()):
                 errors[service] = str(e)[:300]
             continue
         inp = {"text": _text(service, texts), "channelId": cid, "schedulingType": mode, "needsApproval": False,
-               "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aid}}]}
+               "mode": "customScheduled", "dueAt": due, "assets": [{"video": {"id": aids.get(service, aid)}}]}
         if draft:
             inp["saveToDraft"] = True
         if tids:
