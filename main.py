@@ -485,7 +485,7 @@ def send_via_buffer(conn, post_id, p, info, content, story, caption, yt_title, y
         if name.lower() in blob:
             who = f"@{handle}" if handle else "caută-i contul pe Instagram"
             lines += [f"🤝 Pilot român: {name} – invită-l la Collab pe Instagram ({who}): postarea apare și la "
-                      "urmăritorii lui. În Instagram: postarea → ⋯ → Invite collaborator.", ""]
+                      "urmăritorii lui. În Instagram: postarea → ⋯ → Edit → Tag people → Invite collaborator.", ""]
     if approval:
         lines.append(f"✅ Ca să plece: în aplicația Buffer → Drafts (Ciorne), deschide fiecare ciornă (Reel, Story, "
                      f"TikTok, YouTube) și "
