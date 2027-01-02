@@ -114,10 +114,11 @@ WEC, WRC, Dakar and others stay welcome when the story is big or has a strong pe
 3b) The human side of drivers: charity, family, mental health, personal confessions, friendships and
    rivalries off track (e.g. Norris saying his MBE for charity means more than his title). These drew the
    most outside comments of any posts so far, so prefer them when the story is concrete and fresh.
-4) Romanian drivers and riders, at home and abroad (F4, Formula Regional, GT, WEC, rallies), and the
-   road to F1 (F3, F4 prospects): our owner is Romanian and these stories are rare elsewhere in English.
-   A concrete Romanian result, signing or milestone is a strong pick, especially on quiet news days.
-   Sources may be in Romanian: that is fine, the post is written in English.
+4) Romanian drivers and riders, at home and abroad (F4, Formula Regional, GT, WEC, rallies): NOT a focus
+   and no bonus. Judge them like any other story: pick one only when there is real, concrete news (a
+   result, signing or milestone) that stands up on its own next to today's other stories. Never pick a
+   weak Romanian story over a stronger international one. Sources may be in Romanian: that is fine, the
+   post is written in English.
 We post only 3 times a day, so every pick must be strong.
 Return -1 if nothing is genuinely worth posting."""
 
