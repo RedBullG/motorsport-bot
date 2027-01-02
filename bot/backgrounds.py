@@ -479,11 +479,9 @@ def pick_background(series, accent, content, seed=None, used_commons=()):
                 last = None
                 generic = set(GENERIC_QUERIES.get(series, GENERIC_QUERIES["OTHER"]))
                 unsplash_ok = bool(config.UNSPLASH_ACCESS_KEY)
-                for q in queries[:9]:          # Commons și Unsplash pe picior de egalitate, căutare cu căutare
+                for q in queries[:9]:          # întâi Unsplash, apoi Commons (preferința lui George), căutare cu căutare
                     ms = 0.5 if q in generic else 0.6
-                    srcs = [("commons", commons_background), ("unsplash", unsplash_background)]
-                    if q in generic:
-                        rnd.shuffle(srcs)      # la pozele generale alternăm sursele, ca să nu fie mereu aceeași
+                    srcs = [("unsplash", unsplash_background), ("commons", commons_background)]
                     for name, fn in srcs:
                         if name == "unsplash" and not unsplash_ok:
                             continue
