@@ -70,17 +70,8 @@ def build_scenes_v2(content):
 
 
 def tiktok_scenes(scenes):
-    """Tăietura TikTok (12-15 s): fără cifra separată și fără zoom, doar primele 2 idei, totul mai alert."""
-    out, pts = [], 0
-    for s in scenes:
-        if s["kind"] in ("stat", "focus"):
-            continue
-        if s["kind"] == "point":
-            pts += 1
-            if pts > 2:
-                continue
-        out.append(s)
-    return out
+    """Tăietura TikTok: TOATĂ informația rămâne (3 idei + cifra); scoatem doar zoom-ul și grăbim începutul."""
+    return [s for s in scenes if s["kind"] != "focus"]
 
 
 def duration_tiktok(s):
@@ -89,10 +80,12 @@ def duration_tiktok(s):
     if s["kind"] == "hook":
         return 1.7                          # oamenii plecau la 0:02: trecem repede la prima informație
     if s["kind"] == "point":
-        return float(np.clip(len(s["body"]) / 24 + 0.7, 2.4, 3.8))
+        return duration_v2(s)               # același timp de citit ca pe Instagram/YouTube: nu tăiem din informație
+    if s["kind"] == "stat":
+        return 1.6
     if s["kind"] == "end" and s.get("poll"):
-        return 2.6
-    return 1.6
+        return 2.8
+    return 1.8
 
 
 def duration_v2(s):
@@ -757,10 +750,19 @@ def tiktok_text(content):
         lines = [hook]
         if body and body.lower() != hook.lower():
             lines.append(body)
+    pts = [sl.get("body", "").strip() for sl in content.get("slides", [])[:3] if sl.get("body")]
+    if pts:                              # pe TikTok nu avem link spre sursă: punem faptele complete în descriere
+        lines.append("\n".join(f"▪️ {x}" for x in pts))
     lines.append("Follow for daily motorsport news 🏁\n▶️ YouTube: " + config.YOUTUBE_URL.replace("https://www.", ""))
     if content.get("photo_credit"):
         lines.append(f"📷 {content['photo_credit']}")
-    return ("\n\n".join(lines) + "\n\n" + " ".join(tags))[:2000]
+    out = "\n\n".join(lines) + "\n\n" + " ".join(tags)
+    if len(out) > 2100:                  # limita API TikTok: 2200 caractere (emoji = 2); tăiem din fapte, nu din final
+        extra = len(out) - 2100
+        lines = [ln if not ln.startswith("▪️") else ln[:max(0, len(ln) - extra - 1)].rsplit(" ", 1)[0] + "…"
+                 for ln in lines]
+        out = "\n\n".join(lines) + "\n\n" + " ".join(tags)
+    return out[:2100]
 
 
 def x_len(text):
